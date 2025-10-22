@@ -1,0 +1,33 @@
+FROM node:22-bookworm-slim AS base
+ENV DO_NOT_TRACK=1
+ARG PNPM_HOME
+ENV PNPM_HOME=${PNPM_HOME:-/pnpm}
+ENV PATH="$PNPM_HOME:$PATH"
+RUN corepack enable
+
+FROM base AS pruner
+RUN apt-get update -y && apt-get install -y jq && rm -rf /var/lib/apt/lists/*
+RUN pnpm install -g turbo@2
+WORKDIR /app
+COPY . .
+# Dynamically discover all workspace packages and prune dependencies for Docker
+# This avoids hardcoding package names - when packages are added/removed, they're automatically detected
+RUN SCOPES=$(find apps packages tooling -name "package.json" -not -path "*/node_modules/*" | \
+    xargs -I {} jq -r '.name // empty' {} | \
+    grep -v '^$' | grep -v '^null$' | \
+    sed 's/^/--scope=/' | tr '\n' ' ') && \
+    eval "turbo prune --docker $SCOPES"
+
+FROM base AS deps
+RUN apt-get update -y && apt-get install -y --no-install-recommends \
+    make gcc g++ python3 git curl ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY --from=pruner /app/out/json/ .
+COPY --from=pruner /app/out/pnpm-lock.yaml ./pnpm-lock.yaml
+RUN pnpm install --frozen-lockfile --prefer-offline
+
+FROM deps AS full
+RUN pnpm install -g turbo@2
+WORKDIR /app
+COPY . .

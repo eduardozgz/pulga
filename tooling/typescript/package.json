@@ -1,0 +1,11 @@
+{
+  "name": "@app/tsconfig",
+  "private": true,
+  "version": "0.1.0",
+  "devDependencies": {
+    "@total-typescript/ts-reset": "catalog:"
+  },
+  "files": [
+    "*.json"
+  ]
+}

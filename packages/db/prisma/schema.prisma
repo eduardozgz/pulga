@@ -1,0 +1,9 @@
+datasource db {
+  provider = "mongodb"
+  url      = env("DB_URI")
+}
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/client"
+}

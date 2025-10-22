@@ -1,0 +1,45 @@
+services:
+  frontend:
+    container_name: frontend
+    image: ${FRONTEND_IMAGE_NAME}:latest
+    restart: always
+    ports:
+      - "127.0.0.1:8080:80"
+    networks:
+      - pulga
+
+  backend:
+    container_name: backend
+    image: ${BACKEND_IMAGE_NAME}:latest
+    restart: always
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      opensearch:
+        condition: service_healthy
+      migration:
+        condition: service_completed_successfully
+    env_file: .env
+    volumes:
+      - ./storage:/usr/src/app/${WRITEPATH}
+    ports:
+      - "127.0.0.1:3000:${PORT:-3000}"
+    networks:
+      - pulga
+
+  redis:
+    image: redis
+    container_name: redis
+    restart: always
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep PONG"]
+      interval: 1s
+      timeout: 3s
+      retries: 5
+    networks:
+      - pulga
+
+networks:
+  pulga:

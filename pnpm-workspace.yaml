@@ -1,0 +1,24 @@
+packages:
+  - apps/*
+  - packages/*
+  - tooling/*
+catalog:
+  eslint: ^9.38.0
+  prettier: ^3.6.2
+  tailwindcss: ^4.1.15
+  "@tailwindcss/vite": ^4.1.15
+  typescript: ^5.9.3
+  zod: ^4.1.12
+  "@types/node": ^22.18.11
+  dotenv-cli: ^10.0.0
+  "@t3-oss/env-core": ^0.13.8
+  "@total-typescript/ts-reset": ^0.6.1
+  tsup: ^8.5.0
+catalogs:
+  react19:
+    react: 19.2.0
+    react-dom: 19.2.0
+    "@types/react": ^19.2.2
+    "@types/react-dom": ^19.2.2
+onlyBuiltDependencies:
+  - "@tailwindcss/oxide"

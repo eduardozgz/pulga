@@ -1,0 +1,37 @@
+{
+  "name": "@app/db",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "clean": "rm -rf .turbo node_modules",
+    "format": "prettier --check . --ignore-path ../../.gitignore",
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "postinstall": "pnpm run generate",
+    "generate": "prisma generate",
+    "push": "pnpm with-env prisma db push",
+    "with-env": "dotenv -e ../../.env --"
+  },
+  "devDependencies": {
+    "@app/eslint-config": "workspace:*",
+    "@app/prettier-config": "workspace:*",
+    "@app/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "dotenv-cli": "catalog:",
+    "eslint": "catalog:",
+    "prettier": "catalog:",
+    "prisma": "^6.18.0",
+    "typescript": "catalog:"
+  },
+  "prettier": "@app/prettier-config",
+  "dependencies": {
+    "@app/logger": "workspace:*",
+    "@prisma/client": "^6.18.0",
+    "@t3-oss/env-core": "catalog:",
+    "zod": "catalog:"
+  }
+}
