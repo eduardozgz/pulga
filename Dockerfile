@@ -25,6 +25,8 @@ RUN apt-get update -y && apt-get install -y --no-install-recommends \
 WORKDIR /app
 COPY --from=pruner /app/out/json/ .
 COPY --from=pruner /app/out/pnpm-lock.yaml ./pnpm-lock.yaml
+# Copy Prisma schema files before install (needed for postinstall generate step)
+COPY --from=pruner /app/out/full/packages/db/prisma ./packages/db/prisma
 RUN pnpm install --frozen-lockfile --prefer-offline
 
 FROM deps AS full
