@@ -42,10 +42,6 @@ variable "FRONTEND_IMAGE_NAME" {
 target "frontend" {
   context = "./apps/frontend"
   dockerfile = "Dockerfile"
-  contexts = {
-    "${BASE_IMAGE_NAME}:${TAG}" = "target:base"
-    "${FULL_IMAGE_NAME}:${TAG}" = "target:full"
-  }
   args = {
     BASE_IMAGE_NAME = "${BASE_IMAGE_NAME}"
     FULL_IMAGE_NAME = "${FULL_IMAGE_NAME}"
@@ -65,10 +61,6 @@ variable "BACKEND_IMAGE_NAME" {
 target "backend" {
   context = "./apps/backend"
   dockerfile = "Dockerfile"
-  contexts = {
-    "${BASE_IMAGE_NAME}:${TAG}" = "target:base"
-    "${FULL_IMAGE_NAME}:${TAG}" = "target:full"
-  }
   args = {
     BASE_IMAGE_NAME = "${BASE_IMAGE_NAME}"
     FULL_IMAGE_NAME = "${FULL_IMAGE_NAME}"
@@ -88,10 +80,6 @@ variable "WORKER_IMAGE_NAME" {
 target "worker" {
   context = "./apps/worker"
   dockerfile = "Dockerfile"
-  contexts = {
-    "${BASE_IMAGE_NAME}:${TAG}" = "target:base"
-    "${FULL_IMAGE_NAME}:${TAG}" = "target:full"
-  }
   args = {
     BASE_IMAGE_NAME = "${BASE_IMAGE_NAME}"
     FULL_IMAGE_NAME = "${FULL_IMAGE_NAME}"

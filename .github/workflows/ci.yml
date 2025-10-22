@@ -146,9 +146,25 @@ jobs:
             worker.cache-from=type=registry,ref=${{ env.REGISTRY }}/${{ github.repository }}/worker:cache
             worker.cache-to=type=registry,mode=max,ref=${{ env.REGISTRY }}/${{ github.repository }}/worker:cache
 
+      # Additionally tag base and full images as latest on main branch
+      - name: Tag and push base/full images as latest (main branch only)
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        uses: docker/bake-action@v5
+        env:
+          BASE_IMAGE_NAME: ${{ env.REGISTRY }}/${{ github.repository }}/base
+          FULL_IMAGE_NAME: ${{ env.REGISTRY }}/${{ github.repository }}/full
+          TAG: latest
+        with:
+          files: docker-bake.hcl
+          targets: base,full
+          push: true
+          set: |
+            base.cache-from=type=registry,ref=${{ env.REGISTRY }}/${{ github.repository }}/base:cache
+            full.cache-from=type=registry,ref=${{ env.REGISTRY }}/${{ github.repository }}/full:cache
+
       # Additionally tag app images as latest on main branch
       - name: Tag and push app images as latest (main branch only)
-        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         uses: docker/bake-action@v5
         env:
           BASE_IMAGE_NAME: ${{ env.REGISTRY }}/${{ github.repository }}/base
