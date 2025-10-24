@@ -46,3 +46,5 @@ dist/
 # turbo
 .turbo
 out
+
+storage/
