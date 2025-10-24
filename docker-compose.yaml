@@ -17,15 +17,22 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-      opensearch:
-        condition: service_healthy
-      migration:
-        condition: service_completed_successfully
     env_file: .env
-    volumes:
-      - ./storage:/usr/src/app/${WRITEPATH}
     ports:
       - "127.0.0.1:3000:${PORT:-3000}"
+    networks:
+      - pulga
+
+  worker:
+    container_name: backend
+    image: ${BACKEND_IMAGE_NAME}:latest
+    restart: always
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    env_file: .env
     networks:
       - pulga
 
@@ -33,13 +40,51 @@ services:
     image: redis
     container_name: redis
     restart: always
+    command: redis-server --appendonly yes
     healthcheck:
       test: ["CMD-SHELL", "redis-cli ping | grep PONG"]
       interval: 1s
       timeout: 3s
       retries: 5
+    volumes:
+      - redis-data:/data
     networks:
       - pulga
+
+  mongo:
+    image: mongo:8
+    container_name: MongoDB
+    command: ["--replSet", "rs0", "--bind_ip_all", "--port", "27017"]
+    healthcheck:
+      test: echo 'db.runCommand({serverStatus:1}).ok' | mongosh --quiet | grep 1
+      interval: 5s
+      timeout: 10s
+      retries: 30
+      start_period: 20s
+    volumes:
+      - mongo-data:/data/db
+      - mongo-config:/data/configdb
+    expose:
+      - 27017
+    restart: unless-stopped
+    networks:
+      - pulga
+  setup-mongo-rs:
+    image: mongo:8
+    container_name: Setup-MongoDB-ReplicaSet
+    command: 'mongosh mongodb://mongo:27017/pulga --eval=''rs.initiate({ _id: "rs0", members: [{_id: 0, host:"mongo:27017"}] }).ok'' --quiet | grep 1'
+    depends_on:
+      mongo:
+        condition: service_healthy
+        restart: true
+    restart: "no"
+    networks:
+      - pulga
+
+volumes:
+  redis-data:
+  mongo-data:
+  mongo-config:
 
 networks:
   pulga:
