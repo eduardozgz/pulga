@@ -1,15 +1,27 @@
 #!/usr/bin/env node
-import cookieParser from "cookie-parser";
+import { toNodeHandler } from "better-auth/node";
+import cors from "cors";
 import express from "express";
 import morgan from "morgan";
+
+import { auth } from "@app/auth";
 
 import { env } from "./env";
 
 const app = express();
 
+app.use(
+  cors({
+    origin: env.FRONTEND_BASE_URL,
+    methods: ["GET", "POST", "PUT", "DELETE"],
+    credentials: true,
+  }),
+);
+
 // Middleware
 app.use(morgan("short"));
-app.use(cookieParser(env.SESSION_SECRET));
+
+app.all("/api/auth/*splat", toNodeHandler(auth));
 
 app.listen(env.BACKEND_PORT, () => {
   console.log(`🚀 Server running on port ${env.BACKEND_PORT}`);

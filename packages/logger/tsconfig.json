@@ -1,8 +1,8 @@
 {
-  "extends": "@app/tsconfig/base.json",
+  "extends": "@app/tsconfig/internal-package.json",
   "compilerOptions": {
     "tsBuildInfoFile": "node_modules/.cache/tsbuildinfo.json"
   },
-  "include": ["src"],
+  "include": ["src", "../../tooling/typescript/reset.d.ts"],
   "exclude": ["node_modules"]
 }

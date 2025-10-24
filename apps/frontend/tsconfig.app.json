@@ -28,5 +28,5 @@
       "~/*": ["./src/*"]
     }
   },
-  "include": ["src", "env.ts"]
+  "include": ["src", "src/env.ts", "../../tooling/typescript/reset.d.ts"]
 }

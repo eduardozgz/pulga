@@ -9,6 +9,6 @@
     "outDir": "./dist",
     "noEmit": false
   },
-  "include": ["*.ts", "src"],
+  "include": ["*.ts", "src", "../../tooling/typescript/reset.d.ts"],
   "exclude": ["node_modules"]
 }

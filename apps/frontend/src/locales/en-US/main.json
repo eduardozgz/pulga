@@ -1,5 +1,14 @@
 {
   "serverErrors": {
     "UNKNOWN_ERROR": "Unknown error"
+  },
+  "page": {
+    "authentication": {
+      "login": {
+        "welcomeBack": "Welcome Back",
+        "pleaseSignIn": "Please sign in to continue",
+        "signInWithDiscord": "Sign in with Discord"
+      }
+    }
   }
 }

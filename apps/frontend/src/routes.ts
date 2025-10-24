@@ -6,5 +6,8 @@ export const routes = route({
     login: route({
       path: "login",
     }),
+    notAuthorized: route({
+      path: "not-authorized",
+    }),
   },
 });

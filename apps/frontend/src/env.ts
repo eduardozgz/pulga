@@ -10,7 +10,8 @@ export const env = createEnv({
 
   clientPrefix: "VITE_",
   client: {
-    VITE_API_BASE_URL: z.string().default("http://localhost:3000"),
+    VITE_BACKEND_BASE_URL: z.string().default("http://localhost:3000"),
+    VITE_FRONTEND_BASE_URL: z.string().default("http://localhost:5173"),
   },
 
   runtimeEnv: import.meta.env,

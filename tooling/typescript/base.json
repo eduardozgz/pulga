@@ -26,6 +26,5 @@
     "moduleResolution": "Bundler",
     "noEmit": true
   },
-  "exclude": ["node_modules", "build", "dist"],
-  "include": ["reset.d.ts"]
+  "exclude": ["node_modules", "build", "dist"]
 }
