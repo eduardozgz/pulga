@@ -17,6 +17,7 @@
     "@app/prettier-config": "workspace:*",
     "@app/tsconfig": "workspace:*",
     "@types/cookie-parser": "^1.4.9",
+    "@types/cors": "^2.8.19",
     "@types/express": "^5.0.3",
     "@types/morgan": "^1.9.9",
     "@types/node": "catalog:",
@@ -24,8 +25,7 @@
     "eslint": "catalog:",
     "prettier": "catalog:",
     "tsup": "catalog:",
-    "typescript": "catalog:",
-    "@types/cors": "^2.8.19"
+    "typescript": "catalog:"
   },
   "prettier": "@app/prettier-config",
   "dependencies": {
@@ -34,11 +34,11 @@
     "@app/logger": "workspace:*",
     "@app/redis": "workspace:*",
     "@t3-oss/env-core": "catalog:",
-    "zod": "catalog:",
     "better-auth": "catalog:",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
     "express": "5.1.0",
-    "morgan": "^1.10.0"
+    "morgan": "^1.10.0",
+    "zod": "catalog:"
   }
 }
