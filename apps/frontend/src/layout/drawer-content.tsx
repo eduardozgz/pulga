@@ -64,7 +64,7 @@ export default function DrawerContent(_: { onNavigate: () => void }) {
   const { t } = useTranslation();
   return (
     <div className="flex h-full flex-col overflow-auto">
-      <div className="mt-4 flex items-center justify-between">
+      <div className="mt-3 flex items-center justify-between">
         <Logo className="m-2" />
         <LanguageSelector />
       </div>

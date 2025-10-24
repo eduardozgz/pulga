@@ -8,14 +8,12 @@ import { DrawerStateContext } from "./drawer-state";
 const drawerWidth = 299;
 
 export default function MainLayout() {
-  const [isDrawerOpen, setIsDrawerOpen] = useState(true);
   const isMobile = useMediaQuery((theme) => theme.breakpoints.down("md"));
+  const [isDrawerOpen, setIsDrawerOpen] = useState(!isMobile);
 
   useEffect(() => {
-    if (isMobile) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setIsDrawerOpen(false);
-    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setIsDrawerOpen(!isMobile);
   }, [isMobile]);
 
   return (
