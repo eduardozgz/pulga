@@ -9,5 +9,14 @@ export const routes = route({
     notAuthorized: route({
       path: "not-authorized",
     }),
+    movies: route({
+      path: "movies",
+    }),
+    users: route({
+      path: "users",
+    }),
+    rooms: route({
+      path: "rooms",
+    }),
   },
 });

@@ -22,11 +22,12 @@ const themeWithLocale = (locale: (typeof languages)[number]) =>
       cssVariables: true,
       palette: {
         primary: {
-          light: "#273550",
-          main: "#394d73",
-          dark: "#60708f",
-          contrastText: "#fff",
+          main: "#00B3B3",
         },
+        secondary: {
+          main: "#FF7F50",
+        },
+        mode: "dark",
       },
       components: {
         MuiLink: {

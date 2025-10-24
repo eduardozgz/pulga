@@ -14,7 +14,11 @@ export const ProtectedRoute = ({
   children,
   requiredPermissions,
 }: ProtectedRouteProps) => {
-  const { data: session } = authClient.useSession();
+  const { data: session, isPending } = authClient.useSession();
+
+  if (isPending) {
+    return null;
+  }
 
   if (!session) {
     return <Navigate to={routes.login.$path()} />;

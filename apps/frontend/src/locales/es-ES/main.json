@@ -1,0 +1,46 @@
+{
+  "serverErrors": {
+    "UNKNOWN_ERROR": "Error desconocido"
+  },
+  "main-layout": {
+    "drawer": {
+      "movies": "Catalogo",
+      "rooms": "Salas",
+      "users": "Usuarios",
+      "logout": "Cerrar sesión"
+    }
+  },
+  "pageBar": {
+    "openDrawer": "Abrir menú",
+    "closeDrawer": "Cerrar menú"
+  },
+  "page": {
+    "authentication": {
+      "login": {
+        "pleaseSignIn": "Por favor inicia sesión para continuar",
+        "signInWithDiscord": "Iniciar sesión con Discord"
+      }
+    },
+    "notFound": {
+      "title": "Página no encontrada",
+      "description": "La página que estás buscando no existe.",
+      "goBack": "Volver",
+      "goHome": "Ir a la página de inicio"
+    },
+    "notAuthorized": {
+      "title": "No autorizado",
+      "description": "No tienes permisos para acceder a esta página.",
+      "goBack": "Volver",
+      "goHome": "Ir a la página de inicio"
+    },
+    "movies": {
+      "title": "Películas"
+    },
+    "rooms": {
+      "title": "Salas"
+    },
+    "users": {
+      "title": "Usuarios"
+    }
+  }
+}

@@ -313,3 +313,7 @@
   background-image: --value(--overlay-*);
   box-shadow: --value(--shadow-*);
 }
+
+@theme {
+  --font-logo: "Didot", "Playfair Display", "Theano Didot", serif;
+}

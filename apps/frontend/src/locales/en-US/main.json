@@ -2,6 +2,18 @@
   "serverErrors": {
     "UNKNOWN_ERROR": "Unknown error"
   },
+  "main-layout": {
+    "drawer": {
+      "movies": "Catalog",
+      "rooms": "Rooms",
+      "users": "Users",
+      "logout": "Logout"
+    }
+  },
+  "pageBar": {
+    "openDrawer": "Open drawer",
+    "closeDrawer": "Close drawer"
+  },
   "page": {
     "authentication": {
       "login": {
@@ -9,6 +21,27 @@
         "pleaseSignIn": "Please sign in to continue",
         "signInWithDiscord": "Sign in with Discord"
       }
+    },
+    "notFound": {
+      "title": "Page not found",
+      "description": "The page you are looking for does not exist.",
+      "goBack": "Go back",
+      "goHome": "Go to home"
+    },
+    "notAuthorized": {
+      "title": "Not authorized",
+      "description": "You are not authorized to access this page.",
+      "goBack": "Go back",
+      "goHome": "Go to home"
+    },
+    "movies": {
+      "title": "Movies"
+    },
+    "rooms": {
+      "title": "Rooms"
+    },
+    "users": {
+      "title": "Users"
     }
   }
 }

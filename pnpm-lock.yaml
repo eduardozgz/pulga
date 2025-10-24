@@ -300,6 +300,9 @@ importers:
 
   packages/auth:
     dependencies:
+      '@app/common':
+        specifier: workspace:*
+        version: link:../common
       '@app/db':
         specifier: workspace:*
         version: link:../db

@@ -4,7 +4,11 @@ import { ProtectedRoute } from "./components/ProtectedRoute";
 import MainLayout from "./layout/main-layout";
 import Home from "./pages/home";
 import Login from "./pages/login";
+import Movies from "./pages/movies";
+import NotAuthorized from "./pages/not-authorized";
 import NotFound from "./pages/not-found";
+import Rooms from "./pages/rooms";
+import Users from "./pages/users";
 import { routes } from "./routes";
 
 function Router() {
@@ -15,16 +19,42 @@ function Router() {
           <Route
             index
             element={
-              <ProtectedRoute>
+              <ProtectedRoute requiredPermissions={["BASIC"]}>
                 <Home />
               </ProtectedRoute>
             }
           />
+          <Route
+            path={routes.movies.$path()}
+            element={
+              <ProtectedRoute requiredPermissions={["BASIC"]}>
+                <Movies />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path={routes.rooms.$path()}
+            element={
+              <ProtectedRoute requiredPermissions={["BASIC"]}>
+                <Rooms />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path={routes.users.$path()}
+            element={
+              <ProtectedRoute requiredPermissions={["ADMIN"]}>
+                <Users />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="*" element={<NotFound />} />
         </Route>
-        {/* Login - outside main layout */}
         <Route path={routes.login.$path()} element={<Login />} />
-
-        {/* 404 - catch all */}
+        <Route
+          path={routes.notAuthorized.$path()}
+          element={<NotAuthorized />}
+        />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>

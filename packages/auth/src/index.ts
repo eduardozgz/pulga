@@ -1,6 +1,7 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 
+import { Permission } from "@app/common/permissions";
 import { db } from "@app/db";
 import { redis } from "@app/redis";
 
@@ -44,6 +45,24 @@ export const auth = betterAuth({
     },
     delete: async (key) => {
       await redis.del(key);
+    },
+  },
+  databaseHooks: {
+    user: {
+      create: {
+        before: async (user) => {
+          const globalSettings = await db.globalSettings.findFirst();
+
+          return {
+            data: {
+              ...user,
+              permissions: globalSettings?.userAutoActivationEnabled
+                ? ((user.permissions as number | null) ?? 0) | Permission.BASIC
+                : (user.permissions as number | null),
+            },
+          };
+        },
+      },
     },
   },
 });
