@@ -2,6 +2,7 @@ import { Button } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 
+import snoot25 from "~/assets/snoots/25.svg";
 import { routes } from "~/routes";
 
 export default function NotAuthorized() {
@@ -30,6 +31,13 @@ export default function NotAuthorized() {
         >
           {t("page.notAuthorized.goHome")}
         </Button>
+      </div>
+      <div className="absolute bottom-0 right-0 left-0 flex justify-center overflow-clip">
+        <img
+          src={snoot25}
+          alt=""
+          className="w-1/4 translate-y-1/3 invert opacity-5"
+        />
       </div>
     </div>
   );
