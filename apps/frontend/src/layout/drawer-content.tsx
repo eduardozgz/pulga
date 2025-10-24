@@ -13,6 +13,8 @@ import {
 } from "@mui/material";
 import { useTranslation } from "react-i18next";
 
+import { hasPermission, Permission } from "@app/common/permissions";
+
 import LanguageSelector from "~/components/LanguageSelector";
 import { authClient } from "~/lib/auth";
 import { NavLinkBehavior } from "~/lib/mui-rr";
@@ -23,6 +25,7 @@ interface Item {
   label: string;
   icon: React.ReactNode;
   href: string;
+  requiredPermissions?: Permission[];
 }
 
 const items = (t: TFunction) =>
@@ -31,20 +34,38 @@ const items = (t: TFunction) =>
       label: t("main-layout.drawer.rooms"),
       icon: <PlayCircleOutlineIcon />,
       href: routes.rooms.$path(),
+      requiredPermissions: ["BASIC"],
     },
     {
       label: t("main-layout.drawer.movies"),
       icon: <LocalMoviesIcon />,
       href: routes.movies.$path(),
+      requiredPermissions: ["BASIC"],
     },
     {
       label: t("main-layout.drawer.users"),
       icon: <PeopleIcon />,
       href: routes.users.$path(),
+      requiredPermissions: ["ADMIN"],
     },
   ] satisfies Item[];
 
 function DrawerItem({ item }: { item: Item }) {
+  const { data: session } = authClient.useSession();
+
+  if (!session) {
+    return null;
+  }
+
+  if (
+    item.requiredPermissions &&
+    !item.requiredPermissions.every((permission) =>
+      hasPermission(session.user.permissions, Permission[permission]),
+    )
+  ) {
+    return null;
+  }
+
   return (
     <ListItemButton
       key={item.label}
