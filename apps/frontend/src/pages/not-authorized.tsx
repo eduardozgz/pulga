@@ -32,11 +32,11 @@ export default function NotAuthorized() {
           {t("page.notAuthorized.goHome")}
         </Button>
       </div>
-      <div className="absolute bottom-0 right-0 left-0 flex justify-center overflow-clip">
+      <div className="absolute right-0 bottom-0 left-0 flex justify-center overflow-clip">
         <img
           src={snoot25}
           alt=""
-          className="w-1/4 translate-y-1/3 invert opacity-5"
+          className="w-1/4 translate-y-1/3 opacity-5 invert"
         />
       </div>
     </div>
