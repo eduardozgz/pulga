@@ -1,11 +1,14 @@
 import type { z } from "zod/v4";
 
 import type {
+  AppSettings,
+  appSettingsUpdateSchema,
   PaginatedResponse,
   User,
   userUpdateSchema,
 } from "@app/common/schemas";
 import {
+  appSettingsSchema,
   paginatedResponseSchema,
   paginationQuerySchema,
   userSchema,
@@ -75,6 +78,29 @@ const rawApi = {
       });
     },
   },
+
+  appSettings: {
+    get: async (): Promise<AppSettings> => {
+      const response = await fetch(`${env.VITE_BACKEND_BASE_URL}/appsettings`, {
+        credentials: "include",
+      });
+      const json: unknown = await response.json();
+      return appSettingsSchema.parse(json);
+    },
+
+    update: async (data: z.infer<typeof appSettingsUpdateSchema>) => {
+      return await fetch(`${env.VITE_BACKEND_BASE_URL}/appsettings`, {
+        method: "PUT",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(data),
+      })
+        .then((res) => res.json())
+        .then((data) => appSettingsSchema.parse(data));
+    },
+  },
 };
 
 // API with React Query integration
@@ -84,5 +110,10 @@ export const api = {
     update: createMutationBuilder(["users"], rawApi.users.update),
     delete: createMutationBuilder(["users"], rawApi.users.delete),
     deleteMe: createMutationBuilder(["users"], rawApi.users.deleteMe),
+  },
+
+  appSettings: {
+    get: createQueryBuilder(["appSettings"], rawApi.appSettings.get),
+    update: createMutationBuilder(["appSettings"], rawApi.appSettings.update),
   },
 };

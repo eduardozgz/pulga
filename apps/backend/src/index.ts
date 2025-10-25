@@ -19,10 +19,11 @@ app.use(
   }),
 );
 
-// Middleware
 app.use(morgan("short"));
 
 app.all("/auth/*splat", toNodeHandler(auth));
+
+app.use(express.json());
 
 app.use("/", apiRouter);
 

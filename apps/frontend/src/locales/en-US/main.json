@@ -54,6 +54,14 @@
         "status": "Status",
         "active": "Active",
         "inactive": "Inactive"
+      },
+      "settings": {
+        "title": "User Settings",
+        "userAutoActivation": "Auto-activate new users",
+        "userAutoActivationDescription": "Automatically grant new users access to the platform",
+        "save": "Save",
+        "cancel": "Cancel",
+        "saved": "Settings saved successfully"
       }
     }
   }

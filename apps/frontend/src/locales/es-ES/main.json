@@ -53,6 +53,14 @@
         "status": "Estado",
         "active": "Activo",
         "inactive": "Inactivo"
+      },
+      "settings": {
+        "title": "Configuración de usuarios",
+        "userAutoActivation": "Activar automáticamente nuevos usuarios",
+        "userAutoActivationDescription": "Otorgar acceso automáticamente a nuevos usuarios en la plataforma",
+        "save": "Guardar",
+        "cancel": "Cancelar",
+        "saved": "Configuración guardada correctamente"
       }
     }
   }

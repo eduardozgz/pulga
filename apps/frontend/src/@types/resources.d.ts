@@ -40,6 +40,14 @@ interface Resources {
         noSearchResults: "No users found matching your search";
         noUsers: "No users found";
         searchLabel: "Search";
+        settings: {
+          cancel: "Cancel";
+          save: "Save";
+          saved: "Settings saved successfully";
+          title: "User Settings";
+          userAutoActivation: "Auto-activate new users";
+          userAutoActivationDescription: "Automatically grant new users access to the platform";
+        };
         settingsLabel: "Settings";
         table: {
           active: "Active";

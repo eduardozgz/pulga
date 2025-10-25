@@ -29,6 +29,7 @@ import { useTranslation } from "react-i18next";
 import { hasPermission, Permission } from "@app/common/permissions";
 
 import PageBar from "~/components/PageBar";
+import UserSettingsDialog from "~/components/UserSettingsDialog";
 import { api } from "~/lib/api";
 import { queryClient } from "~/lib/react-query";
 
@@ -38,6 +39,7 @@ export default function Users() {
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   // Debounce search input
   useEffect(() => {
@@ -107,11 +109,17 @@ export default function Users() {
             size="large"
             color="inherit"
             aria-label={t("page.users.settingsLabel")}
+            onClick={() => setSettingsOpen(true)}
           >
             <SettingsIcon />
           </IconButton>
         </div>
       </div>
+
+      <UserSettingsDialog
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+      />
 
       <Box className="flex grow flex-col p-3">
         <TableContainer component={Paper} className="w-full">
