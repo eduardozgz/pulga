@@ -1,13 +1,18 @@
+/* eslint-disable @typescript-eslint/no-unsafe-argument */
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 
 import { Permission } from "@app/common/permissions";
 import { db } from "@app/db";
+import logger from "@app/logger";
 import { redis } from "@app/redis";
 
 import { env } from "./env";
 
+const authLogger = logger.child({ component: "better-auth" });
+
 export const auth = betterAuth({
+  appName: "PULGA",
   baseURL: env.BACKEND_BASE_URL,
   database: prismaAdapter(db, {
     provider: "mongodb",
@@ -65,4 +70,29 @@ export const auth = betterAuth({
       },
     },
   },
+  logger: {
+    disabled: false,
+    disableColors: true,
+    level: "debug",
+    log(level, message, ...args) {
+      switch (level) {
+        case "error":
+          authLogger.error(message, ...args);
+          break;
+        case "warn":
+          authLogger.warn(message, ...args);
+          break;
+        case "info":
+          authLogger.info(message, ...args);
+          break;
+        case "debug":
+          authLogger.debug(message, ...args);
+          break;
+        default:
+          authLogger.info(message, ...args);
+          break;
+      }
+    },
+  },
+  disabledPaths: [""],
 });

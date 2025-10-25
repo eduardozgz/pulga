@@ -1,16 +1,12 @@
+import i18next from "i18next";
 import { enqueueSnackbar } from "notistack";
-import { useTranslation } from "react-i18next";
 
 import { attemptErrorTranslation } from "./attemptErrorTranslation";
 
-export function useShowError() {
-  const { t } = useTranslation();
-
-  return (error: unknown) => {
-    if (error instanceof Error) {
-      enqueueSnackbar(attemptErrorTranslation(t, error.message), {
-        variant: "error",
-      });
-    }
-  };
+export function showError(error: unknown) {
+  if (error instanceof Error) {
+    enqueueSnackbar(attemptErrorTranslation(i18next.t, error.message), {
+      variant: "error",
+    });
+  }
 }

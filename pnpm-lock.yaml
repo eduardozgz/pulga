@@ -84,6 +84,9 @@ importers:
       '@app/auth':
         specifier: workspace:*
         version: link:../../packages/auth
+      '@app/common':
+        specifier: workspace:*
+        version: link:../../packages/common
       '@app/db':
         specifier: workspace:*
         version: link:../../packages/db
@@ -172,6 +175,9 @@ importers:
       '@t3-oss/env-core':
         specifier: 'catalog:'
         version: 0.13.8(arktype@2.1.20)(typescript@5.9.3)(valibot@1.0.0-beta.15(typescript@5.9.3))(zod@4.1.12)
+      '@tanstack/react-query':
+        specifier: ^5.90.5
+        version: 5.90.5(react@19.2.0)
       accept-language:
         specifier: ^3.0.20
         version: 3.0.20
@@ -306,6 +312,9 @@ importers:
       '@app/db':
         specifier: workspace:*
         version: link:../db
+      '@app/logger':
+        specifier: workspace:*
+        version: link:../logger
       '@app/redis':
         specifier: workspace:*
         version: link:../redis
@@ -336,6 +345,10 @@ importers:
         version: 5.9.3
 
   packages/common:
+    dependencies:
+      zod:
+        specifier: 'catalog:'
+        version: 4.1.12
     devDependencies:
       '@app/eslint-config':
         specifier: workspace:*
@@ -1422,6 +1435,14 @@ packages:
     resolution: {integrity: sha512-B6s60MZRTUil+xKoZoGe6i0Iar5VuW+pmcGlda2FX+guDuQ1G1sjiIy1W0frneVpeL/ZjZ4KEgWZHNrIm++2qA==}
     peerDependencies:
       vite: ^5.2.0 || ^6 || ^7
+
+  '@tanstack/query-core@5.90.5':
+    resolution: {integrity: sha512-wLamYp7FaDq6ZnNehypKI5fNvxHPfTYylE0m/ZpuuzJfJqhR5Pxg9gvGBHZx4n7J+V5Rg5mZxHHTlv25Zt5u+w==}
+
+  '@tanstack/react-query@5.90.5':
+    resolution: {integrity: sha512-pN+8UWpxZkEJ/Rnnj2v2Sxpx1WFlaa9L6a4UO89p6tTQbeo+m0MS8oYDjbggrR8QcTyjKoYWKS3xJQGr3ExT8Q==}
+    peerDependencies:
+      react: ^18 || ^19
 
   '@total-typescript/ts-reset@0.6.1':
     resolution: {integrity: sha512-cka47fVSo6lfQDIATYqb/vO1nvFfbPw7uWLayIXIhGETj0wcOOlrlkobOMDNQOFr9QOafegUPq13V2+6vtD7yg==}
@@ -4788,6 +4809,13 @@ snapshots:
       '@tailwindcss/oxide': 4.1.15
       tailwindcss: 4.1.15
       vite: 7.1.11(@types/node@22.18.11)(jiti@2.6.1)(lightningcss@1.30.2)(terser@5.43.0)(tsx@4.19.4)(yaml@2.8.0)
+
+  '@tanstack/query-core@5.90.5': {}
+
+  '@tanstack/react-query@5.90.5(react@19.2.0)':
+    dependencies:
+      '@tanstack/query-core': 5.90.5
+      react: 19.2.0
 
   '@total-typescript/ts-reset@0.6.1': {}
 

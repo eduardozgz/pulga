@@ -14,6 +14,9 @@
     "typecheck": "tsc --noEmit"
   },
   "prettier": "@app/prettier-config",
+  "dependencies": {
+    "zod": "catalog:"
+  },
   "devDependencies": {
     "@app/eslint-config": "workspace:*",
     "@app/prettier-config": "workspace:*",

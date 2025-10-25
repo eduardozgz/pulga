@@ -16,6 +16,7 @@
   "dependencies": {
     "@app/common": "workspace:*",
     "@app/db": "workspace:*",
+    "@app/logger": "workspace:*",
     "@app/redis": "workspace:*",
     "@t3-oss/env-core": "catalog:",
     "better-auth": "catalog:"
