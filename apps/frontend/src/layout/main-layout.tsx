@@ -39,7 +39,7 @@ export default function MainLayout() {
           <DrawerContent onNavigate={() => setIsDrawerOpen(false)} />
         </Drawer>
 
-        <div className="bg-background flex flex-1 flex-col">
+        <div className="bg-background flex min-h-screen flex-1 flex-col">
           <Outlet />
         </div>
       </div>
