@@ -1,23 +1,60 @@
 import type { z } from "zod/v4";
-import { useMutation, useQuery } from "@tanstack/react-query";
 
-import type { User, userUpdateSchema } from "@app/common/schemas";
-import { userSchema } from "@app/common/schemas";
+import type {
+  PaginatedResponse,
+  User,
+  userUpdateSchema,
+} from "@app/common/schemas";
+import {
+  paginatedResponseSchema,
+  paginationQuerySchema,
+  userSchema,
+} from "@app/common/schemas";
 
 import { env } from "~/env";
-import { authClient } from "./auth";
-import { queryClient } from "./react-query";
+import { createMutationBuilder, createQueryBuilder } from "./api-builder";
 
-export const api = {
+const makeQueryParams = (
+  params: Record<string, string | number | undefined>,
+) => {
+  const stringParams: Record<string, string> = {};
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined) {
+      stringParams[key] = value.toString();
+    }
+  }
+  return new URLSearchParams(stringParams).toString();
+};
+
+const rawApi = {
   users: {
-    list: async () => {
-      return await fetch(`${env.VITE_BACKEND_BASE_URL}/users`)
-        .then((res) => res.json())
-        .then((data) => userSchema.array().parse(data));
+    list: async (
+      page = 0,
+      limit = 10,
+      search?: string,
+    ): Promise<PaginatedResponse<User>> => {
+      const queryParams = paginationQuerySchema.parse({ page, limit, search });
+      const params = makeQueryParams(
+        queryParams as Record<string, string | number | undefined>,
+      );
+
+      const response = await fetch(
+        `${env.VITE_BACKEND_BASE_URL}/users?${params}`,
+        {
+          credentials: "include",
+        },
+      );
+      const json: unknown = await response.json();
+      return paginatedResponseSchema(userSchema).parse(json);
     },
+
     update: async (id: string, data: z.infer<typeof userUpdateSchema>) => {
       return await fetch(`${env.VITE_BACKEND_BASE_URL}/users/${id}`, {
         method: "PUT",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify(data),
       })
         .then((res) => res.json())
@@ -27,65 +64,25 @@ export const api = {
     delete: async (id: string) => {
       return await fetch(`${env.VITE_BACKEND_BASE_URL}/users/${id}`, {
         method: "DELETE",
+        credentials: "include",
       });
     },
 
     deleteMe: async () => {
       return await fetch(`${env.VITE_BACKEND_BASE_URL}/users/me`, {
         method: "DELETE",
+        credentials: "include",
       });
     },
   },
 };
 
-export const useUserList = () => {
-  return useQuery({
-    queryKey: ["users"],
-    queryFn: () => api.users.list(),
-  });
-};
-
-export const useUserUpdate = (id: string) => {
-  return useMutation({
-    mutationFn: (data: z.infer<typeof userUpdateSchema>) =>
-      api.users.update(id, data),
-    onMutate: (data) => {
-      queryClient.setQueryData<User[]>(["users"], (old: User[] | undefined) => {
-        if (!old) return [];
-
-        return old.map((user) =>
-          user.id === id ? { ...user, ...data } : user,
-        );
-      });
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["users"] });
-    },
-  });
-};
-
-export const useUserDelete = (id: string) => {
-  return useMutation({
-    mutationFn: () => api.users.delete(id),
-    onMutate: () => {
-      queryClient.setQueryData<User[]>(["users"], (old: User[] | undefined) => {
-        if (!old) return [];
-
-        return old.filter((user) => user.id !== id);
-      });
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["users"] });
-    },
-  });
-};
-
-export const useUserDeleteMe = () => {
-  return useMutation({
-    mutationFn: () => api.users.deleteMe(),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["users"] });
-      void authClient.signOut();
-    },
-  });
+// API with React Query integration
+export const api = {
+  users: {
+    list: createQueryBuilder(["users", "list"], rawApi.users.list),
+    update: createMutationBuilder(["users"], rawApi.users.update),
+    delete: createMutationBuilder(["users"], rawApi.users.delete),
+    deleteMe: createMutationBuilder(["users"], rawApi.users.deleteMe),
+  },
 };

@@ -35,6 +35,19 @@ interface Resources {
         title: "Rooms";
       };
       users: {
+        error: "Failed to load users";
+        loading: "Loading users...";
+        noSearchResults: "No users found matching your search";
+        noUsers: "No users found";
+        searchLabel: "Search";
+        settingsLabel: "Settings";
+        table: {
+          active: "Active";
+          email: "Email";
+          inactive: "Inactive";
+          status: "Status";
+          user: "User";
+        };
         title: "Users";
       };
     };

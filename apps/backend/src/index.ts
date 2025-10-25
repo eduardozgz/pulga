@@ -7,6 +7,7 @@ import morgan from "morgan";
 import { auth } from "@app/auth";
 
 import { env } from "./env";
+import { apiRouter } from "./routers";
 
 const app = express();
 
@@ -21,7 +22,9 @@ app.use(
 // Middleware
 app.use(morgan("short"));
 
-app.all("/api/auth/*splat", toNodeHandler(auth));
+app.all("/auth/*splat", toNodeHandler(auth));
+
+app.use("/", apiRouter);
 
 app.listen(env.BACKEND_PORT, () => {
   console.log(`🚀 Server running on port ${env.BACKEND_PORT}`);

@@ -14,6 +14,7 @@ const authLogger = logger.child({ component: "better-auth" });
 export const auth = betterAuth({
   appName: "PULGA",
   baseURL: env.BACKEND_BASE_URL,
+  basePath: "/auth",
   database: prismaAdapter(db, {
     provider: "mongodb",
   }),
@@ -22,7 +23,7 @@ export const auth = betterAuth({
     discord: {
       clientId: env.OAUTH2_DISCORD_CLIENT_ID,
       clientSecret: env.OAUTH2_DISCORD_CLIENT_SECRET,
-      redirectURI: `${env.BACKEND_BASE_URL}/api/auth/callback/discord`,
+      redirectURI: `${env.BACKEND_BASE_URL}/auth/callback/discord`,
     },
   },
   advanced: {
@@ -56,12 +57,12 @@ export const auth = betterAuth({
     user: {
       create: {
         before: async (user) => {
-          const globalSettings = await db.globalSettings.findFirst();
+          const appSettings = await db.appSettings.findFirst();
 
           return {
             data: {
               ...user,
-              permissions: globalSettings?.userAutoActivationEnabled
+              permissions: appSettings?.userAutoActivationEnabled
                 ? ((user.permissions as number | null) ?? 0) | Permission.BASIC
                 : (user.permissions as number | null),
             },

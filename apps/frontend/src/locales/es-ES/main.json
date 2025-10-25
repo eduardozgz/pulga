@@ -40,7 +40,20 @@
       "title": "Salas"
     },
     "users": {
-      "title": "Usuarios"
+      "title": "Usuarios",
+      "loading": "Cargando usuarios...",
+      "error": "Error al cargar usuarios",
+      "noUsers": "No se encontraron usuarios",
+      "noSearchResults": "No se encontraron usuarios que coincidan con tu búsqueda",
+      "searchLabel": "Buscar",
+      "settingsLabel": "Ajustes",
+      "table": {
+        "user": "Usuario",
+        "email": "Correo electrónico",
+        "status": "Estado",
+        "active": "Activo",
+        "inactive": "Inactivo"
+      }
     }
   }
 }

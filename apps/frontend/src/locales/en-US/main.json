@@ -41,7 +41,20 @@
       "title": "Rooms"
     },
     "users": {
-      "title": "Users"
+      "title": "Users",
+      "loading": "Loading users...",
+      "error": "Failed to load users",
+      "noUsers": "No users found",
+      "noSearchResults": "No users found matching your search",
+      "searchLabel": "Search",
+      "settingsLabel": "Settings",
+      "table": {
+        "user": "User",
+        "email": "Email",
+        "status": "Status",
+        "active": "Active",
+        "inactive": "Inactive"
+      }
     }
   }
 }

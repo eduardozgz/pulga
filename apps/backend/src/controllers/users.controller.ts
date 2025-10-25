@@ -1,14 +1,16 @@
 import assert from "node:assert";
 import type { Request, Response } from "express";
 
-import { userUpdateSchema } from "@app/common/schemas";
+import { paginationQuerySchema, userUpdateSchema } from "@app/common/schemas";
 
 import { UserService } from "../services/user.service";
 
 export const listUsers = async (req: Request, res: Response) => {
-  const users = await UserService.listUsers();
+  const { page, limit, search } = paginationQuerySchema.parse(req.query);
 
-  return res.json(users);
+  const result = await UserService.listUsers(page, limit, search);
+
+  return res.json(result);
 };
 
 export const updateUser = async (req: Request, res: Response) => {
