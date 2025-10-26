@@ -18,7 +18,8 @@
     "authentication": {
       "login": {
         "pleaseSignIn": "Por favor inicia sesión para continuar",
-        "signInWithDiscord": "Iniciar sesión con Discord"
+        "signInWithDiscord": "Iniciar sesión con Discord",
+        "signInWithGoogle": "Iniciar sesión con Google"
       }
     },
     "notFound": {

@@ -13,6 +13,7 @@ interface Resources {
         login: {
           pleaseSignIn: "Please sign in to continue";
           signInWithDiscord: "Sign in with Discord";
+          signInWithGoogle: "Sign in with Google";
           welcomeBack: "Welcome Back";
         };
       };

@@ -19,7 +19,8 @@
       "login": {
         "welcomeBack": "Welcome Back",
         "pleaseSignIn": "Please sign in to continue",
-        "signInWithDiscord": "Sign in with Discord"
+        "signInWithDiscord": "Sign in with Discord",
+        "signInWithGoogle": "Sign in with Google"
       }
     },
     "notFound": {

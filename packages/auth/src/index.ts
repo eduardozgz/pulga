@@ -20,11 +20,24 @@ export const auth = betterAuth({
   }),
   trustedOrigins: [env.FRONTEND_BASE_URL],
   socialProviders: {
-    discord: {
-      clientId: env.OAUTH2_DISCORD_CLIENT_ID,
-      clientSecret: env.OAUTH2_DISCORD_CLIENT_SECRET,
-      redirectURI: `${env.BACKEND_BASE_URL}/auth/callback/discord`,
-    },
+    ...(env.OAUTH2_DISCORD_CLIENT_ID && env.OAUTH2_DISCORD_CLIENT_SECRET
+      ? {
+          discord: {
+            clientId: env.OAUTH2_DISCORD_CLIENT_ID,
+            clientSecret: env.OAUTH2_DISCORD_CLIENT_SECRET,
+            redirectURI: `${env.BACKEND_BASE_URL}/auth/callback/discord`,
+          },
+        }
+      : {}),
+    ...(env.OAUTH2_GOOGLE_CLIENT_ID && env.OAUTH2_GOOGLE_CLIENT_SECRET
+      ? {
+          google: {
+            clientId: env.OAUTH2_GOOGLE_CLIENT_ID,
+            clientSecret: env.OAUTH2_GOOGLE_CLIENT_SECRET,
+            redirectURI: `${env.BACKEND_BASE_URL}/auth/callback/google`,
+          },
+        }
+      : {}),
   },
   advanced: {
     database: {
