@@ -25,6 +25,7 @@
   },
   "prettier": "@app/prettier-config",
   "dependencies": {
-    "@app/logger": "workspace:*"
+    "@app/logger": "workspace:*",
+    "@aws-sdk/client-s3": "^3.917.0"
   }
 }
