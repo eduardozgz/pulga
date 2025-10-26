@@ -48,7 +48,6 @@ interface Resources {
           adminActiveNote: "Admin accounts cannot be deactivated";
           adminNote: "Admin users have all permissions automatically";
           back: "Back to users";
-          cancel: "Cancel";
           error: "Failed to update user: {{error}}";
           loadError: "Failed to load user";
           permission: {

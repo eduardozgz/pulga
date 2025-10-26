@@ -81,7 +81,6 @@
         "adminNote": "Los usuarios administradores tienen todos los permisos automáticamente",
         "adminActiveNote": "Las cuentas de administrador no se pueden desactivar",
         "save": "Guardar Cambios",
-        "cancel": "Cancelar",
         "saved": "Usuario actualizado correctamente",
         "error": "Error al actualizar usuario: {{error}}"
       },

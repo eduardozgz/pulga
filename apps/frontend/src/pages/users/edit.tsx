@@ -1,5 +1,5 @@
 /* eslint-disable react-hooks/rules-of-hooks */
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { ArrowBack as ArrowBackIcon } from "@mui/icons-material";
 import {
   Alert,
@@ -26,15 +26,19 @@ import { useTypedParams } from "react-router-typesafe-routes";
 
 import { hasPermission, Permission } from "@app/common/permissions";
 
+import type { DeleteUserDialogRef } from "~/pages/users/DeleteUserDialog";
 import PageBar from "~/components/PageBar";
 import { api } from "~/lib/api";
 import { queryClient } from "~/lib/react-query";
+import DeleteUserDialog from "~/pages/users/DeleteUserDialog";
 import { routes } from "~/routes";
 
 export default function UserEdit() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { id } = useTypedParams(routes.users.edit);
+
+  const deleteDialogRef = useRef<DeleteUserDialogRef>(null);
 
   if (!id) {
     void navigate(routes.users.$path());
@@ -291,12 +295,19 @@ export default function UserEdit() {
                   />
 
                   {/* Action Buttons */}
-                  <Stack direction="row" spacing={2} justifyContent="flex-end">
+                  <Stack
+                    direction="row"
+                    spacing={2}
+                    justifyContent="space-between"
+                  >
                     <Button
-                      onClick={() => navigate(routes.users.$path())}
-                      disabled={saveMutation.isPending}
+                      onClick={() =>
+                        deleteDialogRef.current?.askDeletion(user.id)
+                      }
+                      variant="contained"
+                      color="error"
                     >
-                      {t("page.users.edit.cancel")}
+                      {t("page.users.delete.confirm")}
                     </Button>
                     <form.Subscribe
                       selector={(state) => [
@@ -323,6 +334,7 @@ export default function UserEdit() {
           </CardContent>
         </Card>
       </Box>
+      <DeleteUserDialog ref={deleteDialogRef} />
     </>
   );
 }

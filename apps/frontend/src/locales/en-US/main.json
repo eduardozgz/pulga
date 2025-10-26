@@ -82,7 +82,6 @@
         "adminNote": "Admin users have all permissions automatically",
         "adminActiveNote": "Admin accounts cannot be deactivated",
         "save": "Save Changes",
-        "cancel": "Cancel",
         "saved": "User updated successfully",
         "error": "Failed to update user: {{error}}"
       },
