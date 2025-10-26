@@ -9,8 +9,8 @@ import type Resources from "~/@types/resources";
 export const fallbackLng = "en-US";
 export const languages = [fallbackLng, "es-ES"] as const;
 export const languageEntries: Record<(typeof languages)[number], string> = {
-  "en-US": "🇺🇸 English (US)",
-  "es-ES": "🇪🇸 Español (ES)",
+  "en-US": "English",
+  "es-ES": "Español",
 };
 export const defaultNS: keyof Resources = "main";
 export const cookieName = "language";

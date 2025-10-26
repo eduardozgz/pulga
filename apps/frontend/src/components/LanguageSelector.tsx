@@ -50,7 +50,13 @@ export default function LanguageSelector({
         }}
       >
         {languages.map((language) => (
-          <MenuItem key={language} onClick={() => selectLanguage(language)}>
+          <MenuItem
+            key={language}
+            onClick={() => selectLanguage(language)}
+            sx={{
+              color: language === i18n.language ? "primary.main" : "inherit",
+            }}
+          >
             {languageEntries[language]}
           </MenuItem>
         ))}
