@@ -1,4 +1,6 @@
 import { route } from "react-router-typesafe-routes";
+import { zod } from "react-router-typesafe-routes/zod";
+import { z } from "zod/v4";
 
 export const routes = route({
   path: "",
@@ -14,6 +16,12 @@ export const routes = route({
     }),
     users: route({
       path: "users",
+      children: {
+        edit: route({
+          path: ":id",
+          params: { id: zod(z.string()) },
+        }),
+      },
     }),
     rooms: route({
       path: "rooms",

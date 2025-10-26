@@ -35,6 +35,32 @@ interface Resources {
         title: "Rooms";
       };
       users: {
+        delete: {
+          cancel: "Cancel";
+          confirm: "Delete";
+          message: "Are you sure you want to delete {{name}}? This action cannot be undone.";
+          title: "Delete User";
+        };
+        edit: {
+          accountActive: "Account Active";
+          accountInactive: "Account Inactive";
+          accountStatus: "Account Status";
+          adminActiveNote: "Admin accounts cannot be deactivated";
+          adminNote: "Admin users have all permissions automatically";
+          back: "Back to users";
+          cancel: "Cancel";
+          error: "Failed to update user: {{error}}";
+          loadError: "Failed to load user";
+          permission: {
+            admin: "Admin (full access)";
+            processor: "Process movies";
+            uploader: "Upload movies";
+          };
+          permissions: "Permissions";
+          save: "Save Changes";
+          saved: "User updated successfully";
+          title: "Edit User";
+        };
         error: "Failed to load users";
         loading: "Loading users...";
         noSearchResults: "No users found matching your search";
@@ -50,7 +76,10 @@ interface Resources {
         };
         settingsLabel: "Settings";
         table: {
+          actions: "Actions";
           active: "Active";
+          delete: "Delete";
+          edit: "Edit";
           email: "Email";
           inactive: "Inactive";
           status: "Status";

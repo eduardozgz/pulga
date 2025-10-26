@@ -9,6 +9,7 @@ import NotAuthorized from "./pages/not-authorized";
 import NotFound from "./pages/not-found";
 import Rooms from "./pages/rooms";
 import Users from "./pages/users";
+import UserEdit from "./pages/users/edit";
 import { routes } from "./routes";
 
 function Router() {
@@ -45,6 +46,14 @@ function Router() {
             element={
               <ProtectedRoute requiredPermissions={["ADMIN"]}>
                 <Users />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path={routes.users.edit.$path()}
+            element={
+              <ProtectedRoute requiredPermissions={["ADMIN"]}>
+                <UserEdit />
               </ProtectedRoute>
             }
           />

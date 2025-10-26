@@ -13,6 +13,16 @@ export const listUsers = async (req: Request, res: Response) => {
   return res.json(result);
 };
 
+export const getUser = async (req: Request, res: Response) => {
+  const userId = req.params.id;
+
+  assert(userId);
+
+  const user = await UserService.getUser(userId);
+
+  return res.json(user);
+};
+
 export const updateUser = async (req: Request, res: Response) => {
   const userData = userUpdateSchema.parse(req.body);
   const userId = req.params.id;

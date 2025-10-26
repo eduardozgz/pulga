@@ -10,6 +10,13 @@ export default function NotAuthorized() {
   const navigate = useNavigate();
   return (
     <div className="flex min-h-screen flex-col items-center justify-center">
+      <div className="absolute right-0 bottom-0 left-0 flex justify-center overflow-clip">
+        <img
+          src={snoot25}
+          alt=""
+          className="w-1/4 translate-y-1/3 opacity-5 invert"
+        />
+      </div>
       <h1 className="mb-4 text-4xl font-bold">
         {t("page.notAuthorized.title")}
       </h1>
@@ -31,13 +38,6 @@ export default function NotAuthorized() {
         >
           {t("page.notAuthorized.goHome")}
         </Button>
-      </div>
-      <div className="absolute right-0 bottom-0 left-0 flex justify-center overflow-clip">
-        <img
-          src={snoot25}
-          alt=""
-          className="w-1/4 translate-y-1/3 opacity-5 invert"
-        />
       </div>
     </div>
   );

@@ -53,6 +53,11 @@ export const auth = betterAuth({
       await redis.del(key);
     },
   },
+  session: {
+    cookieCache: {
+      enabled: false,
+    },
+  },
   databaseHooks: {
     user: {
       create: {

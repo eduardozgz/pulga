@@ -43,6 +43,16 @@ export class UserService {
     };
   }
 
+  static async getUser(id: string): Promise<User> {
+    const user = await db.user.findUnique({ where: { id } });
+
+    if (!user) {
+      throw new Error("User not found");
+    }
+
+    return user;
+  }
+
   static async updateUser(id: string, data: UserUpdate) {
     const [user] = await Promise.all([
       db.user.update({ where: { id }, data }),

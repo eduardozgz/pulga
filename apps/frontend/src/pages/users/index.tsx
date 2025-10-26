@@ -1,5 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
+  Delete as DeleteIcon,
+  Edit as EditIcon,
   Search as SearchIcon,
   Settings as SettingsIcon,
 } from "@mui/icons-material";
@@ -12,6 +14,7 @@ import {
   InputAdornment,
   LinearProgress,
   Paper,
+  Skeleton,
   Stack,
   Table,
   TableBody,
@@ -21,25 +24,34 @@ import {
   TablePagination,
   TableRow,
   TextField,
+  Tooltip,
   Typography,
 } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router";
 
 import { hasPermission, Permission } from "@app/common/permissions";
 
+import type { DeleteUserDialogRef } from "~/pages/users/DeleteUserDialog";
+import type { UserSettingsDialogRef } from "~/pages/users/UserSettingsDialog";
 import PageBar from "~/components/PageBar";
-import UserSettingsDialog from "~/components/UserSettingsDialog";
 import { api } from "~/lib/api";
 import { queryClient } from "~/lib/react-query";
+import DeleteUserDialog from "~/pages/users/DeleteUserDialog";
+import UserSettingsDialog from "~/pages/users/UserSettingsDialog";
+import { routes } from "~/routes";
 
 export default function Users() {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [settingsOpen, setSettingsOpen] = useState(false);
+
+  const deleteDialogRef = useRef<DeleteUserDialogRef>(null);
+  const settingsDialogRef = useRef<UserSettingsDialogRef>(null);
 
   // Debounce search input
   useEffect(() => {
@@ -109,17 +121,15 @@ export default function Users() {
             size="large"
             color="inherit"
             aria-label={t("page.users.settingsLabel")}
-            onClick={() => setSettingsOpen(true)}
+            onClick={() => settingsDialogRef.current?.open()}
           >
             <SettingsIcon />
           </IconButton>
         </div>
       </div>
 
-      <UserSettingsDialog
-        open={settingsOpen}
-        onClose={() => setSettingsOpen(false)}
-      />
+      <UserSettingsDialog ref={settingsDialogRef} />
+      <DeleteUserDialog ref={deleteDialogRef} />
 
       <Box className="flex grow flex-col p-3">
         <TableContainer component={Paper} className="w-full">
@@ -129,10 +139,11 @@ export default function Users() {
                 <TableCell>{t("page.users.table.user")}</TableCell>
                 <TableCell>{t("page.users.table.email")}</TableCell>
                 <TableCell>{t("page.users.table.status")}</TableCell>
+                <TableCell>{t("page.users.table.actions")}</TableCell>
               </TableRow>
               {isLoading && (
                 <TableRow>
-                  <TableCell colSpan={3} className="p-0">
+                  <TableCell colSpan={4} className="p-0">
                     <LinearProgress />
                   </TableCell>
                 </TableRow>
@@ -141,7 +152,7 @@ export default function Users() {
             <TableBody>
               {error && (
                 <TableRow>
-                  <TableCell colSpan={3}>
+                  <TableCell colSpan={4}>
                     <Alert severity="error">{t("page.users.error")}</Alert>
                   </TableCell>
                 </TableRow>
@@ -149,7 +160,7 @@ export default function Users() {
 
               {!error && users.length === 0 && !isLoading && (
                 <TableRow>
-                  <TableCell colSpan={3}>
+                  <TableCell colSpan={4}>
                     <Alert severity="info">
                       {search
                         ? t("page.users.noSearchResults")
@@ -159,7 +170,37 @@ export default function Users() {
                 </TableRow>
               )}
 
+              {isLoading &&
+                Array.from({ length: rowsPerPage }).map((_, index) => (
+                  <TableRow key={`skeleton-${index}`}>
+                    <TableCell>
+                      <Stack
+                        direction="row"
+                        spacing={2}
+                        alignItems="center"
+                        className="flex flex-row items-center gap-2"
+                      >
+                        <Skeleton variant="circular" width={40} height={40} />
+                        <Skeleton variant="text" width={120} />
+                      </Stack>
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton variant="text" width={180} />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton variant="rounded" width={70} height={24} />
+                    </TableCell>
+                    <TableCell>
+                      <Stack direction="row" spacing={1}>
+                        <Skeleton variant="circular" width={32} height={32} />
+                        <Skeleton variant="circular" width={32} height={32} />
+                      </Stack>
+                    </TableCell>
+                  </TableRow>
+                ))}
+
               {!error &&
+                !isLoading &&
                 users.map((user) => {
                   const isActive = hasPermission(
                     user.permissions,
@@ -209,6 +250,35 @@ export default function Users() {
                           color={isActive ? "success" : "default"}
                           size="small"
                         />
+                      </TableCell>
+                      <TableCell>
+                        <Stack direction="row" spacing={1}>
+                          <Tooltip title={t("page.users.table.edit")}>
+                            <IconButton
+                              size="small"
+                              onClick={() =>
+                                navigate(
+                                  routes.users.edit.$buildPath({
+                                    params: { id: user.id },
+                                  }),
+                                )
+                              }
+                            >
+                              <EditIcon fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                          <Tooltip title={t("page.users.table.delete")}>
+                            <IconButton
+                              size="small"
+                              color="error"
+                              onClick={() =>
+                                deleteDialogRef.current?.askDeletion(user.id)
+                              }
+                            >
+                              <DeleteIcon fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                        </Stack>
                       </TableCell>
                     </TableRow>
                   );

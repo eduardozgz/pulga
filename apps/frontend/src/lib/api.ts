@@ -15,7 +15,9 @@ import {
 } from "@app/common/schemas";
 
 import { env } from "~/env";
+import { routes } from "~/routes";
 import { createMutationBuilder, createQueryBuilder } from "./api-builder";
+import { authClient } from "./auth";
 
 const makeQueryParams = (
   params: Record<string, string | number | undefined>,
@@ -51,6 +53,14 @@ const rawApi = {
       return paginatedResponseSchema(userSchema).parse(json);
     },
 
+    get: async (id: string): Promise<User> => {
+      const response = await fetch(`${env.VITE_BACKEND_BASE_URL}/users/${id}`, {
+        credentials: "include",
+      });
+      const json: unknown = await response.json();
+      return userSchema.parse(json);
+    },
+
     update: async (id: string, data: z.infer<typeof userUpdateSchema>) => {
       return await fetch(`${env.VITE_BACKEND_BASE_URL}/users/${id}`, {
         method: "PUT",
@@ -65,17 +75,19 @@ const rawApi = {
     },
 
     delete: async (id: string) => {
-      return await fetch(`${env.VITE_BACKEND_BASE_URL}/users/${id}`, {
+      await fetch(`${env.VITE_BACKEND_BASE_URL}/users/${id}`, {
         method: "DELETE",
         credentials: "include",
       });
     },
 
     deleteMe: async () => {
-      return await fetch(`${env.VITE_BACKEND_BASE_URL}/users/me`, {
+      await fetch(`${env.VITE_BACKEND_BASE_URL}/users/me`, {
         method: "DELETE",
         credentials: "include",
       });
+      await authClient.signOut();
+      window.location.href = routes.login.$path();
     },
   },
 
@@ -107,6 +119,7 @@ const rawApi = {
 export const api = {
   users: {
     list: createQueryBuilder(["users", "list"], rawApi.users.list),
+    get: createQueryBuilder(["users", "get"], rawApi.users.get),
     update: createMutationBuilder(["users"], rawApi.users.update),
     delete: createMutationBuilder(["users"], rawApi.users.delete),
     deleteMe: createMutationBuilder(["users"], rawApi.users.deleteMe),

@@ -52,6 +52,9 @@
         "user": "User",
         "email": "Email",
         "status": "Status",
+        "actions": "Actions",
+        "edit": "Edit",
+        "delete": "Delete",
         "active": "Active",
         "inactive": "Inactive"
       },
@@ -62,6 +65,32 @@
         "save": "Save",
         "cancel": "Cancel",
         "saved": "Settings saved successfully"
+      },
+      "edit": {
+        "title": "Edit User",
+        "back": "Back to users",
+        "loadError": "Failed to load user",
+        "accountStatus": "Account Status",
+        "accountActive": "Account Active",
+        "accountInactive": "Account Inactive",
+        "permissions": "Permissions",
+        "permission": {
+          "admin": "Admin (full access)",
+          "uploader": "Upload movies",
+          "processor": "Process movies"
+        },
+        "adminNote": "Admin users have all permissions automatically",
+        "adminActiveNote": "Admin accounts cannot be deactivated",
+        "save": "Save Changes",
+        "cancel": "Cancel",
+        "saved": "User updated successfully",
+        "error": "Failed to update user: {{error}}"
+      },
+      "delete": {
+        "title": "Delete User",
+        "message": "Are you sure you want to delete {{name}}? This action cannot be undone.",
+        "confirm": "Delete",
+        "cancel": "Cancel"
       }
     }
   }

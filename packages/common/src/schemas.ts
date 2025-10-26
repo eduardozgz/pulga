@@ -57,8 +57,8 @@ export const sessionSchema = z.object({
   userAgent: z.string().nullable(),
   token: z.string(),
   userId: z.string(),
-  createdAt: z.number(),
-  updatedAt: z.number(),
+  createdAt: z.coerce.date(),
+  updatedAt: z.coerce.date(),
 });
 export type Session = z.infer<typeof sessionSchema>;
 

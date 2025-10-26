@@ -6,6 +6,7 @@ import { requireAuth } from "../lib/requireAuth";
 export const usersRouter = Router();
 
 usersRouter.get("/", requireAuth(["ADMIN"]), usersController.listUsers);
+usersRouter.get("/:id", requireAuth(["ADMIN"]), usersController.getUser);
 usersRouter.put("/:id", requireAuth(["ADMIN"]), usersController.updateUser);
-usersRouter.delete("/:id", requireAuth(["ADMIN"]), usersController.deleteUser);
 usersRouter.delete("/me", requireAuth(), usersController.deleteMyUser);
+usersRouter.delete("/:id", requireAuth(["ADMIN"]), usersController.deleteUser);

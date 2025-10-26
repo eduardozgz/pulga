@@ -51,6 +51,9 @@
         "user": "Usuario",
         "email": "Correo electrónico",
         "status": "Estado",
+        "actions": "Acciones",
+        "edit": "Editar",
+        "delete": "Eliminar",
         "active": "Activo",
         "inactive": "Inactivo"
       },
@@ -61,6 +64,32 @@
         "save": "Guardar",
         "cancel": "Cancelar",
         "saved": "Configuración guardada correctamente"
+      },
+      "edit": {
+        "title": "Editar Usuario",
+        "back": "Volver a usuarios",
+        "loadError": "Error al cargar usuario",
+        "accountStatus": "Estado de la Cuenta",
+        "accountActive": "Cuenta Activa",
+        "accountInactive": "Cuenta Inactiva",
+        "permissions": "Permisos",
+        "permission": {
+          "admin": "Administrador (acceso completo)",
+          "uploader": "Subir películas",
+          "processor": "Procesar películas"
+        },
+        "adminNote": "Los usuarios administradores tienen todos los permisos automáticamente",
+        "adminActiveNote": "Las cuentas de administrador no se pueden desactivar",
+        "save": "Guardar Cambios",
+        "cancel": "Cancelar",
+        "saved": "Usuario actualizado correctamente",
+        "error": "Error al actualizar usuario: {{error}}"
+      },
+      "delete": {
+        "title": "Eliminar Usuario",
+        "message": "¿Estás seguro de que quieres eliminar a {{name}}? Esta acción no se puede deshacer.",
+        "confirm": "Eliminar",
+        "cancel": "Cancelar"
       }
     }
   }

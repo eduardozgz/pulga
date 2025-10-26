@@ -29,6 +29,7 @@ export class SessionService {
     tokenData.user = {
       ...tokenData.user,
       ...userData,
+      updatedAt: new Date(),
     };
 
     await redis.set(token, JSON.stringify(tokenData));
