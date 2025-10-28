@@ -1,7 +1,7 @@
 import { Router } from "express";
 
 import * as appSettingsController from "../controllers/appsettings.controller";
-import { requireAuth } from "../lib/requireAuth";
+import { requireAuth } from "../middlewares/requireAuth";
 
 export const appSettingsRouter = Router();
 

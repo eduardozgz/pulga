@@ -1,4 +1,5 @@
-import type { PaginatedResponse, UserUpdate } from "@app/common/schemas";
+import type { PaginatedResponse } from "@app/common/schemas/pagination.schema";
+import type { UserUpdate } from "@app/common/schemas/user.schema";
 import type { User } from "@app/db/client";
 import { db } from "@app/db";
 
@@ -43,14 +44,8 @@ export class UserService {
     };
   }
 
-  static async getUser(id: string): Promise<User> {
-    const user = await db.user.findUnique({ where: { id } });
-
-    if (!user) {
-      throw new Error("User not found");
-    }
-
-    return user;
+  static getUser(id: string) {
+    return db.user.findUniqueOrThrow({ where: { id } });
   }
 
   static async updateUser(id: string, data: UserUpdate) {

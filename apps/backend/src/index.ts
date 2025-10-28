@@ -7,6 +7,9 @@ import morgan from "morgan";
 import { auth } from "@app/auth";
 
 import { env } from "./env";
+import { errorHandler } from "./middlewares/errorHandler";
+import { errorHandlerPrisma } from "./middlewares/errorHandlerPrisma";
+import { errorHandlerZod } from "./middlewares/errorHandlerZod";
 import { apiRouter } from "./routers";
 
 const app = express();
@@ -26,6 +29,10 @@ app.all("/auth/*splat", toNodeHandler(auth));
 app.use(express.json());
 
 app.use("/", apiRouter);
+
+app.use(errorHandlerPrisma);
+app.use(errorHandlerZod);
+app.use(errorHandler);
 
 app.listen(env.BACKEND_PORT, () => {
   console.log(`🚀 Server running on port ${env.BACKEND_PORT}`);

@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 
 import { auth } from "@app/auth";
+import { KnownError } from "@app/common/errors";
 import { hasPermission, Permission } from "@app/common/permissions";
 
 export const requireAuth =
@@ -12,7 +13,9 @@ export const requireAuth =
       })
       .then((session) => {
         if (!session) {
-          return res.status(401).json({ error: "Unauthorized" });
+          return res
+            .status(401)
+            .json({ error: new KnownError("UNAUTHORIZED").message });
         }
 
         if (
@@ -21,7 +24,9 @@ export const requireAuth =
             hasPermission(session.user.permissions, Permission[permission]),
           )
         ) {
-          return res.status(403).json({ error: "Forbidden" });
+          return res
+            .status(403)
+            .json({ error: new KnownError("FORBIDDEN").message });
         }
 
         req.session = session;
