@@ -1,0 +1,66 @@
+import { z } from "zod/v4";
+
+import {
+  paginatedResponseSchema,
+  paginationQuerySchema,
+} from "./pagination.schema";
+
+const userObjectSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  email: z.email(),
+  emailVerified: z.boolean(),
+  image: z.string().nullable(),
+  permissions: z.number().int(),
+  createdAt: z.coerce.date(),
+  updatedAt: z.coerce.date(),
+});
+
+const userUpdateSchema = userObjectSchema
+  .omit({ id: true, createdAt: true, updatedAt: true })
+  .partial();
+export type UserUpdate = z.infer<typeof userUpdateSchema>;
+
+export type User = z.infer<typeof userObjectSchema>;
+
+export const userSchema = {
+  object: userObjectSchema,
+  update: userUpdateSchema,
+  api: {
+    list: {
+      input: {
+        query: paginationQuerySchema.extend({
+          search: z.string().optional(),
+        }),
+      },
+      output: paginatedResponseSchema(userObjectSchema),
+    },
+
+    get: {
+      input: {
+        params: z.object({
+          id: z.string(),
+        }),
+      },
+      output: userObjectSchema,
+    },
+
+    update: {
+      input: {
+        params: z.object({
+          id: z.string(),
+        }),
+        body: userUpdateSchema,
+      },
+      output: userObjectSchema,
+    },
+
+    delete: {
+      input: {
+        params: z.object({
+          id: z.string(),
+        }),
+      },
+    },
+  },
+};

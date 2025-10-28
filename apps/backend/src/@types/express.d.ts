@@ -5,7 +5,7 @@ declare global {
     interface Request {
       session: NonNullable<
         Awaited<ReturnType<(typeof auth)["api"]["getSession"]>>
-      >;
+      > | null;
     }
   }
 }

@@ -1,18 +1,12 @@
-import type { z } from "zod/v4";
-
 import type {
   AppSettings,
-  appSettingsUpdateSchema,
-  PaginatedResponse,
-  User,
-  userUpdateSchema,
-} from "@app/common/schemas";
-import {
-  appSettingsSchema,
-  paginatedResponseSchema,
-  paginationQuerySchema,
-  userSchema,
-} from "@app/common/schemas";
+  AppSettingsUpdate,
+} from "@app/common/schemas/appSettings.schema";
+import type { PaginatedResponse } from "@app/common/schemas/pagination.schema";
+import type { User, UserUpdate } from "@app/common/schemas/user.schema";
+import { appSettingsSchema } from "@app/common/schemas/appSettings.schema";
+import { uploadSchema } from "@app/common/schemas/upload.schema";
+import { userSchema } from "@app/common/schemas/user.schema";
 
 import { env } from "~/env";
 import { routes } from "~/routes";
@@ -38,19 +32,22 @@ const rawApi = {
       limit = 10,
       search?: string,
     ): Promise<PaginatedResponse<User>> => {
-      const queryParams = paginationQuerySchema.parse({ page, limit, search });
-      const params = makeQueryParams(
-        queryParams as Record<string, string | number | undefined>,
+      const queryParams = makeQueryParams(
+        userSchema.api.list.input.query.parse({
+          page,
+          limit,
+          search,
+        }),
       );
 
       const response = await fetch(
-        `${env.VITE_BACKEND_BASE_URL}/users?${params}`,
+        `${env.VITE_BACKEND_BASE_URL}/users?${queryParams}`,
         {
           credentials: "include",
         },
       );
       const json: unknown = await response.json();
-      return paginatedResponseSchema(userSchema).parse(json);
+      return userSchema.api.list.output.parse(json);
     },
 
     get: async (id: string): Promise<User> => {
@@ -58,10 +55,10 @@ const rawApi = {
         credentials: "include",
       });
       const json: unknown = await response.json();
-      return userSchema.parse(json);
+      return userSchema.api.get.output.parse(json);
     },
 
-    update: async (id: string, data: z.infer<typeof userUpdateSchema>) => {
+    update: async (id: string, data: UserUpdate) => {
       return await fetch(`${env.VITE_BACKEND_BASE_URL}/users/${id}`, {
         method: "PUT",
         credentials: "include",
@@ -71,7 +68,7 @@ const rawApi = {
         body: JSON.stringify(data),
       })
         .then((res) => res.json())
-        .then((data) => userSchema.parse(data));
+        .then((data) => userSchema.api.update.output.parse(data));
     },
 
     delete: async (id: string) => {
@@ -97,10 +94,10 @@ const rawApi = {
         credentials: "include",
       });
       const json: unknown = await response.json();
-      return appSettingsSchema.parse(json);
+      return appSettingsSchema.api.get.output.parse(json);
     },
 
-    update: async (data: z.infer<typeof appSettingsUpdateSchema>) => {
+    update: async (data: AppSettingsUpdate) => {
       return await fetch(`${env.VITE_BACKEND_BASE_URL}/appsettings`, {
         method: "PUT",
         credentials: "include",
