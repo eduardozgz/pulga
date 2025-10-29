@@ -18,7 +18,34 @@ interface Resources {
         };
       };
       movies: {
+        cancelUpload: {
+          cancel: "Continue Uploading";
+          confirm: "Cancel Upload";
+          message: "Are you sure you want to cancel the upload of {{filename}}? This action cannot be undone.";
+          title: "Cancel Upload";
+        };
+        cancelUploadButtonLabel: "Cancel";
+        sections: {
+          uploading: "Uploading";
+        };
         title: "Movies";
+        uploadButtonLabel: "Upload";
+        uploadDialog: {
+          cancel: "Cancel";
+          changeFile: "Change File";
+          filenameMismatch: {
+            continueAnyway: "Continue Anyway";
+            warning: "Warning: The selected file name (<strong>{{selectedFile}}</strong>) doesn't match the original upload (<strong>{{originalFile}}</strong>).";
+          };
+          previousError: "Previous error:";
+          resumeUpload: "Resume Upload";
+          resumingUpload: "Resuming upload:";
+          selectFile: "Select File";
+          selectedFile: "Selected File:";
+          titleNew: "Upload Movie";
+          titleResume: "Resume Upload";
+          upload: "Upload";
+        };
       };
       notAuthorized: {
         description: "You are not authorized to access this page.";

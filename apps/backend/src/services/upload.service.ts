@@ -1,0 +1,127 @@
+import { createHash } from "node:crypto";
+import { Transform } from "node:stream";
+import type { Readable } from "node:stream";
+import {
+  DeleteObjectsCommand,
+  ListObjectsV2Command,
+  PutObjectCommand,
+} from "@aws-sdk/client-s3";
+
+import { db } from "@app/db";
+
+import { Buckets, s3 } from "./s3.service";
+
+export class UploadService {
+  static async create(filename: string, uploaderId: string) {
+    const partPrefix = crypto.randomUUID() + "/";
+
+    const { id } = await db.upload.create({
+      data: {
+        filename,
+        partPrefix,
+        uploaderId,
+      },
+    });
+
+    return id;
+  }
+
+  static async savePart(
+    id: string,
+    index: number,
+    data: Readable,
+    sha256sum: string,
+    contentLength: number,
+  ) {
+    const upload = await db.upload.findUniqueOrThrow({
+      where: {
+        id,
+      },
+    });
+
+    const hash = createHash("sha256");
+    const hashStream = new Transform({
+      transform(chunk: Buffer, encoding, callback) {
+        hash.update(chunk);
+        callback(null, chunk);
+      },
+    });
+
+    const stream = data.pipe(hashStream);
+
+    await s3.send(
+      new PutObjectCommand({
+        Bucket: Buckets.UPLOADS,
+        Key: `${upload.partPrefix}${index}`,
+        Body: stream,
+        ContentLength: contentLength,
+      }),
+    );
+
+    const digest = hash.digest("hex");
+
+    if (digest !== sha256sum) {
+      throw new Error("Checksum mismatch");
+    }
+
+    await db.upload.update({
+      where: { id },
+      data: {
+        uploadedParts: { push: index },
+      },
+    });
+
+    return upload;
+  }
+
+  static async complete(id: string) {
+    const upload = await db.upload.findUniqueOrThrow({
+      where: { id },
+    });
+
+    await db.upload.update({
+      where: { id },
+      data: { completed: true },
+    });
+
+    return upload;
+  }
+
+  static async get(id: string) {
+    const upload = await db.upload.findUniqueOrThrow({
+      where: { id },
+    });
+
+    return upload;
+  }
+
+  static async delete(id: string) {
+    const upload = await db.upload.findUniqueOrThrow({
+      where: { id },
+    });
+
+    // List all objects with the prefix
+    const listResponse = await s3.send(
+      new ListObjectsV2Command({
+        Bucket: Buckets.UPLOADS,
+        Prefix: upload.partPrefix,
+      }),
+    );
+
+    // Delete all objects if any exist
+    if (listResponse.Contents && listResponse.Contents.length > 0) {
+      await s3.send(
+        new DeleteObjectsCommand({
+          Bucket: Buckets.UPLOADS,
+          Delete: {
+            Objects: listResponse.Contents.map((obj) => ({ Key: obj.Key })),
+          },
+        }),
+      );
+    }
+
+    await db.upload.delete({
+      where: { id },
+    });
+  }
+}

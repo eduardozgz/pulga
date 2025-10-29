@@ -317,3 +317,21 @@
 @theme {
   --font-logo: "Didot", "Playfair Display", "Theano Didot", serif;
 }
+
+/* Hide scrollbar utility */
+@utility scrollbar-hide {
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Wave animation */
+@keyframes wave {
+  0%,
+  100% {
+    transform: translateY(-99%) translateX(0);
+  }
+  50% {
+    transform: translateY(-99%) translateX(-25%);
+  }
+}

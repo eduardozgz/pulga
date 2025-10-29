@@ -1,9 +1,11 @@
 import { Router } from "express";
 
 import { appSettingsRouter } from "./appsettings.router";
+import { uploadRouter } from "./upload.router";
 import { usersRouter } from "./users.router";
 
 export const apiRouter = Router();
 
 apiRouter.use("/users", usersRouter);
 apiRouter.use("/appsettings", appSettingsRouter);
+apiRouter.use("/uploads", uploadRouter);

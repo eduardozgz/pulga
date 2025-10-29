@@ -107,10 +107,121 @@ const rawApi = {
         body: JSON.stringify(data),
       })
         .then((res) => res.json())
-        .then((data) => appSettingsSchema.parse(data));
+        .then((data) => appSettingsSchema.api.update.output.parse(data));
+    },
+  },
+
+  uploads: {
+    create: async (filename: string) => {
+      const response = await fetch(
+        `${env.VITE_BACKEND_BASE_URL}/uploads?${makeQueryParams({
+          filename,
+        })}`,
+        {
+          method: "POST",
+          credentials: "include",
+        },
+      );
+      const json: unknown = await response.json();
+      return uploadSchema.api.create.output.parse(json);
+    },
+
+    get: async (id: string) => {
+      const response = await fetch(
+        `${env.VITE_BACKEND_BASE_URL}/uploads/${id}`,
+        {
+          credentials: "include",
+        },
+      );
+      const json: unknown = await response.json();
+      return uploadSchema.api.get.output.parse(json);
+    },
+
+    uploadPart: async (
+      id: string,
+      index: number,
+      data: Blob,
+      sha256sum: string,
+      onProgress?: (progress: number) => void,
+      abortSignal?: AbortSignal,
+    ) => {
+      const queryParams = makeQueryParams(
+        uploadSchema.api.uploadPart.input.query.parse({
+          sha256sum,
+        }),
+      );
+
+      return new Promise<void>((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+
+        // Setup abort signal handling
+        if (abortSignal) {
+          // If already aborted, don't start
+          if (abortSignal.aborted) {
+            reject(new Error("Upload was aborted"));
+            return;
+          }
+
+          // Listen for abort signal
+          abortSignal.addEventListener("abort", () => {
+            xhr.abort();
+          });
+        }
+
+        // Setup progress tracking
+        xhr.upload.addEventListener("progress", (event) => {
+          if (event.lengthComputable && onProgress) {
+            const progress = (event.loaded / event.total) * 100;
+            onProgress(progress);
+          }
+        });
+
+        // Setup load handler
+        xhr.addEventListener("load", () => {
+          if (xhr.status >= 200 && xhr.status < 300) {
+            resolve();
+          } else {
+            reject(new Error(`Upload failed with status ${xhr.status}`));
+          }
+        });
+
+        // Setup error handler
+        xhr.addEventListener("error", () => {
+          reject(new Error("Network error occurred during upload"));
+        });
+
+        // Setup abort handler
+        xhr.addEventListener("abort", () => {
+          reject(new Error("Upload was aborted"));
+        });
+
+        // Open and send the request
+        xhr.open(
+          "PUT",
+          `${env.VITE_BACKEND_BASE_URL}/uploads/${id}/part/${index}?${queryParams}`,
+        );
+        xhr.withCredentials = true;
+        xhr.send(data);
+      });
+    },
+
+    complete: async (id: string) => {
+      await fetch(`${env.VITE_BACKEND_BASE_URL}/uploads/${id}/complete`, {
+        method: "PATCH",
+        credentials: "include",
+      });
+    },
+
+    delete: async (id: string) => {
+      await fetch(`${env.VITE_BACKEND_BASE_URL}/uploads/${id}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
     },
   },
 };
+
+export { rawApi };
 
 // API with React Query integration
 export const api = {

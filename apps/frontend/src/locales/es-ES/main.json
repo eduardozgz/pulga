@@ -35,7 +35,34 @@
       "goHome": "Ir a la página de inicio"
     },
     "movies": {
-      "title": "Películas"
+      "title": "Películas",
+      "uploadButtonLabel": "Subir",
+      "cancelUploadButtonLabel": "Cancelar",
+      "sections": {
+        "uploading": "Subiendo"
+      },
+      "cancelUpload": {
+        "title": "Cancelar Subida",
+        "message": "¿Estás seguro de que quieres cancelar la subida de {{filename}}? Esta acción no se puede deshacer.",
+        "confirm": "Cancelar Subida",
+        "cancel": "Continuar Subiendo"
+      },
+      "uploadDialog": {
+        "titleNew": "Subir Película",
+        "titleResume": "Reanudar Subida",
+        "selectFile": "Seleccionar Archivo",
+        "changeFile": "Cambiar Archivo",
+        "selectedFile": "Archivo seleccionado:",
+        "resumingUpload": "Reanudando subida:",
+        "previousError": "Error anterior:",
+        "cancel": "Cancelar",
+        "upload": "Subir",
+        "resumeUpload": "Reanudar Subida",
+        "filenameMismatch": {
+          "warning": "Advertencia: El nombre del archivo seleccionado (<strong>{{selectedFile}}</strong>) no coincide con la subida original (<strong>{{originalFile}}</strong>).",
+          "continueAnyway": "Continuar de Todas Formas"
+        }
+      }
     },
     "rooms": {
       "title": "Salas"

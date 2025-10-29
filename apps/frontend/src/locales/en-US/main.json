@@ -36,7 +36,34 @@
       "goHome": "Go to home"
     },
     "movies": {
-      "title": "Movies"
+      "title": "Movies",
+      "uploadButtonLabel": "Upload",
+      "cancelUploadButtonLabel": "Cancel",
+      "sections": {
+        "uploading": "Uploading"
+      },
+      "cancelUpload": {
+        "title": "Cancel Upload",
+        "message": "Are you sure you want to cancel the upload of {{filename}}? This action cannot be undone.",
+        "confirm": "Cancel Upload",
+        "cancel": "Continue Uploading"
+      },
+      "uploadDialog": {
+        "titleNew": "Upload Movie",
+        "titleResume": "Resume Upload",
+        "selectFile": "Select File",
+        "changeFile": "Change File",
+        "selectedFile": "Selected File:",
+        "resumingUpload": "Resuming upload:",
+        "previousError": "Previous error:",
+        "cancel": "Cancel",
+        "upload": "Upload",
+        "resumeUpload": "Resume Upload",
+        "filenameMismatch": {
+          "warning": "Warning: The selected file name (<strong>{{selectedFile}}</strong>) doesn't match the original upload (<strong>{{originalFile}}</strong>).",
+          "continueAnyway": "Continue Anyway"
+        }
+      }
     },
     "rooms": {
       "title": "Rooms"

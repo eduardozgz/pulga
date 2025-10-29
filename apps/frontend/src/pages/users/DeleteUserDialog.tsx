@@ -11,7 +11,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
 import { api } from "~/lib/api";
-import { authClient } from "~/lib/auth";
+import { useAssertedSession } from "~/lib/useAssertedSession";
 
 export interface DeleteUserDialogRef {
   askDeletion: (userId: string) => void;
@@ -20,10 +20,10 @@ export interface DeleteUserDialogRef {
 const DeleteUserDialog = forwardRef<DeleteUserDialogRef>((_, ref) => {
   const { t } = useTranslation();
   const [userId, setUserId] = useState<string | null>(null);
-  const { data: session } = authClient.useSession();
+  const session = useAssertedSession();
 
   // Check if the user is deleting themselves
-  const isDeletingSelf = userId === session?.user.id;
+  const isDeletingSelf = userId === session.user.id;
 
   // Fetch user data when userId is set (skip if deleting self)
   const { data: user } = useQuery({

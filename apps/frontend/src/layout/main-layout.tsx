@@ -20,7 +20,7 @@ export default function MainLayout() {
     <DrawerStateContext.Provider
       value={{ isOpen: isDrawerOpen, setIsOpen: setIsDrawerOpen }}
     >
-      <div className="flex bg-background-default">
+      <div className="flex">
         <Drawer
           sx={{
             flexShrink: 0,
@@ -39,7 +39,7 @@ export default function MainLayout() {
           <DrawerContent onNavigate={() => setIsDrawerOpen(false)} />
         </Drawer>
 
-        <div className="bg-background flex min-h-screen flex-1 flex-col">
+        <div className="bg-background flex min-h-screen min-w-0 grow flex-col">
           <Outlet />
         </div>
       </div>

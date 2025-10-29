@@ -7,6 +7,7 @@ import { CookiesProvider } from "react-cookie";
 import { I18nProvider } from "./lib/i18n/provider";
 import { queryClient } from "./lib/react-query";
 import { LocalizedThemeProvider } from "./lib/theme";
+import UploadManagerProvider from "./pages/movies/upload/upload-manager-provider";
 import Router from "./router";
 
 export default function App() {
@@ -21,7 +22,9 @@ export default function App() {
                 maxSnack={3}
                 anchorOrigin={{ horizontal: "center", vertical: "bottom" }}
               >
-                <Router />
+                <UploadManagerProvider>
+                  <Router />
+                </UploadManagerProvider>
               </SnackbarProvider>
             </LocalizedThemeProvider>
           </StyledEngineProvider>

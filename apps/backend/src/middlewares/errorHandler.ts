@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 
 import { KnownError } from "@app/common/errors";
+import logger from "@app/logger";
 
 export const errorHandler = (
   err: unknown,
@@ -8,6 +9,12 @@ export const errorHandler = (
   res: Response,
   _next: NextFunction,
 ) => {
+  if (err instanceof Error) {
+    logger.error(err.message, {
+      path: req.path,
+      stack: err.stack,
+    });
+  }
   if (err instanceof KnownError) {
     res.status(400).json({ error: err.message });
   } else {

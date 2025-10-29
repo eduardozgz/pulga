@@ -2,7 +2,6 @@ import { z } from "zod/v4";
 
 const uploadObjectSchema = z.object({
   id: z.string(),
-  token: z.string(),
   partPrefix: z.string(),
   uploadedParts: z.array(z.number()),
   completed: z.boolean(),
@@ -14,19 +13,19 @@ export const uploadSchema = {
   api: {
     create: {
       input: {
-        params: z.object({
+        query: z.object({
           filename: z.string(),
         }),
       },
       output: z.object({
-        token: z.string(),
+        id: z.string(),
       }),
     },
 
     get: {
       input: {
         params: z.object({
-          token: z.string(),
+          id: z.string(),
         }),
       },
       output: uploadObjectSchema,
@@ -35,8 +34,8 @@ export const uploadSchema = {
     uploadPart: {
       input: {
         params: z.object({
-          token: z.string(),
-          index: z.number(),
+          id: z.string(),
+          index: z.coerce.number(),
         }),
         query: z.object({
           sha256sum: z.string(),
@@ -44,18 +43,18 @@ export const uploadSchema = {
       },
     },
 
-    completeUpload: {
+    complete: {
       input: {
         params: z.object({
-          token: z.string(),
+          id: z.string(),
         }),
       },
     },
 
-    cancelUpload: {
+    delete: {
       input: {
         params: z.object({
-          token: z.string(),
+          id: z.string(),
         }),
       },
     },
