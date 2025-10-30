@@ -16,4 +16,3 @@ export function formatDuration(ms: number, locale = "en"): string {
     return rtf.format(Math.round(seconds), "second").replace("in ", "");
   }
 }
-
