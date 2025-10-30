@@ -95,6 +95,19 @@ export class UploadService {
     return upload;
   }
 
+  static async getAbandoned(olderThan: Date) {
+    const uploads = await db.upload.findMany({
+      where: {
+        updatedAt: {
+          lt: olderThan,
+        },
+        completed: false,
+      },
+    });
+
+    return uploads;
+  }
+
   static async delete(id: string) {
     const upload = await db.upload.findUniqueOrThrow({
       where: { id },

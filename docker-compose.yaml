@@ -24,13 +24,26 @@ services:
       - pulga
 
   worker:
-    container_name: backend
-    image: ${BACKEND_IMAGE_NAME}:latest
+    container_name: worker
+    image: ${WORKER_IMAGE_NAME}:latest
     restart: always
     depends_on:
       mongo:
         condition: service_healthy
       redis:
+        condition: service_healthy
+    env_file: .env
+    networks:
+      - pulga
+
+  gc:
+    container_name: gc
+    image: ${GC_IMAGE_NAME}:latest
+    restart: always
+    depends_on:
+      mongo:
+        condition: service_healthy
+      seaweedfs:
         condition: service_healthy
     env_file: .env
     networks:

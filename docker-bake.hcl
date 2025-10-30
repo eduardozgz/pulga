@@ -3,7 +3,7 @@ variable "TAG" {
 }
 
 group "default" {
-  targets = ["frontend", "backend", "worker"]
+  targets = ["frontend", "backend", "worker", "gc"]
 }
 
 # Base image
@@ -89,4 +89,23 @@ target "worker" {
   tags = ["${WORKER_IMAGE_NAME}:${TAG}"]
   cache-from = ["${WORKER_IMAGE_NAME}:cache"]
   cache-to = ["type=registry,mode=max,ref=${WORKER_IMAGE_NAME}:cache"]
+}
+
+# GC
+variable "GC_IMAGE_NAME" {
+  default = "gc"
+}
+
+target "gc" {
+  context = "./apps/gc"
+  dockerfile = "Dockerfile"
+  args = {
+    BASE_IMAGE_NAME = "${BASE_IMAGE_NAME}"
+    FULL_IMAGE_NAME = "${FULL_IMAGE_NAME}"
+    TAG = "${TAG}"
+  }
+  pull = true
+  tags = ["${GC_IMAGE_NAME}:${TAG}"]
+  cache-from = ["${GC_IMAGE_NAME}:cache"]
+  cache-to = ["type=registry,mode=max,ref=${GC_IMAGE_NAME}:cache"]
 }
