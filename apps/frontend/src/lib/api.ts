@@ -1,12 +1,12 @@
 import type {
   AppSettings,
   AppSettingsUpdate,
-} from "@app/common/schemas/appSettings.schema";
-import type { PaginatedResponse } from "@app/common/schemas/pagination.schema";
-import type { User, UserUpdate } from "@app/common/schemas/user.schema";
-import { appSettingsSchema } from "@app/common/schemas/appSettings.schema";
-import { uploadSchema } from "@app/common/schemas/upload.schema";
-import { userSchema } from "@app/common/schemas/user.schema";
+} from "@app/common/schemas/appSettings";
+import type { PaginatedResponse } from "@app/common/schemas/pagination";
+import type { User, UserUpdate } from "@app/common/schemas/user";
+import { appSettingsSchema } from "@app/common/schemas/appSettings";
+import { uploadSchema } from "@app/common/schemas/upload";
+import { userSchema } from "@app/common/schemas/user";
 
 import { env } from "~/env";
 import { routes } from "~/routes";

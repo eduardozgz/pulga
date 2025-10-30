@@ -2,9 +2,8 @@ import assert from "node:assert";
 import type { Request, Response } from "express";
 import type { z } from "zod/v4";
 
-import { userSchema } from "@app/common/schemas/user.schema";
-
-import { UserService } from "../services/user.service";
+import { userSchema } from "@app/common/schemas/user";
+import { UserService } from "@app/services/user";
 
 export const listUsers = async (req: Request, res: Response) => {
   const { page, limit, search } = userSchema.api.list.input.query.parse(

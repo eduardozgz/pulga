@@ -9,7 +9,7 @@ import {
 
 import { db } from "@app/db";
 
-import { Buckets, s3 } from "./s3.service";
+import { Buckets, s3 } from "./s3";
 
 export class UploadService {
   static async create(filename: string, uploaderId: string) {

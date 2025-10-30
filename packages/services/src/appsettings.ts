@@ -1,4 +1,4 @@
-import type { AppSettingsUpdate } from "@app/common/schemas/appSettings.schema";
+import type { AppSettingsUpdate } from "@app/common/schemas/appSettings";
 import { db } from "@app/db";
 
 export class AppSettingsService {

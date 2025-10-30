@@ -34,7 +34,7 @@
     "@app/db": "workspace:*",
     "@app/logger": "workspace:*",
     "@app/redis": "workspace:*",
-    "@aws-sdk/client-s3": "^3.917.0",
+    "@app/services": "workspace:*",
     "@t3-oss/env-core": "catalog:",
     "better-auth": "catalog:",
     "cookie-parser": "^1.4.7",

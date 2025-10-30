@@ -1,9 +1,8 @@
 import type { Request, Response } from "express";
 import type { z } from "zod/v4";
 
-import { appSettingsSchema } from "@app/common/schemas/appSettings.schema";
-
-import { AppSettingsService } from "../services/appsettings.service";
+import { appSettingsSchema } from "@app/common/schemas/appSettings";
+import { AppSettingsService } from "@app/services/appsettings";
 
 export const getAppSettings = async (_req: Request, res: Response) => {
   const appSettings = await AppSettingsService.getAppSettings();

@@ -1,9 +1,6 @@
 import { z } from "zod/v4";
 
-import {
-  paginatedResponseSchema,
-  paginationQuerySchema,
-} from "./pagination.schema";
+import { paginatedResponseSchema, paginationQuerySchema } from "./pagination";
 
 const userObjectSchema = z.object({
   id: z.string(),

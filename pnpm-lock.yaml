@@ -96,9 +96,9 @@ importers:
       '@app/redis':
         specifier: workspace:*
         version: link:../../packages/redis
-      '@aws-sdk/client-s3':
-        specifier: ^3.917.0
-        version: 3.917.0
+      '@app/services':
+        specifier: workspace:*
+        version: link:../../packages/services
       '@t3-oss/env-core':
         specifier: 'catalog:'
         version: 0.13.8(arktype@2.1.20)(typescript@5.9.3)(valibot@1.0.0-beta.15(typescript@5.9.3))(zod@4.1.12)
@@ -281,6 +281,43 @@ importers:
       vite-tsconfig-paths:
         specifier: ^5.1.4
         version: 5.1.4(typescript@5.9.3)(vite@7.1.11(@types/node@22.18.11)(jiti@2.6.1)(lightningcss@1.30.2)(terser@5.43.0)(tsx@4.19.4)(yaml@2.8.0))
+
+  apps/gc:
+    dependencies:
+      '@app/logger':
+        specifier: workspace:*
+        version: link:../../packages/logger
+      '@app/services':
+        specifier: workspace:*
+        version: link:../../packages/services
+    devDependencies:
+      '@app/eslint-config':
+        specifier: workspace:*
+        version: link:../../tooling/eslint
+      '@app/prettier-config':
+        specifier: workspace:*
+        version: link:../../tooling/prettier
+      '@app/tsconfig':
+        specifier: workspace:*
+        version: link:../../tooling/typescript
+      '@types/node':
+        specifier: 'catalog:'
+        version: 22.18.11
+      dotenv-cli:
+        specifier: 'catalog:'
+        version: 10.0.0
+      eslint:
+        specifier: 'catalog:'
+        version: 9.38.0(jiti@2.6.1)
+      prettier:
+        specifier: 'catalog:'
+        version: 3.6.2
+      tsup:
+        specifier: 'catalog:'
+        version: 8.5.0(jiti@2.6.1)(postcss@8.5.6)(tsx@4.19.4)(typescript@5.9.3)(yaml@2.8.0)
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
 
   apps/worker:
     dependencies:
@@ -479,6 +516,49 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 22.18.11
+      eslint:
+        specifier: 'catalog:'
+        version: 9.38.0(jiti@2.6.1)
+      prettier:
+        specifier: 'catalog:'
+        version: 3.6.2
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  packages/services:
+    dependencies:
+      '@app/common':
+        specifier: workspace:*
+        version: link:../common
+      '@app/db':
+        specifier: workspace:*
+        version: link:../db
+      '@app/logger':
+        specifier: workspace:*
+        version: link:../logger
+      '@app/redis':
+        specifier: workspace:*
+        version: link:../redis
+      '@aws-sdk/client-s3':
+        specifier: ^3.917.0
+        version: 3.917.0
+      '@t3-oss/env-core':
+        specifier: 'catalog:'
+        version: 0.13.8(arktype@2.1.20)(typescript@5.9.3)(valibot@1.0.0-beta.15(typescript@5.9.3))(zod@4.1.12)
+      zod:
+        specifier: 'catalog:'
+        version: 4.1.12
+    devDependencies:
+      '@app/eslint-config':
+        specifier: workspace:*
+        version: link:../../tooling/eslint
+      '@app/prettier-config':
+        specifier: workspace:*
+        version: link:../../tooling/prettier
+      '@app/tsconfig':
+        specifier: workspace:*
+        version: link:../../tooling/typescript
       eslint:
         specifier: 'catalog:'
         version: 9.38.0(jiti@2.6.1)

@@ -1,9 +1,9 @@
-import type { PaginatedResponse } from "@app/common/schemas/pagination.schema";
-import type { UserUpdate } from "@app/common/schemas/user.schema";
+import type { PaginatedResponse } from "@app/common/schemas/pagination";
+import type { UserUpdate } from "@app/common/schemas/user";
 import type { User } from "@app/db/client";
 import { db } from "@app/db";
 
-import { SessionService } from "./session.service";
+import { SessionService } from "./session";
 
 export class UserService {
   static async listUsers(
@@ -44,7 +44,7 @@ export class UserService {
     };
   }
 
-  static getUser(id: string) {
+  static async getUser(id: string): Promise<NonNullable<User>> {
     return db.user.findUniqueOrThrow({ where: { id } });
   }
 

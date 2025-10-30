@@ -1,6 +1,6 @@
 import { z } from "zod/v4";
 
-import { userSchema } from "./user.schema";
+import { userSchema } from "./user";
 
 export const activeSessionSchema = z.object({
   token: z.string(),

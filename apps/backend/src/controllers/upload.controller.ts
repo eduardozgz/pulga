@@ -2,9 +2,8 @@ import assert from "node:assert";
 import type { Request, Response } from "express";
 import type { z } from "zod/v4";
 
-import { uploadSchema } from "@app/common/schemas/upload.schema";
-
-import { UploadService } from "../services/upload.service";
+import { uploadSchema } from "@app/common/schemas/upload";
+import { UploadService } from "@app/services/upload";
 
 export const createUpload = async (req: Request, res: Response) => {
   assert(req.session);

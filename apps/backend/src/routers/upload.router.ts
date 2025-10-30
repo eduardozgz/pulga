@@ -3,7 +3,7 @@ import type { NextFunction, Request, Response } from "express";
 import { Router } from "express";
 
 import { KnownError } from "@app/common/errors";
-import { uploadSchema } from "@app/common/schemas/upload.schema";
+import { uploadSchema } from "@app/common/schemas/upload";
 import { db } from "@app/db";
 
 import * as uploadController from "../controllers/upload.controller";

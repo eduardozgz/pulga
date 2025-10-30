@@ -1,8 +1,8 @@
-import type { UserUpdate } from "@app/common/schemas/user.schema";
+import type { UserUpdate } from "@app/common/schemas/user";
 import {
   activeSessionSchema,
   tokenDataSchema,
-} from "@app/common/schemas/session.schema";
+} from "@app/common/schemas/session";
 import { redis } from "@app/redis";
 
 export class SessionService {
