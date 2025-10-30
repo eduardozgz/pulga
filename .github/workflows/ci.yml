@@ -135,6 +135,7 @@ jobs:
           FRONTEND_IMAGE_NAME: ${{ env.REGISTRY }}/${{ github.repository }}/frontend
           BACKEND_IMAGE_NAME: ${{ env.REGISTRY }}/${{ github.repository }}/backend
           WORKER_IMAGE_NAME: ${{ env.REGISTRY }}/${{ github.repository }}/worker
+          GC_IMAGE_NAME: ${{ env.REGISTRY }}/${{ github.repository }}/gc
         with:
           files: docker-bake.hcl
           push: true
@@ -145,6 +146,8 @@ jobs:
             backend.cache-to=type=registry,mode=max,ref=${{ env.REGISTRY }}/${{ github.repository }}/backend:cache
             worker.cache-from=type=registry,ref=${{ env.REGISTRY }}/${{ github.repository }}/worker:cache
             worker.cache-to=type=registry,mode=max,ref=${{ env.REGISTRY }}/${{ github.repository }}/worker:cache
+            gc.cache-from=type=registry,ref=${{ env.REGISTRY }}/${{ github.repository }}/gc:cache
+            gc.cache-to=type=registry,mode=max,ref=${{ env.REGISTRY }}/${{ github.repository }}/gc:cache
 
       # Additionally tag base and full images as latest on main branch
       - name: Tag and push base/full images as latest (main branch only)
@@ -172,6 +175,7 @@ jobs:
           FRONTEND_IMAGE_NAME: ${{ env.REGISTRY }}/${{ github.repository }}/frontend
           BACKEND_IMAGE_NAME: ${{ env.REGISTRY }}/${{ github.repository }}/backend
           WORKER_IMAGE_NAME: ${{ env.REGISTRY }}/${{ github.repository }}/worker
+          GC_IMAGE_NAME: ${{ env.REGISTRY }}/${{ github.repository }}/gc
           TAG: latest
         with:
           files: docker-bake.hcl
