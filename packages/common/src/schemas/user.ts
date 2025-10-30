@@ -20,15 +20,19 @@ export type UserUpdate = z.infer<typeof userUpdateSchema>;
 
 export type User = z.infer<typeof userObjectSchema>;
 
+const getManyUsersInputSchema = paginationQuerySchema.extend({
+  search: z.string().optional(),
+});
+
+export type GetManyUsersInput = z.infer<typeof getManyUsersInputSchema>;
+
 export const userSchema = {
   object: userObjectSchema,
   update: userUpdateSchema,
   api: {
     list: {
       input: {
-        query: paginationQuerySchema.extend({
-          search: z.string().optional(),
-        }),
+        query: getManyUsersInputSchema,
       },
       output: paginatedResponseSchema(userObjectSchema),
     },

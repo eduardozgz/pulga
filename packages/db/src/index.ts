@@ -62,3 +62,5 @@ export const handleDBError = (error: unknown) => {
       throw error;
   }
 };
+
+export * from "../prisma/generated/client";

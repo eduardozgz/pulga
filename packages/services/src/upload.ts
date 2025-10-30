@@ -9,6 +9,7 @@ import {
 
 import { db } from "@app/db";
 
+import { MovieService } from "./movie";
 import { Buckets, s3 } from "./s3";
 
 export class UploadService {
@@ -83,6 +84,8 @@ export class UploadService {
       where: { id },
       data: { completed: true },
     });
+
+    await MovieService.create(upload);
 
     return upload;
   }

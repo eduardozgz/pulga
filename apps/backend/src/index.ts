@@ -28,6 +28,8 @@ app.all("/auth/*splat", toNodeHandler(auth));
 
 app.use(express.json());
 
+app.set("query parser", "extended");
+
 app.use("/", apiRouter);
 
 app.use(errorHandlerPrisma);

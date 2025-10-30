@@ -1,10 +1,21 @@
+import qs from "qs";
+
 import type {
   AppSettings,
   AppSettingsUpdate,
 } from "@app/common/schemas/appSettings";
+import type {
+  GetManyMoviesInput,
+  MovieUpdate,
+} from "@app/common/schemas/movie";
 import type { PaginatedResponse } from "@app/common/schemas/pagination";
-import type { User, UserUpdate } from "@app/common/schemas/user";
+import type {
+  GetManyUsersInput,
+  User,
+  UserUpdate,
+} from "@app/common/schemas/user";
 import { appSettingsSchema } from "@app/common/schemas/appSettings";
+import { movieSchema } from "@app/common/schemas/movie";
 import { uploadSchema } from "@app/common/schemas/upload";
 import { userSchema } from "@app/common/schemas/user";
 
@@ -13,33 +24,16 @@ import { routes } from "~/routes";
 import { createMutationBuilder, createQueryBuilder } from "./api-builder";
 import { authClient } from "./auth";
 
-const makeQueryParams = (
-  params: Record<string, string | number | undefined>,
-) => {
-  const stringParams: Record<string, string> = {};
-  for (const [key, value] of Object.entries(params)) {
-    if (value !== undefined) {
-      stringParams[key] = value.toString();
-    }
-  }
-  return new URLSearchParams(stringParams).toString();
+const makeQueryParams = (params: Record<string, unknown>) => {
+  return qs.stringify(params);
 };
 
 const rawApi = {
   users: {
     list: async (
-      page = 0,
-      limit = 10,
-      search?: string,
+      options: GetManyUsersInput,
     ): Promise<PaginatedResponse<User>> => {
-      const queryParams = makeQueryParams(
-        userSchema.api.list.input.query.parse({
-          page,
-          limit,
-          search,
-        }),
-      );
-
+      const queryParams = makeQueryParams(options);
       const response = await fetch(
         `${env.VITE_BACKEND_BASE_URL}/users?${queryParams}`,
         {
@@ -219,6 +213,86 @@ const rawApi = {
       });
     },
   },
+
+  movies: {
+    getMany: async (options: GetManyMoviesInput) => {
+      const queryParams = makeQueryParams(options);
+
+      const response = await fetch(
+        `${env.VITE_BACKEND_BASE_URL}/movies?${queryParams}`,
+        {
+          credentials: "include",
+        },
+      );
+      const json: unknown = await response.json();
+      return movieSchema.api.getMany.output.parse(json);
+    },
+
+    getCategories: async () => {
+      const response = await fetch(
+        `${env.VITE_BACKEND_BASE_URL}/movies/categories`,
+        {
+          credentials: "include",
+        },
+      );
+      const json: unknown = await response.json();
+      return movieSchema.api.getCategories.output.parse(json);
+    },
+
+    getUnpublishedMovies: async () => {
+      const response = await fetch(
+        `${env.VITE_BACKEND_BASE_URL}/movies/unpublished`,
+        {
+          credentials: "include",
+        },
+      );
+      const json: unknown = await response.json();
+      return movieSchema.api.getUnpublishedMovies.output.parse(json);
+    },
+
+    get: async (id: string) => {
+      const response = await fetch(
+        `${env.VITE_BACKEND_BASE_URL}/movies/${id}`,
+        {
+          credentials: "include",
+        },
+      );
+      const json: unknown = await response.json();
+      return movieSchema.api.get.output.parse(json);
+    },
+
+    update: async (id: string, data: MovieUpdate) => {
+      return await fetch(`${env.VITE_BACKEND_BASE_URL}/movies/${id}`, {
+        method: "PUT",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(data),
+      })
+        .then((res) => res.json())
+        .then((data) => movieSchema.api.update.output.parse(data));
+    },
+
+    delete: async (id: string) => {
+      await fetch(`${env.VITE_BACKEND_BASE_URL}/movies/${id}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+    },
+
+    generatePlaylist: async (id: string, streamsIds: string[]) => {
+      const queryParams = makeQueryParams({ streamsIds });
+      const response = await fetch(
+        `${env.VITE_BACKEND_BASE_URL}/movies/${id}/playlist?${queryParams}`,
+        {
+          credentials: "include",
+        },
+      );
+      const json: unknown = await response.json();
+      return movieSchema.api.generatePlaylist.output.parse(json);
+    },
+  },
 };
 
 export { rawApi };
@@ -236,5 +310,38 @@ export const api = {
   appSettings: {
     get: createQueryBuilder(["appSettings"], rawApi.appSettings.get),
     update: createMutationBuilder(["appSettings"], rawApi.appSettings.update),
+  },
+
+  uploads: {
+    create: createMutationBuilder(["uploads", "create"], rawApi.uploads.create),
+    get: createQueryBuilder(["uploads", "get"], rawApi.uploads.get),
+    uploadPart: createMutationBuilder(
+      ["uploads", "uploadPart"],
+      rawApi.uploads.uploadPart,
+    ),
+    complete: createMutationBuilder(
+      ["uploads", "complete"],
+      rawApi.uploads.complete,
+    ),
+    delete: createMutationBuilder(["uploads", "delete"], rawApi.uploads.delete),
+  },
+
+  movies: {
+    getMany: createQueryBuilder(["movies", "getMany"], rawApi.movies.getMany),
+    getCategories: createQueryBuilder(
+      ["movies", "getCategories"],
+      rawApi.movies.getCategories,
+    ),
+    getUnpublishedMovies: createQueryBuilder(
+      ["movies", "getUnpublishedMovies"],
+      rawApi.movies.getUnpublishedMovies,
+    ),
+    get: createQueryBuilder(["movies", "get"], rawApi.movies.get),
+    update: createMutationBuilder(["movies", "update"], rawApi.movies.update),
+    delete: createMutationBuilder(["movies", "delete"], rawApi.movies.delete),
+    generatePlaylist: createMutationBuilder(
+      ["movies", "generatePlaylist"],
+      rawApi.movies.generatePlaylist,
+    ),
   },
 };
