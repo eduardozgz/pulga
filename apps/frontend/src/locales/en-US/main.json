@@ -40,7 +40,11 @@
       "uploadButtonLabel": "Upload",
       "cancelUploadButtonLabel": "Cancel",
       "sections": {
-        "uploading": "Uploading"
+        "uploading": "Uploading",
+        "unpublished": "Unpublished"
+      },
+      "edit": {
+        "title": "Edit Movie"
       },
       "cancelUpload": {
         "title": "Cancel Upload",

@@ -63,11 +63,11 @@ export default function Users() {
     return () => clearTimeout(timer);
   }, [search]);
 
-  const usersQueryOptions = api.users.list.queryOptions(
+  const usersQueryOptions = api.users.list.queryOptions({
     page,
-    rowsPerPage,
-    debouncedSearch || undefined,
-  );
+    limit: rowsPerPage,
+    search: debouncedSearch || undefined,
+  });
   const { data, isLoading, error } = useQuery(usersQueryOptions);
 
   const users = data?.data ?? [];
@@ -78,11 +78,11 @@ export default function Users() {
   useEffect(() => {
     const nextPage = page + 1;
     if (nextPage < totalPages) {
-      const nextPageOptions = api.users.list.queryOptions(
-        nextPage,
-        rowsPerPage,
-        debouncedSearch || undefined,
-      );
+      const nextPageOptions = api.users.list.queryOptions({
+        page: nextPage,
+        limit: rowsPerPage,
+        search: debouncedSearch || undefined,
+      });
       void queryClient.prefetchQuery(nextPageOptions);
     }
   }, [page, rowsPerPage, totalPages, debouncedSearch]);

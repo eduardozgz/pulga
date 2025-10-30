@@ -17,7 +17,7 @@ import type { Upload } from "../upload/upload-manager";
 import { cn } from "~/lib/cn";
 import { formatSpeed, formatTimeRemaining } from "../upload/format";
 import { useUploadManager } from "../upload/upload-manager";
-import PosterContainer from "./PosterContainer";
+import PosterContainer from "./Poster";
 
 export default function PosterUploading({
   localId: id,

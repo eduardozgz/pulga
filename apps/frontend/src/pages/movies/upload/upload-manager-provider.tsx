@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useLocalStorage, useMap } from "usehooks-ts";
 
 import type { Upload } from "./upload-manager";
+import { api } from "~/lib/api";
 import { uploadFile } from "./upload";
 import {
   clearUploadError,
@@ -17,11 +19,19 @@ export default function UploadManagerProvider({
 }: {
   children: React.ReactNode;
 }) {
+  const queryClient = useQueryClient();
   const [uploads, setUploads] = useLocalStorage<Upload[]>("uploads", []);
   const [abortControllers, abortControllersActions] = useMap<
     string,
     AbortController
   >(new Map());
+
+  // Invalidate unpublished movies when uploads complete (cross-tab sync)
+  useEffect(() => {
+    void queryClient.invalidateQueries({
+      queryKey: api.movies.getUnpublishedMovies.queryKey(),
+    });
+  }, [uploads.length, queryClient]);
 
   // Mark all uploads as needing resume on mount
   useEffect(() => {

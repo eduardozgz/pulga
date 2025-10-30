@@ -9,7 +9,7 @@ export default function NotAuthorized() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center">
+    <div className="relative flex min-h-screen grow flex-col items-center justify-center">
       <div className="absolute right-0 bottom-0 left-0 flex justify-center overflow-clip">
         <img
           src={snoot25}

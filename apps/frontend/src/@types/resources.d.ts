@@ -25,7 +25,11 @@ interface Resources {
           title: "Cancel Upload";
         };
         cancelUploadButtonLabel: "Cancel";
+        edit: {
+          title: "Edit Movie";
+        };
         sections: {
+          unpublished: "Unpublished";
           uploading: "Uploading";
         };
         title: "Movies";

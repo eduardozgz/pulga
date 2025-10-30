@@ -3,6 +3,7 @@ import { Navigate } from "react-router";
 import { hasPermission, Permission } from "@app/common/permissions";
 
 import { authClient } from "~/lib/auth";
+import NotAuthorized from "~/pages/not-authorized";
 import { routes } from "~/routes";
 
 interface ProtectedRouteProps {
@@ -30,7 +31,7 @@ export const ProtectedRoute = ({
       hasPermission(session.user.permissions, Permission[permission]),
     )
   ) {
-    return <Navigate to={routes.notAuthorized.$path()} />;
+    return <NotAuthorized />;
   }
 
   return <>{children}</>;

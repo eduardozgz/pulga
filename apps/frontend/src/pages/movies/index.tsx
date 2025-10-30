@@ -8,6 +8,7 @@ import { hasPermission, Permission } from "@app/common/permissions";
 import type { UploadDialogRef } from "./upload/UploadDialog";
 import PageBar from "~/components/PageBar";
 import { useAssertedSession } from "~/lib/useAssertedSession";
+import UnpublishedSection from "./unpublished-section";
 import UploadDialog from "./upload/UploadDialog";
 import UploadingSection from "./uploading-section";
 
@@ -33,6 +34,9 @@ export default function Movies() {
       <div className="flex flex-col gap-9 p-6 px-0">
         {hasPermission(session.user.permissions, Permission.UPLOADER) && (
           <UploadingSection />
+        )}
+        {hasPermission(session.user.permissions, Permission.PROCESSOR) && (
+          <UnpublishedSection />
         )}
       </div>
       <UploadDialog ref={uploadDialogRef} />

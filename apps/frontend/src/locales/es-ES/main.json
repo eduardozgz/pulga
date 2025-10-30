@@ -39,7 +39,11 @@
       "uploadButtonLabel": "Subir",
       "cancelUploadButtonLabel": "Cancelar",
       "sections": {
-        "uploading": "Subiendo"
+        "uploading": "Subiendo",
+        "unpublished": "Pendientes de publicación"
+      },
+      "edit": {
+        "title": "Editar Película"
       },
       "cancelUpload": {
         "title": "Cancelar Subida",

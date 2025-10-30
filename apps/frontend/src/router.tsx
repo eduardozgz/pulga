@@ -5,6 +5,7 @@ import MainLayout from "./layout/main-layout";
 import Home from "./pages/home";
 import Login from "./pages/login";
 import Movies from "./pages/movies";
+import MovieEdit from "./pages/movies/edit";
 import NotAuthorized from "./pages/not-authorized";
 import NotFound from "./pages/not-found";
 import Rooms from "./pages/rooms";
@@ -30,6 +31,14 @@ function Router() {
             element={
               <ProtectedRoute requiredPermissions={["BASIC"]}>
                 <Movies />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path={routes.movies.edit.$path()}
+            element={
+              <ProtectedRoute requiredPermissions={["PROCESSOR"]}>
+                <MovieEdit />
               </ProtectedRoute>
             }
           />
