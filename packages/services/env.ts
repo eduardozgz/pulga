@@ -10,6 +10,7 @@ export const env = createEnv({
     S3_SECRET_ACCESS_KEY: z.string(),
     S3_REGION: z.string(),
     S3_FORCE_PATH_STYLE: z.coerce.boolean(),
+    TMDB_API_KEY: z.string(),
   },
   runtimeEnv: process.env,
   emptyStringAsUndefined: true,

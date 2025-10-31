@@ -2,6 +2,7 @@ import { Router } from "express";
 
 import { appSettingsRouter } from "./appsettings.router";
 import { moviesRouter } from "./movies.router";
+import { tmdbRouter } from "./tmdb";
 import { uploadRouter } from "./upload.router";
 import { usersRouter } from "./users.router";
 
@@ -11,3 +12,4 @@ apiRouter.use("/users", usersRouter);
 apiRouter.use("/appsettings", appSettingsRouter);
 apiRouter.use("/uploads", uploadRouter);
 apiRouter.use("/movies", moviesRouter);
+apiRouter.use("/tmdb", tmdbRouter);

@@ -43,7 +43,25 @@
         "unpublished": "Pendientes de publicación"
       },
       "edit": {
-        "title": "Editar Película"
+        "title": "Editar Película",
+        "back": "Volver a películas",
+        "loadError": "Error al cargar película",
+        "titleLabel": "Título",
+        "publishedLabel": "Publicado",
+        "save": "Guardar Cambios",
+        "saved": "Película actualizada correctamente",
+        "error": "Error al actualizar película: {{error}}",
+        "clearTmdb": "Limpiar Info de TMDB",
+        "tmdbCleared": "Información de TMDB eliminada",
+        "tmdbImport": {
+          "button": "Importar desde TMDB",
+          "title": "Importar desde TMDB",
+          "searchLabel": "Buscar película",
+          "noResults": "No se encontraron resultados",
+          "startSearching": "Comienza a escribir para buscar películas",
+          "cancel": "Cancelar",
+          "imported": "Datos de la película importados correctamente"
+        }
       },
       "cancelUpload": {
         "title": "Cancelar Subida",

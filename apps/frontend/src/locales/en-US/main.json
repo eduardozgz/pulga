@@ -44,7 +44,25 @@
         "unpublished": "Unpublished"
       },
       "edit": {
-        "title": "Edit Movie"
+        "title": "Edit Movie",
+        "back": "Back to movies",
+        "loadError": "Failed to load movie",
+        "titleLabel": "Title",
+        "publishedLabel": "Published",
+        "save": "Save Changes",
+        "saved": "Movie updated successfully",
+        "error": "Failed to update movie: {{error}}",
+        "clearTmdb": "Clear TMDB Info",
+        "tmdbCleared": "TMDB information cleared",
+        "tmdbImport": {
+          "button": "Import from TMDB",
+          "title": "Import from TMDB",
+          "searchLabel": "Search movie",
+          "noResults": "No results found",
+          "startSearching": "Start typing to search for movies",
+          "cancel": "Cancel",
+          "imported": "Movie data imported successfully"
+        }
       },
       "cancelUpload": {
         "title": "Cancel Upload",

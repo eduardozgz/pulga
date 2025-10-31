@@ -26,7 +26,25 @@ interface Resources {
         };
         cancelUploadButtonLabel: "Cancel";
         edit: {
+          back: "Back to movies";
+          clearTmdb: "Clear TMDB Info";
+          error: "Failed to update movie: {{error}}";
+          loadError: "Failed to load movie";
+          publishedLabel: "Published";
+          save: "Save Changes";
+          saved: "Movie updated successfully";
           title: "Edit Movie";
+          titleLabel: "Title";
+          tmdbCleared: "TMDB information cleared";
+          tmdbImport: {
+            button: "Import from TMDB";
+            cancel: "Cancel";
+            imported: "Movie data imported successfully";
+            noResults: "No results found";
+            searchLabel: "Search movie";
+            startSearching: "Start typing to search for movies";
+            title: "Import from TMDB";
+          };
         };
         sections: {
           unpublished: "Unpublished";

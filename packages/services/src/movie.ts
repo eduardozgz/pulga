@@ -1,39 +1,32 @@
-import type {
-  GetManyMoviesInput,
-  MovieUpdate,
-} from "@app/common/schemas/movie";
+import type { MovieUpdate } from "@app/common/schemas/movie";
+import type { PaginationQuery } from "@app/common/schemas/pagination";
 import type { Prisma, Upload } from "@app/db";
 import { db } from "@app/db";
 
 export class MovieService {
   static async create(upload: Upload) {
+    const nameParts = upload.filename.split(".");
+    nameParts.pop(); // Remove extension
+    const altTitle = nameParts.join(" ");
+
     return db.movie.create({
       data: {
-        title: upload.filename,
+        altTitle,
         uploadId: upload.id,
       },
     });
   }
 
-  static async getMovies(options: GetManyMoviesInput) {
-    const { text, categories, year, page, limit } = options;
-
+  static async getMovies(options: PaginationQuery) {
+    const { page, limit } = options;
     const where: Prisma.MovieWhereInput = { published: true };
 
-    if (text) {
-      where.title = { contains: text, mode: "insensitive" as const };
-    }
-
-    if (categories) {
-      where.categories = { hasSome: categories };
-    }
-
-    if (year) {
-      where.year = year;
-    }
-
     const [data, total] = await Promise.all([
-      db.movie.findMany({ where, skip: page * limit, take: limit }),
+      db.movie.findMany({
+        where,
+        skip: page * limit,
+        take: limit,
+      }),
       db.movie.count({ where }),
     ]);
 
@@ -46,24 +39,6 @@ export class MovieService {
         totalPages: Math.ceil(total / limit),
       },
     };
-  }
-
-  static async getCategories() {
-    const result = await db.movie.aggregateRaw({
-      pipeline: [
-        { $match: { published: true } },
-        { $unwind: "$categories" },
-        { $group: { _id: "$categories" } },
-        { $sort: { _id: 1 } },
-        { $project: { _id: 0, category: "$_id" } },
-      ],
-    });
-
-    if ("categories" in result) {
-      return result.categories as string[];
-    } else {
-      throw new Error("Invalid result from aggregateRaw");
-    }
   }
 
   static async getUnpublishedMovies() {

@@ -14,13 +14,6 @@ export const getMovies = async (req: Request, res: Response) => {
   );
 };
 
-export const getCategories = async (req: Request, res: Response) => {
-  const categories = await MovieService.getCategories();
-  return res.json(
-    categories satisfies z.infer<typeof movieSchema.api.getCategories.output>,
-  );
-};
-
 export const getUnpublishedMovies = async (req: Request, res: Response) => {
   const unpublishedMovies = await MovieService.getUnpublishedMovies();
   return res.json(
@@ -31,7 +24,7 @@ export const getUnpublishedMovies = async (req: Request, res: Response) => {
 };
 
 export const getMovie = async (req: Request, res: Response) => {
-  const { id } = movieSchema.api.get.input.query.parse(req.query);
+  const { id } = movieSchema.api.get.input.params.parse(req.params);
   const movie = await MovieService.getMovie(id);
   return res.json(movie satisfies z.infer<typeof movieSchema.api.get.output>);
 };

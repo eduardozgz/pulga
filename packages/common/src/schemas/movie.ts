@@ -4,11 +4,8 @@ import { paginatedResponseSchema, paginationQuerySchema } from "./pagination";
 
 const movieObjectSchema = z.object({
   id: z.string(),
-  title: z.string(),
-  description: z.string().nullable(),
-  year: z.number().nullable(),
-  categories: z.array(z.string()),
-  posterUrl: z.string().nullable(),
+  altTitle: z.string(),
+  tmdbId: z.number().nullable(),
   published: z.boolean(),
   publishedAt: z.coerce.date().nullable(),
   uploadId: z.string(),
@@ -29,36 +26,23 @@ const movieUpdateSchema = movieObjectSchema
 export type Movie = z.infer<typeof movieObjectSchema>;
 export type MovieUpdate = z.infer<typeof movieUpdateSchema>;
 
-const getManyMoviesInputSchema = paginationQuerySchema.extend({
-  text: z.string().optional(),
-  categories: z.array(z.string()).optional(),
-  year: z.number().optional(),
-});
-
-export type GetManyMoviesInput = z.infer<typeof getManyMoviesInputSchema>;
-
 export const movieSchema = {
   object: movieObjectSchema,
   update: movieUpdateSchema,
   api: {
     getMany: {
       input: {
-        query: getManyMoviesInputSchema,
+        query: paginationQuerySchema,
       },
       output: paginatedResponseSchema(movieObjectSchema),
     },
-
-    getCategories: {
-      output: z.array(z.string()),
-    },
-
     getUnpublishedMovies: {
       output: z.array(movieObjectSchema),
     },
 
     get: {
       input: {
-        query: z.object({
+        params: z.object({
           id: z.string(),
         }),
       },

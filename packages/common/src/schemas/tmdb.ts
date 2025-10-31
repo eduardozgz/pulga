@@ -1,0 +1,80 @@
+import { AvailableLanguages } from "tmdb-ts";
+import { z } from "zod/v4";
+
+const availableLanguagesSchema = z.enum(AvailableLanguages);
+
+const genreSchema = z.object({
+  id: z.number(),
+  name: z.string(),
+});
+
+const tmdbSearchResultSchema = z.object({
+  id: z.number(),
+  title: z.string(),
+  overview: z.string().nullable(),
+  releaseDate: z.string().nullable(),
+  posterUrl: z.string().nullable(),
+  genreIds: z.array(z.number()),
+});
+
+const tmdbMovieDetailsSchema = z.object({
+  id: z.number(),
+  title: z.string(),
+  overview: z.string().nullable(),
+  releaseDate: z.string().nullable(),
+  year: z.number().nullable(),
+  genres: z.array(z.string()),
+  posterUrl: z.string().nullable(),
+  backdropUrl: z.string().nullable(),
+});
+
+export type TmdbGenre = z.infer<typeof genreSchema>;
+export type TmdbSearchResult = z.infer<typeof tmdbSearchResultSchema>;
+export type TmdbMovieDetails = z.infer<typeof tmdbMovieDetailsSchema>;
+
+export const tmdbSchema = {
+  api: {
+    getGenres: {
+      input: {
+        query: z.object({
+          language: availableLanguagesSchema.optional().default("en-US"),
+        }),
+      },
+      output: z.array(genreSchema),
+    },
+
+    searchMovies: {
+      input: {
+        query: z.object({
+          query: z.string().min(1),
+          language: availableLanguagesSchema.optional().default("en-US"),
+        }),
+      },
+      output: z.array(tmdbSearchResultSchema),
+    },
+
+    getMovieDetails: {
+      input: {
+        params: z.object({
+          id: z.coerce.number(),
+        }),
+        query: z.object({
+          language: availableLanguagesSchema.optional().default("en-US"),
+        }),
+      },
+      output: tmdbMovieDetailsSchema,
+    },
+
+    getMovieDetailsBulk: {
+      input: {
+        query: z.object({
+          ids: z
+            .array(z.coerce.number())
+            .or(z.coerce.number().transform((id) => [id])),
+          language: availableLanguagesSchema.optional().default("en-US"),
+        }),
+      },
+      output: z.record(z.string(), tmdbMovieDetailsSchema),
+    },
+  },
+};

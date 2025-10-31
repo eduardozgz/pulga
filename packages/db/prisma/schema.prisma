@@ -88,12 +88,13 @@ model AppSettings {
 }
 
 model Movie {
-  id          String   @id @default(auto()) @map("_id") @db.ObjectId
-  title       String
-  description String?
-  year        Int?
-  categories  String[] @default([])
-  posterUrl   String?
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+
+  // For display when no TMDB data
+  altTitle String
+
+  // TMDB metadata (optional)
+  tmdbId Int?
 
   published   Boolean   @default(false)
   publishedAt DateTime?
@@ -106,9 +107,7 @@ model Movie {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@index([title])
-  @@index([year])
-  @@index([categories])
+  @@index([tmdbId])
   @@index([published])
   @@index([publishedAt])
   @@map("movie")

@@ -1,13 +1,236 @@
+/* eslint-disable react-hooks/rules-of-hooks */
+import { useEffect, useState } from "react";
+import {
+  ArrowBack as ArrowBackIcon,
+  Clear as ClearIcon,
+  Download as DownloadIcon,
+} from "@mui/icons-material";
+import {
+  Alert,
+  Box,
+  Button,
+  Card,
+  CardContent,
+  Checkbox,
+  CircularProgress,
+  FormControlLabel,
+  TextField,
+} from "@mui/material";
+import { useForm, useStore } from "@tanstack/react-form";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { enqueueSnackbar } from "notistack";
 import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router";
+import { useTypedParams } from "react-router-typesafe-routes";
+
+import type { MovieUpdate } from "@app/common/schemas/movie";
+import type { TmdbSearchResult } from "@app/common/schemas/tmdb";
 
 import PageBar from "~/components/PageBar";
+import { api } from "~/lib/api";
+import Poster from "~/pages/movies/components/Poster";
+import TmdbImportDialog from "~/pages/movies/components/TmdbImportDialog";
+import { routes } from "~/routes";
 
 export default function MovieEdit() {
   const { t } = useTranslation();
+  const navigate = useNavigate();
+  const { id } = useTypedParams(routes.movies.edit);
+  const [tmdbDialogOpen, setTmdbDialogOpen] = useState(false);
 
+  if (!id) {
+    void navigate(routes.movies.$path());
+    return null;
+  }
+
+  const {
+    data: movie,
+    isLoading,
+    error,
+  } = useQuery(api.movies.get.queryOptions(id));
+
+  // Save mutation
+  const saveMutation = useMutation(
+    api.movies.update.mutationOptions(id)({
+      onSuccess: () => {
+        enqueueSnackbar(t("page.movies.edit.saved"), {
+          variant: "success",
+        });
+      },
+      onError: (error) => {
+        enqueueSnackbar(t("page.movies.edit.error", { error: error.message }), {
+          variant: "error",
+        });
+      },
+    }),
+  );
+
+  // Initialize form with TanStack Form
+  const form = useForm({
+    defaultValues: {
+      altTitle: "",
+      tmdbId: null,
+      published: false,
+    } as MovieUpdate,
+    onSubmit: ({ value }) => {
+      saveMutation.mutate({
+        altTitle: value.altTitle,
+        tmdbId: value.tmdbId,
+        published: value.published,
+      });
+    },
+  });
+
+  const tmdbId = useStore(form.store, (state) => state.values.tmdbId);
+
+  const { data: tmdbMovie } = useQuery({
+    ...api.tmdb.getMovieDetails.queryOptions(tmdbId ?? 0),
+    enabled: !!tmdbId,
+  });
+
+  // Update form when movie data is loaded
+  useEffect(() => {
+    if (movie) {
+      form.setFieldValue("altTitle", movie.altTitle);
+      form.setFieldValue("tmdbId", movie.tmdbId);
+      form.setFieldValue("published", movie.published);
+    }
+  }, [movie, form]);
+
+  // Handle TMDB import
+  const handleTmdbImport = (result: TmdbSearchResult) => {
+    form.setFieldValue("altTitle", result.title);
+    form.setFieldValue("tmdbId", result.id);
+    enqueueSnackbar(t("page.movies.edit.tmdbImport.imported"), {
+      variant: "success",
+    });
+  };
   return (
     <>
       <PageBar title={t("page.movies.edit.title")} />
+
+      <Box className="flex grow flex-col items-center p-3">
+        <Box className="mb-3 flex w-full max-w-4xl">
+          <Button
+            startIcon={<ArrowBackIcon />}
+            onClick={() => navigate(routes.movies.$path())}
+          >
+            {t("page.movies.edit.back")}
+          </Button>
+        </Box>
+        <Card className="w-full max-w-4xl">
+          <CardContent>
+            {isLoading && (
+              <div className="flex justify-center p-4">
+                <CircularProgress />
+              </div>
+            )}
+
+            {error && (
+              <Alert severity="error">{t("page.movies.edit.loadError")}</Alert>
+            )}
+
+            {!isLoading && movie && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  void form.handleSubmit();
+                }}
+              >
+                <div className="flex flex-col">
+                  <div className="flex flex-col gap-3 sm:flex-row">
+                    <Box className="flex shrink-0 justify-center">
+                      <Poster movie={movie} tmdbMovie={tmdbMovie} />
+                    </Box>
+
+                    <div className="flex grow flex-col gap-3">
+                      <form.Field
+                        name="published"
+                        children={(field) => (
+                          <FormControlLabel
+                            control={
+                              <Checkbox
+                                checked={field.state.value}
+                                onChange={(e) =>
+                                  field.handleChange(e.target.checked)
+                                }
+                                disabled={saveMutation.isPending}
+                              />
+                            }
+                            label={t("page.movies.edit.publishedLabel")}
+                          />
+                        )}
+                      />
+                      <form.Field
+                        name="altTitle"
+                        children={(field) => (
+                          <TextField
+                            label={t("page.movies.edit.titleLabel")}
+                            value={field.state.value}
+                            onChange={(e) => field.handleChange(e.target.value)}
+                            onBlur={field.handleBlur}
+                            disabled={saveMutation.isPending}
+                            fullWidth
+                            required
+                          />
+                        )}
+                      />
+                      <Button
+                        startIcon={<DownloadIcon />}
+                        onClick={() => setTmdbDialogOpen(true)}
+                        variant="outlined"
+                        fullWidth
+                      >
+                        {t("page.movies.edit.tmdbImport.button")}
+                      </Button>
+                      {tmdbId && (
+                        <Button
+                          fullWidth
+                          startIcon={<ClearIcon />}
+                          onClick={() => form.setFieldValue("tmdbId", null)}
+                          variant="outlined"
+                          color="warning"
+                        >
+                          {t("page.movies.edit.clearTmdb")}
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="mt-3 flex flex-row justify-end">
+                    <form.Subscribe
+                      selector={(state) => [
+                        state.canSubmit,
+                        state.isSubmitting,
+                        state.isDirty,
+                      ]}
+                      children={([canSubmit, isSubmitting, isDirty]) => (
+                        <Button
+                          type="submit"
+                          variant="contained"
+                          disabled={
+                            !canSubmit || (isSubmitting ?? false) || !isDirty
+                          }
+                          className="w-full sm:w-auto"
+                        >
+                          {t("page.movies.edit.save")}
+                        </Button>
+                      )}
+                    />
+                  </div>
+                </div>
+              </form>
+            )}
+          </CardContent>
+        </Card>
+      </Box>
+      <TmdbImportDialog
+        open={tmdbDialogOpen}
+        onClose={() => setTmdbDialogOpen(false)}
+        onImport={handleTmdbImport}
+        initialSearchQuery={movie?.altTitle ?? ""}
+      />
     </>
   );
 }

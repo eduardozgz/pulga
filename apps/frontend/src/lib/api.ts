@@ -4,11 +4,11 @@ import type {
   AppSettings,
   AppSettingsUpdate,
 } from "@app/common/schemas/appSettings";
+import type { MovieUpdate } from "@app/common/schemas/movie";
 import type {
-  GetManyMoviesInput,
-  MovieUpdate,
-} from "@app/common/schemas/movie";
-import type { PaginatedResponse } from "@app/common/schemas/pagination";
+  PaginatedResponse,
+  PaginationQuery,
+} from "@app/common/schemas/pagination";
 import type {
   GetManyUsersInput,
   User,
@@ -16,6 +16,7 @@ import type {
 } from "@app/common/schemas/user";
 import { appSettingsSchema } from "@app/common/schemas/appSettings";
 import { movieSchema } from "@app/common/schemas/movie";
+import { tmdbSchema } from "@app/common/schemas/tmdb";
 import { uploadSchema } from "@app/common/schemas/upload";
 import { userSchema } from "@app/common/schemas/user";
 
@@ -215,7 +216,7 @@ const rawApi = {
   },
 
   movies: {
-    getMany: async (options: GetManyMoviesInput) => {
+    getMany: async (options: PaginationQuery) => {
       const queryParams = makeQueryParams(options);
 
       const response = await fetch(
@@ -226,17 +227,6 @@ const rawApi = {
       );
       const json: unknown = await response.json();
       return movieSchema.api.getMany.output.parse(json);
-    },
-
-    getCategories: async () => {
-      const response = await fetch(
-        `${env.VITE_BACKEND_BASE_URL}/movies/categories`,
-        {
-          credentials: "include",
-        },
-      );
-      const json: unknown = await response.json();
-      return movieSchema.api.getCategories.output.parse(json);
     },
 
     getUnpublishedMovies: async () => {
@@ -263,7 +253,7 @@ const rawApi = {
 
     update: async (id: string, data: MovieUpdate) => {
       return await fetch(`${env.VITE_BACKEND_BASE_URL}/movies/${id}`, {
-        method: "PUT",
+        method: "PATCH",
         credentials: "include",
         headers: {
           "Content-Type": "application/json",
@@ -291,6 +281,49 @@ const rawApi = {
       );
       const json: unknown = await response.json();
       return movieSchema.api.generatePlaylist.output.parse(json);
+    },
+  },
+
+  tmdb: {
+    getGenres: async () => {
+      const response = await fetch(`${env.VITE_BACKEND_BASE_URL}/tmdb/genres`, {
+        credentials: "include",
+      });
+      const json: unknown = await response.json();
+      return tmdbSchema.api.getGenres.output.parse(json);
+    },
+
+    searchMovies: async (query: string) => {
+      const response = await fetch(
+        `${env.VITE_BACKEND_BASE_URL}/tmdb/search?${makeQueryParams({ query })}`,
+        {
+          credentials: "include",
+        },
+      );
+      const json: unknown = await response.json();
+      return tmdbSchema.api.searchMovies.output.parse(json);
+    },
+
+    getMovieDetails: async (id: number) => {
+      const response = await fetch(
+        `${env.VITE_BACKEND_BASE_URL}/tmdb/movie/${id}`,
+        {
+          credentials: "include",
+        },
+      );
+      const json: unknown = await response.json();
+      return tmdbSchema.api.getMovieDetails.output.parse(json);
+    },
+
+    getMovieDetailsBulk: async (ids: number[]) => {
+      const response = await fetch(
+        `${env.VITE_BACKEND_BASE_URL}/tmdb/movie/bulk?${makeQueryParams({ ids })}`,
+        {
+          credentials: "include",
+        },
+      );
+      const json: unknown = await response.json();
+      return tmdbSchema.api.getMovieDetailsBulk.output.parse(json);
     },
   },
 };
@@ -328,10 +361,6 @@ export const api = {
 
   movies: {
     getMany: createQueryBuilder(["movies", "getMany"], rawApi.movies.getMany),
-    getCategories: createQueryBuilder(
-      ["movies", "getCategories"],
-      rawApi.movies.getCategories,
-    ),
     getUnpublishedMovies: createQueryBuilder(
       ["movies", "getUnpublishedMovies"],
       rawApi.movies.getUnpublishedMovies,
@@ -342,6 +371,22 @@ export const api = {
     generatePlaylist: createMutationBuilder(
       ["movies", "generatePlaylist"],
       rawApi.movies.generatePlaylist,
+    ),
+  },
+
+  tmdb: {
+    getGenres: createQueryBuilder(["tmdb", "getGenres"], rawApi.tmdb.getGenres),
+    searchMovies: createQueryBuilder(
+      ["tmdb", "searchMovies"],
+      rawApi.tmdb.searchMovies,
+    ),
+    getMovieDetails: createQueryBuilder(
+      ["tmdb", "getMovieDetails"],
+      rawApi.tmdb.getMovieDetails,
+    ),
+    getMovieDetailsBulk: createQueryBuilder(
+      ["tmdb", "getMovieDetailsBulk"],
+      rawApi.tmdb.getMovieDetailsBulk,
     ),
   },
 };
