@@ -30,6 +30,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
+import { useDebounceValue } from "usehooks-ts";
 
 import { hasPermission, Permission } from "@app/common/permissions";
 
@@ -48,20 +49,16 @@ export default function Users() {
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [search, setSearch] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [debouncedSearch] = useDebounceValue(search, 300);
 
   const deleteDialogRef = useRef<DeleteUserDialogRef>(null);
   const settingsDialogRef = useRef<UserSettingsDialogRef>(null);
 
-  // Debounce search input
+  // Reset to first page when search changes
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedSearch(search);
-      setPage(0); // Reset to first page when search changes
-    }, 300);
-
-    return () => clearTimeout(timer);
-  }, [search]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setPage(0);
+  }, [debouncedSearch]);
 
   const usersQueryOptions = api.users.list.queryOptions({
     page,
