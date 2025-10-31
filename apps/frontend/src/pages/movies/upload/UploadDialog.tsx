@@ -24,7 +24,7 @@ export interface UploadDialogRef {
 const UploadDialog = forwardRef<UploadDialogRef>((_, ref) => {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [resumingUpload, setResumingUpload] = useState<Upload | null>(null);
   const [showMismatchWarning, setShowMismatchWarning] = useState(false);
   const [filenameMismatchOverride, setFilenameMismatchOverride] =
@@ -41,7 +41,7 @@ const UploadDialog = forwardRef<UploadDialogRef>((_, ref) => {
 
       setIsOpen(true);
       setResumingUpload(upload ?? null);
-      setSelectedFile(null);
+      setSelectedFiles([]);
       setShowMismatchWarning(false);
       setFilenameMismatchOverride(false);
       setValidationError(null);
@@ -50,7 +50,7 @@ const UploadDialog = forwardRef<UploadDialogRef>((_, ref) => {
 
   const handleClose = () => {
     setIsOpen(false);
-    setSelectedFile(null);
+    setSelectedFiles([]);
     setResumingUpload(null);
     setShowMismatchWarning(false);
     setFilenameMismatchOverride(false);
@@ -58,13 +58,19 @@ const UploadDialog = forwardRef<UploadDialogRef>((_, ref) => {
   };
 
   const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
+    const files = event.target.files;
+    if (!files || files.length === 0) return;
 
+    const filesArray = Array.from(files);
     setValidationError(null);
 
-    // Check if file name matches when resuming
-    if (resumingUpload && file.name !== resumingUpload.filename) {
+    // Check if file name matches when resuming (only relevant for single file resume)
+    if (
+      resumingUpload &&
+      filesArray.length === 1 &&
+      filesArray[0] &&
+      filesArray[0].name !== resumingUpload.filename
+    ) {
       setShowMismatchWarning(true);
       setFilenameMismatchOverride(false);
     } else {
@@ -72,11 +78,11 @@ const UploadDialog = forwardRef<UploadDialogRef>((_, ref) => {
       setFilenameMismatchOverride(false);
     }
 
-    setSelectedFile(file);
+    setSelectedFiles(filesArray);
   };
 
   const handleUpload = async () => {
-    if (!selectedFile) return;
+    if (selectedFiles.length === 0) return;
 
     // Require explicit override for filename mismatch
     if (showMismatchWarning && !filenameMismatchOverride) {
@@ -87,16 +93,16 @@ const UploadDialog = forwardRef<UploadDialogRef>((_, ref) => {
     setIsOpen(false);
 
     try {
-      if (resumingUpload) {
-        // Resume existing upload
-        await resumeUpload(resumingUpload, selectedFile);
+      if (resumingUpload && selectedFiles[0]) {
+        // Resume existing upload (single file only)
+        await resumeUpload(resumingUpload, selectedFiles[0]);
       } else {
-        // Start new upload
-        await startUpload(selectedFile);
+        // Start new uploads for all selected files
+        await Promise.all(selectedFiles.map((file) => startUpload(file)));
       }
     } finally {
       // Reset local state
-      setSelectedFile(null);
+      setSelectedFiles([]);
       setResumingUpload(null);
       setShowMismatchWarning(false);
       setFilenameMismatchOverride(false);
@@ -105,7 +111,7 @@ const UploadDialog = forwardRef<UploadDialogRef>((_, ref) => {
   };
 
   const canUpload =
-    selectedFile &&
+    selectedFiles.length > 0 &&
     (!showMismatchWarning || filenameMismatchOverride) &&
     !validationError;
 
@@ -139,15 +145,35 @@ const UploadDialog = forwardRef<UploadDialogRef>((_, ref) => {
             </Alert>
           )}
 
-          {selectedFile && !validationError && (
+          {selectedFiles.length > 0 && !validationError && (
             <Box>
               <Typography variant="body2" color="textSecondary">
-                {t("page.movies.uploadDialog.selectedFile")}
+                {selectedFiles.length === 1
+                  ? t("page.movies.uploadDialog.selectedFile")
+                  : t("page.movies.uploadDialog.selectedFiles", {
+                      count: selectedFiles.length,
+                    })}
               </Typography>
-              <Typography variant="body1">{selectedFile.name}</Typography>
-              <Typography variant="caption" color="textSecondary">
-                {formatFileSize(selectedFile.size)}
-              </Typography>
+              {selectedFiles.map((file, index) => (
+                <Box key={index} sx={{ mt: 1 }}>
+                  <Typography variant="body1">{file.name}</Typography>
+                  <Typography variant="caption" color="textSecondary">
+                    {formatFileSize(file.size)}
+                  </Typography>
+                </Box>
+              ))}
+              {selectedFiles.length > 1 && (
+                <Typography
+                  variant="caption"
+                  color="textSecondary"
+                  sx={{ mt: 1, display: "block" }}
+                >
+                  {t("page.movies.uploadDialog.totalSize")}{" "}
+                  {formatFileSize(
+                    selectedFiles.reduce((sum, file) => sum + file.size, 0),
+                  )}
+                </Typography>
+              )}
             </Box>
           )}
 
@@ -157,7 +183,7 @@ const UploadDialog = forwardRef<UploadDialogRef>((_, ref) => {
                 <Trans
                   i18nKey="page.movies.uploadDialog.filenameMismatch.warning"
                   values={{
-                    selectedFile: selectedFile?.name,
+                    selectedFile: selectedFiles[0]?.name,
                     originalFile: resumingUpload?.filename,
                   }}
                   components={{ strong: <strong /> }}
@@ -175,6 +201,7 @@ const UploadDialog = forwardRef<UploadDialogRef>((_, ref) => {
                     <input
                       type="file"
                       hidden
+                      multiple={false}
                       onChange={handleFileSelect}
                       accept="video/*"
                     />
@@ -194,17 +221,20 @@ const UploadDialog = forwardRef<UploadDialogRef>((_, ref) => {
             </Alert>
           )}
 
-          {!selectedFile && (
+          {selectedFiles.length === 0 && (
             <Button
               component="label"
               variant="outlined"
               startIcon={<UploadFileIcon />}
               className="h-32"
             >
-              {t("page.movies.uploadDialog.selectFile")}
+              {resumingUpload
+                ? t("page.movies.uploadDialog.selectFile")
+                : t("page.movies.uploadDialog.selectFiles")}
               <input
                 type="file"
                 hidden
+                multiple={!resumingUpload}
                 onChange={handleFileSelect}
                 accept="video/*"
               />
@@ -220,7 +250,11 @@ const UploadDialog = forwardRef<UploadDialogRef>((_, ref) => {
           <Button onClick={handleUpload} variant="contained">
             {resumingUpload
               ? t("page.movies.uploadDialog.resumeUpload")
-              : t("page.movies.uploadDialog.upload")}
+              : selectedFiles.length === 1
+                ? t("page.movies.uploadDialog.upload")
+                : t("page.movies.uploadDialog.uploadMultiple", {
+                    count: selectedFiles.length,
+                  })}
           </Button>
         )}
       </DialogActions>

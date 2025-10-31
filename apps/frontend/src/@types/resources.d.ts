@@ -63,10 +63,14 @@ interface Resources {
           resumeUpload: "Resume Upload";
           resumingUpload: "Resuming upload:";
           selectFile: "Select File";
+          selectFiles: "Select Files";
           selectedFile: "Selected File:";
+          selectedFiles: "Selected Files ({{count}}):";
           titleNew: "Upload Movie";
           titleResume: "Resume Upload";
+          totalSize: "Total size:";
           upload: "Upload";
+          uploadMultiple: "Upload {{count}} Movies";
         };
       };
       notAuthorized: {
