@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Typography } from "@mui/material";
 
+import { DragContext } from "~/lib/drag-context";
+
 export default function Section({
   children,
   title,
@@ -12,6 +14,7 @@ export default function Section({
   const isDragging = useRef(false);
   const startX = useRef(0);
   const scrollLeft = useRef(0);
+  const dragDistance = useRef(0);
   const [isOverflowing, setIsOverflowing] = useState(false);
 
   useEffect(() => {
@@ -44,6 +47,7 @@ export default function Section({
     isDragging.current = true;
     startX.current = e.pageX;
     scrollLeft.current = container.scrollLeft;
+    dragDistance.current = 0;
     container.style.cursor = "grabbing";
     container.style.userSelect = "none";
   };
@@ -65,6 +69,7 @@ export default function Section({
     e.preventDefault();
     const x = e.pageX;
     const walk = x - startX.current;
+    dragDistance.current = Math.abs(walk);
     container.scrollLeft = scrollLeft.current - walk;
   };
 
@@ -74,26 +79,33 @@ export default function Section({
     }
   };
 
+  const wasDragged = () => {
+    // Consider it a drag if the mouse moved more than 5 pixels
+    return dragDistance.current > 5;
+  };
+
   return (
-    <article className="flex w-full flex-col gap-4 overflow-hidden">
-      <Typography variant="h6" className="px-6">
-        {title}
-      </Typography>
-      <div
-        ref={scrollContainerRef}
-        className="flex scrollbar-hide gap-4 overflow-auto overflow-x-auto px-6"
-        style={{
-          scrollbarWidth: "none",
-          msOverflowStyle: "none",
-          cursor: isOverflowing ? "grab" : "auto",
-        }}
-        onMouseDown={handleMouseDown}
-        onMouseUp={handleMouseUp}
-        onMouseMove={handleMouseMove}
-        onMouseLeave={handleMouseLeave}
-      >
-        {children}
-      </div>
-    </article>
+    <DragContext.Provider value={{ wasDragged }}>
+      <article className="flex w-full flex-col gap-4 overflow-hidden">
+        <Typography variant="h6" className="px-6">
+          {title}
+        </Typography>
+        <div
+          ref={scrollContainerRef}
+          className="flex scrollbar-hide gap-4 overflow-auto overflow-x-auto px-6"
+          style={{
+            scrollbarWidth: "none",
+            msOverflowStyle: "none",
+            cursor: isOverflowing ? "grab" : "auto",
+          }}
+          onMouseDown={handleMouseDown}
+          onMouseUp={handleMouseUp}
+          onMouseMove={handleMouseMove}
+          onMouseLeave={handleMouseLeave}
+        >
+          {children}
+        </div>
+      </article>
+    </DragContext.Provider>
   );
 }

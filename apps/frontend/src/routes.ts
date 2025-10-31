@@ -14,8 +14,12 @@ export const routes = route({
     movies: route({
       path: "movies",
       children: {
-        edit: route({
+        index: route({
           path: ":id",
+          params: { id: zod(z.string()) },
+        }),
+        edit: route({
+          path: "edit/:id",
           params: { id: zod(z.string()) },
         }),
       },

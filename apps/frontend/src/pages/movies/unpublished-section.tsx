@@ -2,9 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
 import { api } from "~/lib/api";
-import { LinkBehavior } from "~/lib/mui-rr";
-import { routes } from "~/routes";
-import Poster from "./components/Poster";
+import MovieLink from "./components/MovieLink";
 import Section from "./components/Section";
 
 export default function UnpublishedSection() {
@@ -24,12 +22,7 @@ export default function UnpublishedSection() {
   return (
     <Section title={t("page.movies.sections.unpublished")}>
       {movies.map((movie) => (
-        <LinkBehavior
-          href={routes.movies.edit.$buildPath({ params: { id: movie.id } })}
-          key={movie.id}
-        >
-          <Poster movie={movie} />
-        </LinkBehavior>
+        <MovieLink key={movie.id} movie={movie} edit />
       ))}
     </Section>
   );
