@@ -28,6 +28,7 @@ import type { TmdbSearchResult } from "@app/common/schemas/tmdb";
 
 import PageBar from "~/components/PageBar";
 import { api } from "~/lib/api";
+import { handleNumericInput } from "~/lib/handleNumericInput";
 import Poster from "~/pages/movies/components/Poster";
 import TmdbImportDialog from "~/pages/movies/components/TmdbImportDialog";
 import { routes } from "~/routes";
@@ -69,12 +70,14 @@ export default function MovieEdit() {
   const form = useForm({
     defaultValues: {
       altTitle: "",
+      altYear: null,
       tmdbId: null,
       published: false,
     } as MovieUpdate,
     onSubmit: ({ value }) => {
       saveMutation.mutate({
         altTitle: value.altTitle,
+        altYear: value.altYear,
         tmdbId: value.tmdbId,
         published: value.published,
       });
@@ -92,6 +95,7 @@ export default function MovieEdit() {
   useEffect(() => {
     if (movie) {
       form.setFieldValue("altTitle", movie.altTitle);
+      form.setFieldValue("altYear", movie.altYear);
       form.setFieldValue("tmdbId", movie.tmdbId);
       form.setFieldValue("published", movie.published);
     }
@@ -100,6 +104,10 @@ export default function MovieEdit() {
   // Handle TMDB import
   const handleTmdbImport = (result: TmdbSearchResult) => {
     form.setFieldValue("altTitle", result.title);
+    form.setFieldValue(
+      "altYear",
+      result.releaseDate ? new Date(result.releaseDate).getFullYear() : null,
+    );
     form.setFieldValue("tmdbId", result.id);
     enqueueSnackbar(t("page.movies.edit.tmdbImport.imported"), {
       variant: "success",
@@ -176,6 +184,25 @@ export default function MovieEdit() {
                           />
                         )}
                       />
+                      <form.Field
+                        name="altYear"
+                        children={(field) => (
+                          <TextField
+                            label={t("page.movies.edit.altYearLabel")}
+                            value={field.state.value ?? ""}
+                            onChange={(e) =>
+                              handleNumericInput(
+                                e.target.value,
+                                field.handleChange,
+                                true,
+                              )
+                            }
+                            onBlur={field.handleBlur}
+                            disabled={saveMutation.isPending}
+                            fullWidth
+                          />
+                        )}
+                      />
                       <Button
                         startIcon={<DownloadIcon />}
                         onClick={() => setTmdbDialogOpen(true)}
@@ -230,6 +257,7 @@ export default function MovieEdit() {
         onClose={() => setTmdbDialogOpen(false)}
         onImport={handleTmdbImport}
         initialSearchQuery={movie?.altTitle ?? ""}
+        initialYear={movie?.altYear ?? undefined}
       />
     </>
   );

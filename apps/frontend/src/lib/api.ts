@@ -293,9 +293,9 @@ const rawApi = {
       return tmdbSchema.api.getGenres.output.parse(json);
     },
 
-    searchMovies: async (query: string) => {
+    searchMovies: async (query: string, year?: number) => {
       const response = await fetch(
-        `${env.VITE_BACKEND_BASE_URL}/tmdb/search?${makeQueryParams({ query })}`,
+        `${env.VITE_BACKEND_BASE_URL}/tmdb/search?${makeQueryParams({ query, year })}`,
         {
           credentials: "include",
         },

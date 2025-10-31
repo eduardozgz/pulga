@@ -18,11 +18,10 @@ export const getGenres = async (req: Request, res: Response) => {
  * Search for movies
  */
 export const searchMovies = async (req: Request, res: Response) => {
-  const { query, language } = tmdbSchema.api.searchMovies.input.query.parse(
-    req.query,
-  );
+  const { query, language, year } =
+    tmdbSchema.api.searchMovies.input.query.parse(req.query);
 
-  const results = await TmdbService.searchMovies(query, language as "en-US");
+  const results = await TmdbService.searchMovies(query, language, year);
 
   res.json(results);
 };
@@ -36,7 +35,7 @@ export const getMovieDetails = async (req: Request, res: Response) => {
     req.query,
   );
 
-  const details = await TmdbService.getMovieDetails(id, language as "en-US");
+  const details = await TmdbService.getMovieDetails(id, language);
 
   res.json(details);
 };
@@ -48,10 +47,7 @@ export const getMovieDetailsBulk = async (req: Request, res: Response) => {
   const { ids, language } =
     tmdbSchema.api.getMovieDetailsBulk.input.query.parse(req.query);
 
-  const details = await TmdbService.getMovieDetailsBulk(
-    ids,
-    language as "en-US",
-  );
+  const details = await TmdbService.getMovieDetailsBulk(ids, language);
 
   res.json(details);
 };

@@ -25,12 +25,14 @@ import { useDebounceValue } from "usehooks-ts";
 import type { TmdbSearchResult } from "@app/common/schemas/tmdb";
 
 import { api } from "~/lib/api";
+import { handleNumericInput } from "~/lib/handleNumericInput";
 
 interface TmdbImportDialogProps {
   open: boolean;
   onClose: () => void;
   onImport: (result: TmdbSearchResult, genreNames: string[]) => void;
   initialSearchQuery?: string;
+  initialYear?: number | undefined;
 }
 
 export default function TmdbImportDialog({
@@ -38,10 +40,13 @@ export default function TmdbImportDialog({
   onClose,
   onImport,
   initialSearchQuery = "",
+  initialYear,
 }: TmdbImportDialogProps) {
   const { t } = useTranslation();
   const [searchQuery, setSearchQuery] = useState(initialSearchQuery);
+  const [year, setYear] = useState(initialYear);
   const [debouncedQuery] = useDebounceValue(searchQuery, 500);
+  const [debouncedYear] = useDebounceValue(year, 500);
 
   // Fetch genres once
   const { data: genres = [] } = useQuery(api.tmdb.getGenres.queryOptions());
@@ -52,13 +57,9 @@ export default function TmdbImportDialog({
     isLoading: isSearching,
     isFetching,
   } = useQuery({
-    ...api.tmdb.searchMovies.queryOptions(debouncedQuery),
+    ...api.tmdb.searchMovies.queryOptions(debouncedQuery, debouncedYear),
     enabled: debouncedQuery.length > 0,
   });
-
-  const handleSearch = (value: string) => {
-    setSearchQuery(value);
-  };
 
   const handleSelectMovie = (result: TmdbSearchResult) => {
     // Map genre IDs to genre names
@@ -73,6 +74,7 @@ export default function TmdbImportDialog({
   // Reset search when dialog opens
   const handleEnter = () => {
     setSearchQuery(initialSearchQuery);
+    setYear(initialYear);
   };
 
   return (
@@ -89,25 +91,33 @@ export default function TmdbImportDialog({
     >
       <DialogTitle>{t("page.movies.edit.tmdbImport.title")}</DialogTitle>
       <DialogContent>
-        <div className="mt-1 mb-2">
+        <div className="mt-1 mb-2 flex flex-col gap-4">
           <TextField
             autoFocus
             fullWidth
             label={t("page.movies.edit.tmdbImport.searchLabel")}
             value={searchQuery}
-            onChange={(e) => handleSearch(e.target.value)}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchIcon />
-                </InputAdornment>
-              ),
-              endAdornment: isFetching && (
-                <InputAdornment position="end">
-                  <CircularProgress size={20} />
-                </InputAdornment>
-              ),
+            onChange={(e) => setSearchQuery(e.target.value)}
+            slotProps={{
+              input: {
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <SearchIcon />
+                  </InputAdornment>
+                ),
+                endAdornment: isFetching && (
+                  <InputAdornment position="end">
+                    <CircularProgress size={20} />
+                  </InputAdornment>
+                ),
+              },
             }}
+          />
+          <TextField
+            fullWidth
+            label={t("page.movies.edit.tmdbImport.yearLabel")}
+            value={year}
+            onChange={(e) => handleNumericInput(e.target.value, setYear, true)}
           />
         </div>
 
@@ -168,6 +178,7 @@ export default function TmdbImportDialog({
                             <Typography
                               variant="body2"
                               color="text.secondary"
+                              component="span"
                               sx={{
                                 mt: 0.5,
                                 display: "-webkit-box",

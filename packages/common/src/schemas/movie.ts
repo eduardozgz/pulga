@@ -5,6 +5,7 @@ import { paginatedResponseSchema, paginationQuerySchema } from "./pagination";
 const movieObjectSchema = z.object({
   id: z.string(),
   altTitle: z.string(),
+  altYear: z.number().nullable(),
   tmdbId: z.number().nullable(),
   published: z.boolean(),
   publishedAt: z.coerce.date().nullable(),

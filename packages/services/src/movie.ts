@@ -3,6 +3,8 @@ import type { PaginationQuery } from "@app/common/schemas/pagination";
 import type { Prisma, Upload } from "@app/db";
 import { db } from "@app/db";
 
+import { TmdbService } from "./tmdb";
+
 export class MovieService {
   /**
    * Cleans up a movie filename
@@ -11,7 +13,7 @@ export class MovieService {
    *   "Up2009Movie.BluRay.1080p.mp4" -> "Up (2009)"
    *   "InsideOut.2015.BDRip.x264.mp4" -> "Inside Out (2015)"
    */
-  private static cleanupFilename(filename: string): string {
+  private static cleanupFilename(filename: string): [string, number | null] {
     // Remove file extension
     let name = filename.replace(/\.[^.]+$/, "");
 
@@ -61,20 +63,32 @@ export class MovieService {
       .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
       .join(" ");
 
-    // Add year at the end if found
-    if (year) {
-      name = `${name} (${year})`;
-    }
-
-    return name;
+    return [name, year ? parseInt(year) : null];
   }
 
   static async create(upload: Upload) {
-    const altTitle = this.cleanupFilename(upload.filename);
+    let [altTitle, altYear] = this.cleanupFilename(upload.filename);
+    let tmdbId = null;
+
+    const tmdbMovies = await TmdbService.searchMovies(
+      altTitle,
+      "en-US",
+      altYear ?? undefined,
+    );
+
+    if (tmdbMovies[0]) {
+      tmdbId = tmdbMovies[0].id;
+      altTitle = tmdbMovies[0].title;
+      altYear = tmdbMovies[0].releaseDate
+        ? new Date(tmdbMovies[0].releaseDate).getFullYear()
+        : null;
+    }
 
     return db.movie.create({
       data: {
         altTitle,
+        altYear,
+        tmdbId,
         uploadId: upload.id,
       },
     });

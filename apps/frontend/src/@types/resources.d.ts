@@ -26,6 +26,7 @@ interface Resources {
         };
         cancelUploadButtonLabel: "Cancel";
         edit: {
+          altYearLabel: "Year";
           back: "Back to movies";
           clearTmdb: "Clear TMDB Info";
           error: "Failed to update movie: {{error}}";
@@ -44,6 +45,7 @@ interface Resources {
             searchLabel: "Search movie";
             startSearching: "Start typing to search for movies";
             title: "Import from TMDB";
+            yearLabel: "Year";
           };
         };
         sections: {

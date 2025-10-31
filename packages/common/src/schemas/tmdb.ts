@@ -23,7 +23,7 @@ const tmdbMovieDetailsSchema = z.object({
   overview: z.string().nullable(),
   releaseDate: z.string().nullable(),
   year: z.number().nullable(),
-  genres: z.array(z.string()),
+  genresIds: z.array(z.number()),
   posterUrl: z.string().nullable(),
   backdropUrl: z.string().nullable(),
 });
@@ -47,6 +47,7 @@ export const tmdbSchema = {
       input: {
         query: z.object({
           query: z.string().min(1),
+          year: z.coerce.number().optional(),
           language: availableLanguagesSchema.optional().default("en-US"),
         }),
       },

@@ -47,6 +47,7 @@
         "back": "Volver a películas",
         "loadError": "Error al cargar película",
         "titleLabel": "Título",
+        "yearLabel": "Año",
         "publishedLabel": "Publicado",
         "save": "Guardar Cambios",
         "saved": "Película actualizada correctamente",

@@ -133,24 +133,17 @@ export class TmdbService {
   static async searchMovies(
     query: string,
     language: AvailableLanguage = "en-US",
+    year?: number,
   ) {
-    const cacheKey = `tmdb:search:${language}:${query}`;
-
-    // Try to get from cache
-    const cached = await redis.get(cacheKey);
-    if (cached) {
-      const parsed = JSON.parse(cached);
-      // Validate cached data with Zod
-      const validated = tmdbSchema.api.searchMovies.output.parse(parsed);
-      return validated;
-    }
-
     // Fetch from TMDB
     const response = await this.client.search.movies({
       query,
-      language: language,
+      language,
       include_adult: false,
+      year,
     });
+
+    console.log("HELLO", response.results);
 
     // Simplify and construct full poster URLs
     const results = await Promise.all(
@@ -169,8 +162,7 @@ export class TmdbService {
       })),
     );
 
-    // Cache the result
-    await redis.set(cacheKey, JSON.stringify(results), "EX", this.CACHE_TTL);
+    console.log("FUCK OFF", results);
 
     return results;
   }
@@ -201,9 +193,6 @@ export class TmdbService {
       ? new Date(movie.release_date).getFullYear()
       : null;
 
-    // Get genre names
-    const genres = movie.genres.map((g) => g.name);
-
     // Construct result
     const result = {
       id: movie.id,
@@ -211,7 +200,7 @@ export class TmdbService {
       overview: movie.overview || null,
       releaseDate: movie.release_date || null,
       year,
-      genres,
+      genresIds: movie.genres.map((g) => g.id),
       posterUrl: await this.constructImageUrl(
         movie.poster_path ?? null,
         "poster",
@@ -223,7 +212,7 @@ export class TmdbService {
     };
 
     // Cache the result
-    await redis.set(cacheKey, JSON.stringify(result), "EX", this.CACHE_TTL);
+    await redis.set(cacheKey, JSON.stringify(result));
 
     return result;
   }
