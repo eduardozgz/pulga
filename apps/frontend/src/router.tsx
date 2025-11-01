@@ -5,6 +5,7 @@ import MainLayout from "./layout/main-layout";
 import Home from "./pages/home";
 import Login from "./pages/login";
 import Movies from "./pages/movies";
+import SeeDetails from "./pages/movies/components/SeeDetails";
 import MovieEdit from "./pages/movies/edit";
 import NotAuthorized from "./pages/not-authorized";
 import NotFound from "./pages/not-found";
@@ -33,7 +34,12 @@ function Router() {
                 <Movies />
               </ProtectedRoute>
             }
-          />
+          >
+            <Route
+              path={routes.movies.details.$path()}
+              element={<SeeDetails />}
+            />
+          </Route>
           <Route
             path={routes.movies.edit.$path()}
             element={

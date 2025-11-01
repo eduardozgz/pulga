@@ -69,12 +69,16 @@ export class TmdbService {
   private static async constructImageUrl(
     path: string | null,
     type: "poster" | "backdrop",
-    targetWidth = 300,
+    targetWidth: number | "original" = 300,
   ): Promise<string | null> {
     if (!path) return null;
 
     const config = await this.getConfig();
     const { secureBaseUrl, posterSizes, backdropSizes } = config.images;
+
+    if (targetWidth === "original") {
+      return `${secureBaseUrl}${targetWidth}${path}`;
+    }
 
     const typeSizes = type === "backdrop" ? backdropSizes : posterSizes;
 
@@ -154,7 +158,6 @@ export class TmdbService {
         backdropUrl: await this.constructImageUrl(
           movie.backdrop_path,
           "backdrop",
-          800,
         ),
         genreIds: movie.genre_ids,
       })),
@@ -204,6 +207,7 @@ export class TmdbService {
       backdropUrl: await this.constructImageUrl(
         movie.backdrop_path,
         "backdrop",
+        900,
       ),
     };
 

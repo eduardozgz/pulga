@@ -43,6 +43,10 @@
         "unpublished": "Pendientes de publicación",
         "no-genre": "Sin categorizar"
       },
+      "details": {
+        "watchNow": "Ver ahora",
+        "createRoom": "Crear sala"
+      },
       "edit": {
         "title": "Editar Película",
         "back": "Volver a películas",

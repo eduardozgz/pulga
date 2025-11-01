@@ -44,12 +44,16 @@
         "unpublished": "Unpublished",
         "no-genre": "Uncategorized"
       },
+      "details": {
+        "watchNow": "Watch now",
+        "createRoom": "Create room"
+      },
       "edit": {
         "title": "Edit Movie",
         "back": "Back to movies",
         "loadError": "Failed to load movie",
         "titleLabel": "Title",
-        "altYearLabel": "Year",
+        "yearLabel": "Year",
         "genresLabel": "Genres",
         "publishedLabel": "Published",
         "save": "Save Changes",

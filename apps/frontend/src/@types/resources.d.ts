@@ -26,7 +26,7 @@ interface Resources {
         };
         cancelUploadButtonLabel: "Cancel";
         edit: {
-          altYearLabel: "Year";
+          yearLabel: "Year";
           back: "Back to movies";
           clearTmdb: "Clear TMDB Info";
           error: "Failed to update movie: {{error}}";
@@ -56,6 +56,10 @@ interface Resources {
         };
         title: "Movies";
         uploadButtonLabel: "Upload";
+        details: {
+          watchNow: "Watch now";
+          createRoom: "Create room";
+        };
         uploadDialog: {
           cancel: "Cancel";
           changeFile: "Change File";

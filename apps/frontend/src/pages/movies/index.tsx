@@ -3,6 +3,7 @@ import UploadIcon from "@mui/icons-material/Upload";
 import { Button } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { Outlet } from "react-router";
 
 import { hasPermission, Permission } from "@app/common/permissions";
 
@@ -53,15 +54,15 @@ export default function Movies() {
         {hasPermission(session.user.permissions, Permission.UPLOADER) && (
           <UploadingSection />
         )}
-        {hasPermission(session.user.permissions, Permission.PROCESSOR) && (
-          <UnpublishedSection />
-        )}
+        {hasPermission(session.user.permissions, Permission.PROCESSOR) &&
+          displayableSections?.unpublishedMovies && <UnpublishedSection />}
         {genresToDisplay?.map((genre) => (
           <GenreSection key={genre.id} genre={genre} />
         ))}
         {displayableSections?.hasNoGenreMovies && <NoGenreSection />}
       </div>
       <UploadDialog ref={uploadDialogRef} />
+      <Outlet />
     </>
   );
 }
