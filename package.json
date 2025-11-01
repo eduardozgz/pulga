@@ -8,6 +8,7 @@
   "packageManager": "pnpm@10.18.2",
   "scripts": {
     "build": "turbo run build",
+    "start": "turbo run start",
     "clean": "git clean -xdf node_modules",
     "db:push": "pnpm -F db push",
     "db:studio": "pnpm -F db studio",
