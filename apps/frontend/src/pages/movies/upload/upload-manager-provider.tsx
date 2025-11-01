@@ -31,6 +31,9 @@ export default function UploadManagerProvider({
     void queryClient.invalidateQueries({
       queryKey: api.movies.getMany.queryKey({ published: false }),
     });
+    void queryClient.invalidateQueries({
+      queryKey: api.movies.getDisplayableSections.queryKey(),
+    });
   }, [uploads.length, queryClient]);
 
   // Mark all uploads as needing resume on mount
