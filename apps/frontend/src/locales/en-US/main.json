@@ -41,7 +41,8 @@
       "cancelUploadButtonLabel": "Cancel",
       "sections": {
         "uploading": "Uploading",
-        "unpublished": "Unpublished"
+        "unpublished": "Unpublished",
+        "no-genre": "Uncategorized"
       },
       "edit": {
         "title": "Edit Movie",
@@ -49,6 +50,7 @@
         "loadError": "Failed to load movie",
         "titleLabel": "Title",
         "altYearLabel": "Year",
+        "genresLabel": "Genres",
         "publishedLabel": "Published",
         "save": "Save Changes",
         "saved": "Movie updated successfully",

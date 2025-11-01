@@ -2,6 +2,7 @@ import type { Movie } from "@app/common/schemas/movie";
 import type { TmdbMovieDetails } from "@app/common/schemas/tmdb";
 
 import { cn } from "~/lib/cn";
+import { useIntersectionObserver } from "~/lib/useIntersectionObserver";
 
 export default function Poster({
   movie,
@@ -16,13 +17,21 @@ export default function Poster({
   children?: React.ReactNode;
   onClick?: () => void;
 }) {
+  const { isIntersecting, ref } = useIntersectionObserver({
+    threshold: 0.01,
+    freezeOnceVisible: true,
+    scrollMargin: "500px",
+  });
   return (
     <div
+      ref={ref}
       className={cn(
         "h-[300px] w-[200px] min-w-[200px] overflow-hidden rounded-md bg-primary/20 bg-cover bg-center select-none",
         className,
       )}
-      style={{ backgroundImage: `url(${tmdbMovie?.posterUrl})` }}
+      style={{
+        backgroundImage: `url(${isIntersecting ? tmdbMovie?.posterUrl : undefined})`,
+      }}
       onClick={onClick}
     >
       {children ??

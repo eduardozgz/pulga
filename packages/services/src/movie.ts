@@ -1,5 +1,6 @@
-import type { MovieUpdate } from "@app/common/schemas/movie";
-import type { PaginationQuery } from "@app/common/schemas/pagination";
+import type z4 from "zod/v4";
+
+import type { movieSchema, MovieUpdate } from "@app/common/schemas/movie";
 import type { Prisma, Upload } from "@app/db";
 import { db } from "@app/db";
 
@@ -69,6 +70,7 @@ export class MovieService {
   static async create(upload: Upload) {
     let [altTitle, altYear] = this.cleanupFilename(upload.filename);
     let tmdbId = null;
+    let tmdbGenresIds: number[] = [];
 
     const tmdbMovies = await TmdbService.searchMovies(
       altTitle,
@@ -78,6 +80,7 @@ export class MovieService {
 
     if (tmdbMovies[0]) {
       tmdbId = tmdbMovies[0].id;
+      tmdbGenresIds = tmdbMovies[0].genreIds;
       altTitle = tmdbMovies[0].title;
       altYear = tmdbMovies[0].releaseDate
         ? new Date(tmdbMovies[0].releaseDate).getFullYear()
@@ -89,37 +92,79 @@ export class MovieService {
         altTitle,
         altYear,
         tmdbId,
+        tmdbGenresIds,
         uploadId: upload.id,
       },
     });
   }
 
-  static async getMovies(options: PaginationQuery) {
-    const { page, limit } = options;
-    const where: Prisma.MovieWhereInput = { published: true };
+  static getMovies(
+    options: z4.infer<typeof movieSchema.api.getMany.input.query>,
+  ) {
+    const { skip, limit, published, tmdbGenresIds } = options;
+    const where: Prisma.MovieWhereInput = { published };
 
-    const [data, total] = await Promise.all([
-      db.movie.findMany({
-        where,
-        skip: page * limit,
-        take: limit,
-      }),
-      db.movie.count({ where }),
-    ]);
+    if (tmdbGenresIds) {
+      if (tmdbGenresIds.length === 0) {
+        where.tmdbGenresIds = {
+          equals: [],
+        };
+      } else {
+        where.tmdbGenresIds = {
+          hasSome: tmdbGenresIds,
+        };
+      }
+    }
 
-    return {
-      data: data,
-      pagination: {
-        page,
-        limit,
-        total,
-        totalPages: Math.ceil(total / limit),
-      },
-    };
+    return db.movie.findMany({
+      where,
+      skip,
+      take: limit,
+    });
   }
 
-  static async getUnpublishedMovies() {
-    return db.movie.findMany({ where: { published: false } });
+  static async displayableSections() {
+    const [unpublishedMovies, genres, hasNoGenreMovies] = await Promise.all([
+      db.movie
+        .findFirst({
+          where: { published: false },
+          select: { id: true },
+        })
+        .then((result) => !!result),
+      db.movie
+        .aggregateRaw({
+          pipeline: [
+            { $match: { published: true } },
+            { $unwind: "$tmdbGenresIds" },
+            { $group: { _id: "$tmdbGenresIds" } },
+          ],
+        })
+        .then((resultAny) => {
+          const result = resultAny as unknown as { _id: number }[];
+          return result.map((item) => item._id);
+        }),
+      db.movie
+        .findFirst({
+          where: { published: true, tmdbGenresIds: { equals: [] } },
+          select: { id: true },
+        })
+        .then((result) => !!result),
+    ]);
+
+    return { unpublishedMovies, genres, hasNoGenreMovies };
+  }
+
+  static async hasNoGenreMovies() {
+    const count = await db.movie.count({
+      where: {
+        published: true,
+        tmdbGenresIds: {
+          equals: [],
+        },
+      },
+    });
+
+    return count > 0;
   }
 
   static async getMovie(id: string) {

@@ -30,6 +30,7 @@ interface Resources {
           back: "Back to movies";
           clearTmdb: "Clear TMDB Info";
           error: "Failed to update movie: {{error}}";
+          genresLabel: "Genres";
           loadError: "Failed to load movie";
           publishedLabel: "Published";
           save: "Save Changes";
@@ -49,6 +50,7 @@ interface Resources {
           };
         };
         sections: {
+          "no-genre": "Uncategorized";
           unpublished: "Unpublished";
           uploading: "Uploading";
         };

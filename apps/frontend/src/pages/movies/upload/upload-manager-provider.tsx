@@ -26,10 +26,10 @@ export default function UploadManagerProvider({
     AbortController
   >(new Map());
 
-  // Invalidate unpublished movies when uploads complete (cross-tab sync)
+  // Invalidate unpublished movies when uploads complete
   useEffect(() => {
     void queryClient.invalidateQueries({
-      queryKey: api.movies.getUnpublishedMovies.queryKey(),
+      queryKey: api.movies.getMany.queryKey({ published: false }),
     });
   }, [uploads.length, queryClient]);
 

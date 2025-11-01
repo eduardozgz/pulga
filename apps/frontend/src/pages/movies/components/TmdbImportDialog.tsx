@@ -42,14 +42,17 @@ export default function TmdbImportDialog({
   initialSearchQuery = "",
   initialYear,
 }: TmdbImportDialogProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [searchQuery, setSearchQuery] = useState(initialSearchQuery);
   const [year, setYear] = useState(initialYear);
   const [debouncedQuery] = useDebounceValue(searchQuery, 500);
   const [debouncedYear] = useDebounceValue(year, 500);
 
   // Fetch genres once
-  const { data: genres = [] } = useQuery(api.tmdb.getGenres.queryOptions());
+  const { data: genres = [] } = useQuery({
+    ...api.tmdb.getGenres.queryOptions(i18n.language),
+    enabled: open,
+  });
 
   // Search movies with debounce
   const {

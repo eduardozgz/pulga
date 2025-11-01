@@ -1,3 +1,4 @@
+import type z4 from "zod/v4";
 import qs from "qs";
 
 import type {
@@ -5,10 +6,7 @@ import type {
   AppSettingsUpdate,
 } from "@app/common/schemas/appSettings";
 import type { MovieUpdate } from "@app/common/schemas/movie";
-import type {
-  PaginatedResponse,
-  PaginationQuery,
-} from "@app/common/schemas/pagination";
+import type { PaginatedResponse } from "@app/common/schemas/pagination";
 import type {
   GetManyUsersInput,
   User,
@@ -26,7 +24,7 @@ import { createMutationBuilder, createQueryBuilder } from "./api-builder";
 import { authClient } from "./auth";
 
 const makeQueryParams = (params: Record<string, unknown>) => {
-  return qs.stringify(params);
+  return qs.stringify(params, { allowEmptyArrays: true });
 };
 
 const rawApi = {
@@ -216,7 +214,9 @@ const rawApi = {
   },
 
   movies: {
-    getMany: async (options: PaginationQuery) => {
+    getMany: async (
+      options: z4.infer<typeof movieSchema.api.getMany.input.query>,
+    ) => {
       const queryParams = makeQueryParams(options);
 
       const response = await fetch(
@@ -229,17 +229,6 @@ const rawApi = {
       return movieSchema.api.getMany.output.parse(json);
     },
 
-    getUnpublishedMovies: async () => {
-      const response = await fetch(
-        `${env.VITE_BACKEND_BASE_URL}/movies/unpublished`,
-        {
-          credentials: "include",
-        },
-      );
-      const json: unknown = await response.json();
-      return movieSchema.api.getUnpublishedMovies.output.parse(json);
-    },
-
     get: async (id: string) => {
       const response = await fetch(
         `${env.VITE_BACKEND_BASE_URL}/movies/${id}`,
@@ -249,6 +238,17 @@ const rawApi = {
       );
       const json: unknown = await response.json();
       return movieSchema.api.get.output.parse(json);
+    },
+
+    getDisplayableSections: async () => {
+      const response = await fetch(
+        `${env.VITE_BACKEND_BASE_URL}/movies/displayable-sections`,
+        {
+          credentials: "include",
+        },
+      );
+      const json: unknown = await response.json();
+      return movieSchema.api.getDisplayableSections.output.parse(json);
     },
 
     update: async (id: string, data: MovieUpdate) => {
@@ -285,10 +285,13 @@ const rawApi = {
   },
 
   tmdb: {
-    getGenres: async () => {
-      const response = await fetch(`${env.VITE_BACKEND_BASE_URL}/tmdb/genres`, {
-        credentials: "include",
-      });
+    getGenres: async (language: string) => {
+      const response = await fetch(
+        `${env.VITE_BACKEND_BASE_URL}/tmdb/genres?${makeQueryParams({ language })}`,
+        {
+          credentials: "include",
+        },
+      );
       const json: unknown = await response.json();
       return tmdbSchema.api.getGenres.output.parse(json);
     },
@@ -315,9 +318,11 @@ const rawApi = {
       return tmdbSchema.api.getMovieDetails.output.parse(json);
     },
 
-    getMovieDetailsBulk: async (ids: number[]) => {
+    getMovieDetailsBulk: async (ids: number[], language: string) => {
+      if (ids.length === 0) return {};
+
       const response = await fetch(
-        `${env.VITE_BACKEND_BASE_URL}/tmdb/movie/bulk?${makeQueryParams({ ids })}`,
+        `${env.VITE_BACKEND_BASE_URL}/tmdb/movie/bulk?${makeQueryParams({ ids, language })}`,
         {
           credentials: "include",
         },
@@ -361,11 +366,11 @@ export const api = {
 
   movies: {
     getMany: createQueryBuilder(["movies", "getMany"], rawApi.movies.getMany),
-    getUnpublishedMovies: createQueryBuilder(
-      ["movies", "getUnpublishedMovies"],
-      rawApi.movies.getUnpublishedMovies,
-    ),
     get: createQueryBuilder(["movies", "get"], rawApi.movies.get),
+    getDisplayableSections: createQueryBuilder(
+      ["movies", "getDisplayableSections"],
+      rawApi.movies.getDisplayableSections,
+    ),
     update: createMutationBuilder(["movies", "update"], rawApi.movies.update),
     delete: createMutationBuilder(["movies", "delete"], rawApi.movies.delete),
     generatePlaylist: createMutationBuilder(

@@ -143,8 +143,6 @@ export class TmdbService {
       year,
     });
 
-    console.log("HELLO", response.results);
-
     // Simplify and construct full poster URLs
     const results = await Promise.all(
       response.results.map(async (movie) => ({
@@ -161,8 +159,6 @@ export class TmdbService {
         genreIds: movie.genre_ids,
       })),
     );
-
-    console.log("FUCK OFF", results);
 
     return results;
   }

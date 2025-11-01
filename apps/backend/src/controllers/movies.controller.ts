@@ -14,11 +14,11 @@ export const getMovies = async (req: Request, res: Response) => {
   );
 };
 
-export const getUnpublishedMovies = async (req: Request, res: Response) => {
-  const unpublishedMovies = await MovieService.getUnpublishedMovies();
+export const getDisplayableSections = async (_req: Request, res: Response) => {
+  const sections = await MovieService.displayableSections();
   return res.json(
-    unpublishedMovies satisfies z.infer<
-      typeof movieSchema.api.getUnpublishedMovies.output
+    sections satisfies z.infer<
+      typeof movieSchema.api.getDisplayableSections.output
     >,
   );
 };

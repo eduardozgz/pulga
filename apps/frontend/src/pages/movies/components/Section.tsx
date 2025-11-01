@@ -1,15 +1,17 @@
-import { useEffect, useRef, useState } from "react";
+import { forwardRef, useEffect, useRef, useState } from "react";
 import { Typography } from "@mui/material";
 
 import { DragContext } from "~/lib/drag-context";
 
-export default function Section({
-  children,
-  title,
-}: {
-  children: React.ReactNode;
-  title: string;
-}) {
+const Section = forwardRef<
+  HTMLDivElement,
+  {
+    children: React.ReactNode;
+    title: string;
+    onLoadMore?: () => void;
+    hasMore?: boolean;
+  }
+>(function Section({ children, title, onLoadMore, hasMore = false }, ref) {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const isDragging = useRef(false);
   const startX = useRef(0);
@@ -39,6 +41,28 @@ export default function Section({
       resizeObserver.disconnect();
     };
   }, [children]);
+
+  // Handle scroll for infinite loading
+  useEffect(() => {
+    const container = scrollContainerRef.current;
+    if (!container || !onLoadMore || !hasMore) return;
+
+    const handleScroll = () => {
+      // Don't trigger during drag
+      if (isDragging.current) return;
+
+      const { scrollLeft, scrollWidth, clientWidth } = container;
+      const scrollPercentage = (scrollLeft + clientWidth) / scrollWidth;
+
+      // Load more when scrolled 80% to the right
+      if (scrollPercentage > 0.8) {
+        onLoadMore();
+      }
+    };
+
+    container.addEventListener("scroll", handleScroll);
+    return () => container.removeEventListener("scroll", handleScroll);
+  }, [onLoadMore, hasMore]);
 
   const handleMouseDown = (e: React.MouseEvent) => {
     const container = scrollContainerRef.current;
@@ -86,7 +110,10 @@ export default function Section({
 
   return (
     <DragContext.Provider value={{ wasDragged }}>
-      <article className="flex w-full flex-col gap-4 overflow-hidden">
+      <article
+        ref={ref}
+        className="flex h-[348px] w-full flex-col gap-4 overflow-hidden"
+      >
         <Typography variant="h6" className="px-6">
           {title}
         </Typography>
@@ -108,4 +135,6 @@ export default function Section({
       </article>
     </DragContext.Provider>
   );
-}
+});
+
+export default Section;

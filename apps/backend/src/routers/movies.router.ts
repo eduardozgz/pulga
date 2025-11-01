@@ -6,13 +6,11 @@ import { requireAuth } from "../middlewares/requireAuth";
 export const moviesRouter = Router();
 
 moviesRouter.get("/", requireAuth(), moviesController.getMovies);
-
 moviesRouter.get(
-  "/unpublished",
-  requireAuth(["PROCESSOR"]),
-  moviesController.getUnpublishedMovies,
+  "/displayable-sections",
+  requireAuth(),
+  moviesController.getDisplayableSections,
 );
-
 moviesRouter.get("/:id", requireAuth(), moviesController.getMovie);
 moviesRouter.get(
   "/:id/playlist",

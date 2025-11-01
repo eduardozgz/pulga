@@ -95,7 +95,8 @@ model Movie {
   altYear  Int?
 
   // TMDB metadata (optional)
-  tmdbId Int?
+  tmdbId        Int?
+  tmdbGenresIds Int[] @default([])
 
   published   Boolean   @default(false)
   publishedAt DateTime?
@@ -109,6 +110,7 @@ model Movie {
   updatedAt DateTime @updatedAt
 
   @@index([tmdbId])
+  @@index([tmdbGenresIds])
   @@index([published])
   @@index([publishedAt])
   @@map("movie")

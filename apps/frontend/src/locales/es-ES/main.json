@@ -40,7 +40,8 @@
       "cancelUploadButtonLabel": "Cancelar",
       "sections": {
         "uploading": "Subiendo",
-        "unpublished": "Pendientes de publicación"
+        "unpublished": "Pendientes de publicación",
+        "no-genre": "Sin categorizar"
       },
       "edit": {
         "title": "Editar Película",
@@ -48,6 +49,7 @@
         "loadError": "Error al cargar película",
         "titleLabel": "Título",
         "yearLabel": "Año",
+        "genresLabel": "Géneros",
         "publishedLabel": "Publicado",
         "save": "Guardar Cambios",
         "saved": "Película actualizada correctamente",

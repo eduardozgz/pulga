@@ -1,0 +1,31 @@
+import { useTranslation } from "react-i18next";
+
+import MovieLink from "./components/MovieLink";
+import Section from "./components/Section";
+import { useMoviesSection } from "./useMoviesSection";
+
+export default function NoGenreSection() {
+  const { t } = useTranslation();
+  const { ref, movies, fetchNextPage, hasNextPage, isFetchingNextPage } =
+    useMoviesSection({
+      tmdbGenresIds: [],
+      published: true,
+    });
+
+  return (
+    <Section
+      ref={ref}
+      title={t("page.movies.sections.no-genre")}
+      onLoadMore={() => {
+        if (!isFetchingNextPage && hasNextPage) {
+          void fetchNextPage();
+        }
+      }}
+      hasMore={hasNextPage}
+    >
+      {movies.map((movie) => (
+        <MovieLink key={movie.id} movie={movie} />
+      ))}
+    </Section>
+  );
+}

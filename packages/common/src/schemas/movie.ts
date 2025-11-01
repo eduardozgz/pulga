@@ -1,12 +1,11 @@
 import { z } from "zod/v4";
 
-import { paginatedResponseSchema, paginationQuerySchema } from "./pagination";
-
 const movieObjectSchema = z.object({
   id: z.string(),
   altTitle: z.string(),
   altYear: z.number().nullable(),
   tmdbId: z.number().nullable(),
+  tmdbGenresIds: z.array(z.number()),
   published: z.boolean(),
   publishedAt: z.coerce.date().nullable(),
   uploadId: z.string(),
@@ -33,14 +32,18 @@ export const movieSchema = {
   api: {
     getMany: {
       input: {
-        query: paginationQuerySchema,
+        query: z.object({
+          skip: z.coerce.number().optional(),
+          limit: z.coerce.number().optional(),
+          published: z
+            .string()
+            .optional()
+            .transform((value) => value === "true"),
+          tmdbGenresIds: z.array(z.coerce.number()).optional(),
+        }),
       },
-      output: paginatedResponseSchema(movieObjectSchema),
+      output: movieObjectSchema.array(),
     },
-    getUnpublishedMovies: {
-      output: z.array(movieObjectSchema),
-    },
-
     get: {
       input: {
         params: z.object({
@@ -49,7 +52,13 @@ export const movieSchema = {
       },
       output: movieObjectSchema,
     },
-
+    getDisplayableSections: {
+      output: z.object({
+        unpublishedMovies: z.boolean(),
+        genres: z.array(z.number()),
+        hasNoGenreMovies: z.boolean(),
+      }),
+    },
     update: {
       input: {
         params: z.object({

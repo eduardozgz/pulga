@@ -7,6 +7,7 @@ import {
 } from "@mui/icons-material";
 import {
   Alert,
+  Autocomplete,
   Box,
   Button,
   Card,
@@ -24,7 +25,7 @@ import { useNavigate } from "react-router";
 import { useTypedParams } from "react-router-typesafe-routes";
 
 import type { MovieUpdate } from "@app/common/schemas/movie";
-import type { TmdbSearchResult } from "@app/common/schemas/tmdb";
+import type { TmdbGenre, TmdbSearchResult } from "@app/common/schemas/tmdb";
 
 import PageBar from "~/components/PageBar";
 import { api } from "~/lib/api";
@@ -34,10 +35,13 @@ import TmdbImportDialog from "~/pages/movies/components/TmdbImportDialog";
 import { routes } from "~/routes";
 
 export default function MovieEdit() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { id } = useTypedParams(routes.movies.edit);
   const [tmdbDialogOpen, setTmdbDialogOpen] = useState(false);
+  const { data: tmdbGenres } = useQuery({
+    ...api.tmdb.getGenres.queryOptions(i18n.language),
+  });
 
   if (!id) {
     void navigate(routes.movies.$path());
@@ -73,6 +77,7 @@ export default function MovieEdit() {
       altYear: null,
       tmdbId: null,
       published: false,
+      tmdbGenresIds: [],
     } as MovieUpdate,
     onSubmit: ({ value }) => {
       saveMutation.mutate({
@@ -80,6 +85,7 @@ export default function MovieEdit() {
         altYear: value.altYear,
         tmdbId: value.tmdbId,
         published: value.published,
+        tmdbGenresIds: value.tmdbGenresIds,
       });
     },
   });
@@ -98,6 +104,7 @@ export default function MovieEdit() {
       form.setFieldValue("altYear", movie.altYear);
       form.setFieldValue("tmdbId", movie.tmdbId);
       form.setFieldValue("published", movie.published);
+      form.setFieldValue("tmdbGenresIds", movie.tmdbGenresIds);
     }
   }, [movie, form]);
 
@@ -109,6 +116,7 @@ export default function MovieEdit() {
       result.releaseDate ? new Date(result.releaseDate).getFullYear() : null,
     );
     form.setFieldValue("tmdbId", result.id);
+    form.setFieldValue("tmdbGenresIds", result.genreIds);
     enqueueSnackbar(t("page.movies.edit.tmdbImport.imported"), {
       variant: "success",
     });
@@ -200,6 +208,32 @@ export default function MovieEdit() {
                             onBlur={field.handleBlur}
                             disabled={saveMutation.isPending}
                             fullWidth
+                          />
+                        )}
+                      />
+                      <form.Field
+                        name="tmdbGenresIds"
+                        children={(field) => (
+                          <Autocomplete<TmdbGenre, true>
+                            multiple
+                            options={tmdbGenres ?? []}
+                            getOptionLabel={(option) => option.name}
+                            value={(tmdbGenres ?? []).filter((genre) =>
+                              (field.state.value ?? []).includes(genre.id),
+                            )}
+                            onChange={(_, newValue) => {
+                              field.handleChange(newValue.map((g) => g.id));
+                            }}
+                            disabled={saveMutation.isPending}
+                            renderInput={(params) => (
+                              <TextField
+                                {...params}
+                                label={t("page.movies.edit.genresLabel")}
+                              />
+                            )}
+                            isOptionEqualToValue={(option, value) =>
+                              option.id === value.id
+                            }
                           />
                         )}
                       />

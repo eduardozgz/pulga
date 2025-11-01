@@ -69,9 +69,7 @@ export const tmdbSchema = {
     getMovieDetailsBulk: {
       input: {
         query: z.object({
-          ids: z
-            .array(z.coerce.number())
-            .or(z.coerce.number().transform((id) => [id])),
+          ids: z.array(z.coerce.number()),
           language: availableLanguagesSchema.optional().default("en-US"),
         }),
       },
