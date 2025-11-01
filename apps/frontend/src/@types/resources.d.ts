@@ -1,5 +1,8 @@
 interface Resources {
   main: {
+    languageSelector: {
+      label: "Change language";
+    };
     "main-layout": {
       drawer: {
         logout: "Logout";
@@ -25,8 +28,13 @@ interface Resources {
           title: "Cancel Upload";
         };
         cancelUploadButtonLabel: "Cancel";
+        details: {
+          close: "Close";
+          createRoom: "Create room";
+          editMovie: "Edit movie";
+          watchNow: "Watch now";
+        };
         edit: {
-          yearLabel: "Year";
           back: "Back to movies";
           clearTmdb: "Clear TMDB Info";
           error: "Failed to update movie: {{error}}";
@@ -48,6 +56,7 @@ interface Resources {
             title: "Import from TMDB";
             yearLabel: "Year";
           };
+          yearLabel: "Year";
         };
         sections: {
           "no-genre": "Uncategorized";
@@ -56,10 +65,6 @@ interface Resources {
         };
         title: "Movies";
         uploadButtonLabel: "Upload";
-        details: {
-          watchNow: "Watch now";
-          createRoom: "Create room";
-        };
         uploadDialog: {
           cancel: "Cancel";
           changeFile: "Change File";

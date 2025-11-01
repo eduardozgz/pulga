@@ -14,6 +14,9 @@
     "openDrawer": "Abrir menú",
     "closeDrawer": "Cerrar menú"
   },
+  "languageSelector": {
+    "label": "Cambiar idioma"
+  },
   "page": {
     "authentication": {
       "login": {
@@ -45,7 +48,9 @@
       },
       "details": {
         "watchNow": "Ver ahora",
-        "createRoom": "Crear sala"
+        "createRoom": "Crear sala",
+        "close": "Cerrar",
+        "editMovie": "Editar película"
       },
       "edit": {
         "title": "Editar Película",

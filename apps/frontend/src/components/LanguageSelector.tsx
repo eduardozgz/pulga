@@ -1,6 +1,6 @@
 import * as React from "react";
 import TranslateIcon from "@mui/icons-material/Translate";
-import { IconButton } from "@mui/material";
+import { IconButton, Tooltip } from "@mui/material";
 import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
 import { useTranslation } from "react-i18next";
@@ -12,7 +12,7 @@ export default function LanguageSelector({
 }: {
   className?: string;
 }) {
-  const { i18n } = useTranslation();
+  const { i18n, t } = useTranslation();
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
   const open = Boolean(anchorEl);
   const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -28,16 +28,18 @@ export default function LanguageSelector({
 
   return (
     <div className={className}>
-      <IconButton
-        id="language-selector-button"
-        aria-controls={open ? "language-selector-menu" : undefined}
-        aria-haspopup="true"
-        aria-expanded={open ? "true" : undefined}
-        onClick={handleClick}
-        color="inherit"
-      >
-        <TranslateIcon />
-      </IconButton>
+      <Tooltip title={t("languageSelector.label")}>
+        <IconButton
+          id="language-selector-button"
+          aria-controls={open ? "language-selector-menu" : undefined}
+          aria-haspopup="true"
+          aria-expanded={open ? "true" : undefined}
+          onClick={handleClick}
+          color="inherit"
+        >
+          <TranslateIcon />
+        </IconButton>
+      </Tooltip>
       <Menu
         id="language-selector-menu"
         anchorEl={anchorEl}

@@ -8,6 +8,7 @@ import {
   Button,
   Dialog,
   IconButton,
+  Tooltip,
   Typography,
   useMediaQuery,
 } from "@mui/material";
@@ -82,15 +83,19 @@ export default function SeeDetails() {
       </div>
       <div className="absolute flex h-full w-full flex-col">
         <div className="flex justify-between p-4 [&>*>*]:drop-shadow-[0_0_8px_rgba(0,0,0,1)]">
-          <IconButton onClick={handleClose}>
-            <CloseIcon />
-          </IconButton>
+          <Tooltip title={t("page.movies.details.close")}>
+            <IconButton onClick={handleClose}>
+              <CloseIcon />
+            </IconButton>
+          </Tooltip>
           <LinkBehavior
             href={routes.movies.edit.$buildPath({ params: { id: id ?? "" } })}
           >
-            <IconButton>
-              <TuneIcon />
-            </IconButton>
+            <Tooltip title={t("page.movies.details.editMovie")}>
+              <IconButton>
+                <TuneIcon />
+              </IconButton>
+            </Tooltip>
           </LinkBehavior>
         </div>
         <div

@@ -114,14 +114,16 @@ export default function Users() {
           }}
         />
         <div>
-          <IconButton
-            size="large"
-            color="inherit"
-            aria-label={t("page.users.settingsLabel")}
-            onClick={() => settingsDialogRef.current?.open()}
-          >
-            <SettingsIcon />
-          </IconButton>
+          <Tooltip title={t("page.users.settingsLabel")}>
+            <IconButton
+              size="large"
+              color="inherit"
+              aria-label={t("page.users.settingsLabel")}
+              onClick={() => settingsDialogRef.current?.open()}
+            >
+              <SettingsIcon />
+            </IconButton>
+          </Tooltip>
         </div>
       </div>
 
