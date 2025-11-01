@@ -40,6 +40,8 @@ export const movieSchema = {
             .optional()
             .transform((value) => value === "true"),
           tmdbGenresIds: z.array(z.coerce.number()).optional(),
+          sortBy: z.enum(["publishedAt"]).optional(),
+          sortOrder: z.enum(["asc", "desc"]).optional(),
         }),
       },
       output: movieObjectSchema.array(),
@@ -57,6 +59,7 @@ export const movieSchema = {
         unpublishedMovies: z.boolean(),
         genres: z.array(z.number()),
         hasNoGenreMovies: z.boolean(),
+        hasRecentlyPublished: z.boolean(),
       }),
     },
     update: {

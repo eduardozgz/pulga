@@ -102,7 +102,8 @@ export class MovieService {
   static getMovies(
     options: z4.infer<typeof movieSchema.api.getMany.input.query>,
   ) {
-    const { skip, limit, published, tmdbGenresIds } = options;
+    const { skip, limit, published, tmdbGenresIds, sortBy, sortOrder } =
+      options;
     const where: Prisma.MovieWhereInput = { published };
 
     if (tmdbGenresIds) {
@@ -117,42 +118,71 @@ export class MovieService {
       }
     }
 
+    // When sorting by publishedAt, exclude movies without a publishedAt date
+    if (sortBy === "publishedAt") {
+      where.publishedAt = { not: null };
+    }
+
+    const orderBy: Prisma.MovieOrderByWithRelationInput[] = [];
+
+    if (sortBy) {
+      orderBy.push({
+        [sortBy]: sortOrder === "asc" ? "asc" : "desc",
+      });
+    }
+
     return db.movie.findMany({
       where,
       skip,
       take: limit,
+      orderBy: orderBy.length > 0 ? orderBy : undefined,
     });
   }
 
   static async displayableSections() {
-    const [unpublishedMovies, genres, hasNoGenreMovies] = await Promise.all([
-      db.movie
-        .findFirst({
-          where: { published: false },
-          select: { id: true },
-        })
-        .then((result) => !!result),
-      db.movie
-        .aggregateRaw({
-          pipeline: [
-            { $match: { published: true } },
-            { $unwind: "$tmdbGenresIds" },
-            { $group: { _id: "$tmdbGenresIds" } },
-          ],
-        })
-        .then((resultAny) => {
-          const result = resultAny as unknown as { _id: number }[];
-          return result.map((item) => item._id);
-        }),
-      db.movie
-        .findFirst({
-          where: { published: true, tmdbGenresIds: { equals: [] } },
-          select: { id: true },
-        })
-        .then((result) => !!result),
-    ]);
+    const [unpublishedMovies, genres, hasNoGenreMovies, hasRecentlyPublished] =
+      await Promise.all([
+        db.movie
+          .findFirst({
+            where: { published: false },
+            select: { id: true },
+          })
+          .then((result) => !!result),
+        db.movie
+          .aggregateRaw({
+            pipeline: [
+              { $match: { published: true } },
+              { $unwind: "$tmdbGenresIds" },
+              { $group: { _id: "$tmdbGenresIds" } },
+            ],
+          })
+          .then((resultAny) => {
+            const result = resultAny as unknown as { _id: number }[];
+            return result.map((item) => item._id);
+          }),
+        db.movie
+          .findFirst({
+            where: { published: true, tmdbGenresIds: { equals: [] } },
+            select: { id: true },
+          })
+          .then((result) => !!result),
+        db.movie
+          .findFirst({
+            where: {
+              published: true,
+              publishedAt: { not: null },
+            },
+            select: { id: true },
+          })
+          .then((result) => !!result),
+      ]);
 
-    return { unpublishedMovies, genres, hasNoGenreMovies };
+    return {
+      unpublishedMovies,
+      genres,
+      hasNoGenreMovies,
+      hasRecentlyPublished,
+    };
   }
 
   static async hasNoGenreMovies() {

@@ -45,6 +45,7 @@
       "sections": {
         "uploading": "Uploading",
         "unpublished": "Unpublished",
+        "recently-published": "Recently added",
         "no-genre": "Uncategorized"
       },
       "details": {

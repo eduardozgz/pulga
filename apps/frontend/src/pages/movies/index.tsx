@@ -13,6 +13,7 @@ import { api } from "~/lib/api";
 import { useAssertedSession } from "~/lib/useAssertedSession";
 import GenreSection from "./genre-section";
 import NoGenreSection from "./nogenre-section";
+import RecentlyPublishedSection from "./recently-published-section";
 import UnpublishedSection from "./unpublished-section";
 import UploadDialog from "./upload/UploadDialog";
 import UploadingSection from "./uploading-section";
@@ -56,6 +57,9 @@ export default function Movies() {
         )}
         {hasPermission(session.user.permissions, Permission.PROCESSOR) &&
           displayableSections?.unpublishedMovies && <UnpublishedSection />}
+        {displayableSections?.hasRecentlyPublished && (
+          <RecentlyPublishedSection />
+        )}
         {genresToDisplay?.map((genre) => (
           <GenreSection key={genre.id} genre={genre} />
         ))}

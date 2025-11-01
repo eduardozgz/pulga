@@ -68,6 +68,7 @@ interface Resources {
         };
         sections: {
           "no-genre": "Uncategorized";
+          "recently-published": "Recently added";
           unpublished: "Unpublished";
           uploading: "Uploading";
         };

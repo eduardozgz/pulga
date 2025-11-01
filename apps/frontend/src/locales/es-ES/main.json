@@ -44,6 +44,7 @@
       "sections": {
         "uploading": "Subiendo",
         "unpublished": "Pendientes de publicación",
+        "recently-published": "Añadidas recientemente",
         "no-genre": "Sin categorizar"
       },
       "details": {

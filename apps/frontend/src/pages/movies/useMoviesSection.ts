@@ -18,12 +18,16 @@ interface UseMoviesSectionOptions {
   tmdbGenresIds?: number[];
   published: boolean;
   enabled?: boolean;
+  sortBy?: "publishedAt";
+  sortOrder?: "asc" | "desc";
 }
 
 export function useMoviesSection({
   tmdbGenresIds,
   published,
   enabled = true,
+  sortBy,
+  sortOrder,
 }: UseMoviesSectionOptions) {
   const { i18n } = useTranslation();
   const [containerWidth, setContainerWidth] = useState(0);
@@ -83,6 +87,8 @@ export function useMoviesSection({
     queryKey: api.movies.getMany.queryKey({
       tmdbGenresIds,
       published,
+      sortBy,
+      sortOrder,
     }),
     queryFn: ({ pageParam }) =>
       rawApi.movies.getMany({
@@ -90,6 +96,8 @@ export function useMoviesSection({
         published,
         skip: pageParam,
         limit: pageSize,
+        sortBy,
+        sortOrder,
       }),
     initialPageParam: 0,
     getNextPageParam: (lastPage, allPages) => {
