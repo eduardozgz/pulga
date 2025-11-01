@@ -92,7 +92,7 @@ model Movie {
 
   // For display when no TMDB data
   altTitle String
-  altYear  Int?
+  year     Int?
 
   // TMDB metadata (optional)
   tmdbId        Int?

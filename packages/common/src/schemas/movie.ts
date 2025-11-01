@@ -3,7 +3,7 @@ import { z } from "zod/v4";
 const movieObjectSchema = z.object({
   id: z.string(),
   altTitle: z.string(),
-  altYear: z.number().nullable(),
+  year: z.number().nullable(),
   tmdbId: z.number().nullable(),
   tmdbGenresIds: z.array(z.number()),
   published: z.boolean(),

@@ -68,21 +68,21 @@ export class MovieService {
   }
 
   static async create(upload: Upload) {
-    let [altTitle, altYear] = this.cleanupFilename(upload.filename);
+    let [altTitle, year] = this.cleanupFilename(upload.filename);
     let tmdbId = null;
     let tmdbGenresIds: number[] = [];
 
     const tmdbMovies = await TmdbService.searchMovies(
       altTitle,
       "en-US",
-      altYear ?? undefined,
+      year ?? undefined,
     );
 
     if (tmdbMovies[0]) {
       tmdbId = tmdbMovies[0].id;
       tmdbGenresIds = tmdbMovies[0].genreIds;
       altTitle = tmdbMovies[0].title;
-      altYear = tmdbMovies[0].releaseDate
+      year = tmdbMovies[0].releaseDate
         ? new Date(tmdbMovies[0].releaseDate).getFullYear()
         : null;
     }
@@ -90,7 +90,7 @@ export class MovieService {
     return db.movie.create({
       data: {
         altTitle,
-        altYear,
+        year,
         tmdbId,
         tmdbGenresIds,
         uploadId: upload.id,

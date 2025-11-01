@@ -74,7 +74,7 @@ export default function MovieEdit() {
   const form = useForm({
     defaultValues: {
       altTitle: "",
-      altYear: null,
+      year: null,
       tmdbId: null,
       published: false,
       tmdbGenresIds: [],
@@ -82,7 +82,7 @@ export default function MovieEdit() {
     onSubmit: ({ value }) => {
       saveMutation.mutate({
         altTitle: value.altTitle,
-        altYear: value.altYear,
+        year: value.year,
         tmdbId: value.tmdbId,
         published: value.published,
         tmdbGenresIds: value.tmdbGenresIds,
@@ -93,7 +93,7 @@ export default function MovieEdit() {
   const tmdbId = useStore(form.store, (state) => state.values.tmdbId);
 
   const { data: tmdbMovie } = useQuery({
-    ...api.tmdb.getMovieDetails.queryOptions(tmdbId ?? 0),
+    ...api.tmdb.getMovieDetails.queryOptions(tmdbId ?? 0, i18n.language),
     enabled: !!tmdbId,
   });
 
@@ -101,7 +101,7 @@ export default function MovieEdit() {
   useEffect(() => {
     if (movie) {
       form.setFieldValue("altTitle", movie.altTitle);
-      form.setFieldValue("altYear", movie.altYear);
+      form.setFieldValue("year", movie.year);
       form.setFieldValue("tmdbId", movie.tmdbId);
       form.setFieldValue("published", movie.published);
       form.setFieldValue("tmdbGenresIds", movie.tmdbGenresIds);
@@ -112,7 +112,7 @@ export default function MovieEdit() {
   const handleTmdbImport = (result: TmdbSearchResult) => {
     form.setFieldValue("altTitle", result.title);
     form.setFieldValue(
-      "altYear",
+      "year",
       result.releaseDate ? new Date(result.releaseDate).getFullYear() : null,
     );
     form.setFieldValue("tmdbId", result.id);
@@ -127,10 +127,7 @@ export default function MovieEdit() {
 
       <Box className="flex grow flex-col items-center p-3">
         <Box className="mb-3 flex w-full max-w-4xl">
-          <Button
-            startIcon={<ArrowBackIcon />}
-            onClick={() => navigate(routes.movies.$path())}
-          >
+          <Button startIcon={<ArrowBackIcon />} onClick={() => navigate(-1)}>
             {t("page.movies.edit.back")}
           </Button>
         </Box>
@@ -193,10 +190,10 @@ export default function MovieEdit() {
                         )}
                       />
                       <form.Field
-                        name="altYear"
+                        name="year"
                         children={(field) => (
                           <TextField
-                            label={t("page.movies.edit.altYearLabel")}
+                            label={t("page.movies.edit.yearLabel")}
                             value={field.state.value ?? ""}
                             onChange={(e) =>
                               handleNumericInput(
@@ -291,7 +288,7 @@ export default function MovieEdit() {
         onClose={() => setTmdbDialogOpen(false)}
         onImport={handleTmdbImport}
         initialSearchQuery={movie?.altTitle ?? ""}
-        initialYear={movie?.altYear ?? undefined}
+        initialYear={movie?.year ?? undefined}
       />
     </>
   );
