@@ -5,6 +5,7 @@ import type { Prisma, Upload } from "@app/db";
 import { db } from "@app/db";
 
 import { TmdbService } from "./tmdb";
+import { UploadService } from "./upload";
 
 export class MovieService {
   /**
@@ -190,7 +191,9 @@ export class MovieService {
   }
 
   static async deleteMovie(id: string) {
-    return db.movie.delete({ where: { id } });
+    const movie = await db.movie.findUniqueOrThrow({ where: { id } });
+    await UploadService.delete(movie.uploadId);
+    await db.movie.delete({ where: { id } });
   }
 
   static generatePlaylist(_movieId: string, _streamsIds: string[]): string {

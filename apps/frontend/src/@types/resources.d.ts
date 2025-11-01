@@ -28,6 +28,14 @@ interface Resources {
           title: "Cancel Upload";
         };
         cancelUploadButtonLabel: "Cancel";
+        delete: {
+          cancel: "Cancel";
+          confirm: "Delete";
+          deleted: "Movie deleted successfully";
+          error: "Failed to delete movie: {{error}}";
+          message: "Are you sure you want to delete {{title}}? This action cannot be undone.";
+          title: "Delete Movie";
+        };
         details: {
           close: "Close";
           createRoom: "Create room";

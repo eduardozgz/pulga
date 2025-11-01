@@ -77,6 +77,14 @@
           "imported": "Movie data imported successfully"
         }
       },
+      "delete": {
+        "title": "Delete Movie",
+        "message": "Are you sure you want to delete {{title}}? This action cannot be undone.",
+        "confirm": "Delete",
+        "cancel": "Cancel",
+        "deleted": "Movie deleted successfully",
+        "error": "Failed to delete movie: {{error}}"
+      },
       "cancelUpload": {
         "title": "Cancel Upload",
         "message": "Are you sure you want to cancel the upload of {{filename}}? This action cannot be undone.",

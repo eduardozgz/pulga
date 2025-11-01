@@ -75,6 +75,14 @@
           "imported": "Datos de la película importados correctamente"
         }
       },
+      "delete": {
+        "title": "Eliminar Película",
+        "message": "¿Estás seguro de que quieres eliminar {{title}}? Esta acción no se puede deshacer.",
+        "confirm": "Eliminar",
+        "cancel": "Cancelar",
+        "deleted": "Película eliminada correctamente",
+        "error": "Error al eliminar película: {{error}}"
+      },
       "cancelUpload": {
         "title": "Cancelar Subida",
         "message": "¿Estás seguro de que quieres cancelar la subida de {{filename}}? Esta acción no se puede deshacer.",

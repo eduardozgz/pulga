@@ -1,9 +1,11 @@
 /* eslint-disable react-hooks/rules-of-hooks */
-import { useEffect, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   ArrowBack as ArrowBackIcon,
   Clear as ClearIcon,
+  Delete as DeleteIcon,
   Download as DownloadIcon,
+  Save as SaveIcon,
 } from "@mui/icons-material";
 import {
   Alert,
@@ -15,7 +17,9 @@ import {
   Checkbox,
   CircularProgress,
   FormControlLabel,
+  IconButton,
   TextField,
+  Tooltip,
 } from "@mui/material";
 import { useForm, useStore } from "@tanstack/react-form";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -27,18 +31,22 @@ import { useTypedParams } from "react-router-typesafe-routes";
 import type { MovieUpdate } from "@app/common/schemas/movie";
 import type { TmdbGenre, TmdbSearchResult } from "@app/common/schemas/tmdb";
 
+import type { DeleteMovieDialogRef } from "~/pages/movies/DeleteMovieDialog";
 import PageBar from "~/components/PageBar";
 import { api } from "~/lib/api";
 import { handleNumericInput } from "~/lib/handleNumericInput";
 import Poster from "~/pages/movies/components/Poster";
 import TmdbImportDialog from "~/pages/movies/components/TmdbImportDialog";
+import DeleteMovieDialog from "~/pages/movies/DeleteMovieDialog";
 import { routes } from "~/routes";
 
 export default function MovieEdit() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { id } = useTypedParams(routes.movies.edit);
+  const formId = useId();
   const [tmdbDialogOpen, setTmdbDialogOpen] = useState(false);
+  const deleteDialogRef = useRef<DeleteMovieDialogRef>(null);
   const { data: tmdbGenres } = useQuery({
     ...api.tmdb.getGenres.queryOptions(i18n.language),
   });
@@ -121,15 +129,49 @@ export default function MovieEdit() {
       variant: "success",
     });
   };
+
   return (
     <>
       <PageBar title={t("page.movies.edit.title")} />
 
       <Box className="flex grow flex-col items-center p-3">
-        <Box className="mb-3 flex w-full max-w-4xl">
+        <Box className="mb-3 flex w-full max-w-4xl items-center gap-2">
           <Button startIcon={<ArrowBackIcon />} onClick={() => navigate(-1)}>
             {t("page.movies.edit.back")}
           </Button>
+          <Box className="grow" />
+          <Tooltip title="Delete">
+            <span>
+              <IconButton
+                color="error"
+                onClick={() => deleteDialogRef.current?.askDeletion(id)}
+                disabled={!movie || isLoading}
+              >
+                <DeleteIcon />
+              </IconButton>
+            </span>
+          </Tooltip>
+          <form.Subscribe
+            selector={(state) => [
+              state.canSubmit,
+              state.isSubmitting,
+              state.isDirty,
+            ]}
+            children={([canSubmit, isSubmitting, isDirty]) => (
+              <Tooltip title={t("page.movies.edit.save")}>
+                <span>
+                  <IconButton
+                    type="submit"
+                    color="primary"
+                    disabled={!canSubmit || (isSubmitting ?? false) || !isDirty}
+                    form={formId}
+                  >
+                    <SaveIcon />
+                  </IconButton>
+                </span>
+              </Tooltip>
+            )}
+          />
         </Box>
         <Card className="w-full max-w-4xl">
           <CardContent>
@@ -145,6 +187,7 @@ export default function MovieEdit() {
 
             {!isLoading && movie && (
               <form
+                id={formId}
                 onSubmit={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
@@ -255,28 +298,6 @@ export default function MovieEdit() {
                       )}
                     </div>
                   </div>
-
-                  <div className="mt-3 flex flex-row justify-end">
-                    <form.Subscribe
-                      selector={(state) => [
-                        state.canSubmit,
-                        state.isSubmitting,
-                        state.isDirty,
-                      ]}
-                      children={([canSubmit, isSubmitting, isDirty]) => (
-                        <Button
-                          type="submit"
-                          variant="contained"
-                          disabled={
-                            !canSubmit || (isSubmitting ?? false) || !isDirty
-                          }
-                          className="w-full sm:w-auto"
-                        >
-                          {t("page.movies.edit.save")}
-                        </Button>
-                      )}
-                    />
-                  </div>
                 </div>
               </form>
             )}
@@ -290,6 +311,7 @@ export default function MovieEdit() {
         initialSearchQuery={movie?.altTitle ?? ""}
         initialYear={movie?.year ?? undefined}
       />
+      <DeleteMovieDialog ref={deleteDialogRef} />
     </>
   );
 }
