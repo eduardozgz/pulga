@@ -192,8 +192,8 @@ export class MovieService {
 
   static async deleteMovie(id: string) {
     const movie = await db.movie.findUniqueOrThrow({ where: { id } });
-    await UploadService.delete(movie.uploadId);
     await db.movie.delete({ where: { id } });
+    await UploadService.delete(movie.uploadId);
   }
 
   static generatePlaylist(_movieId: string, _streamsIds: string[]): string {

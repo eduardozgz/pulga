@@ -42,6 +42,9 @@ const DeleteMovieDialog = forwardRef<DeleteMovieDialogRef>((_, ref) => {
         await queryClient.invalidateQueries({
           queryKey: ["movies", "getMany"],
         });
+        await queryClient.invalidateQueries({
+          queryKey: ["movies", "getDisplayableSections"],
+        });
       },
       onError: (error) => {
         enqueueSnackbar(
