@@ -122,7 +122,10 @@ export default function SeeDetails() {
             >
               {tmdbMovieQuery.data?.title ?? movieQuery.data?.altTitle}
             </Typography>
-            <Typography variant="subtitle2" className="text-shadow-md">
+            <Typography
+              variant="subtitle2"
+              className="font-bold text-shadow-md"
+            >
               {tags}
             </Typography>
             <Typography variant="body2" className="text-shadow-md">

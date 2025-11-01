@@ -314,8 +314,15 @@
   box-shadow: --value(--shadow-*);
 }
 
+@font-face {
+  font-family: "Montserrat-PULGA";
+  src:
+    local("Montserrat"),
+    url("/fonts/Montserrat-PULGA.woff2") format("woff2");
+}
+
 @theme {
-  --font-logo: "Didot", "Playfair Display", "Theano Didot", serif;
+  --font-logo: "Montserrat-PULGA", sans-serif;
 }
 
 /* Hide scrollbar utility */

@@ -21,7 +21,7 @@ export default function PageBar({
       elevation={0}
       classes={{
         positionSticky:
-          "bg-background-default/95 backdrop-blur supports-[backdrop-filter]:bg-background/60",
+          "bg-background-default/50 backdrop-blur supports-[backdrop-filter]:bg-background/60",
       }}
     >
       <Toolbar className="py-6">
