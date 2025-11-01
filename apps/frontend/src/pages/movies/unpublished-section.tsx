@@ -6,14 +6,16 @@ import { useMoviesSection } from "./useMoviesSection";
 
 export default function UnpublishedSection() {
   const { t } = useTranslation();
-  const { ref, movies, fetchNextPage, hasNextPage, isFetchingNextPage } =
-    useMoviesSection({
-      published: false,
-    });
-
-  if (movies.length === 0) {
-    return null;
-  }
+  const {
+    ref,
+    movies,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    prefetchMovie,
+  } = useMoviesSection({
+    published: false,
+  });
 
   return (
     <Section
@@ -27,7 +29,13 @@ export default function UnpublishedSection() {
       hasMore={hasNextPage}
     >
       {movies.map((movie) => (
-        <MovieLink key={movie.id} movie={movie} edit />
+        <MovieLink
+          key={movie.id}
+          movie={movie}
+          edit
+          onFocus={prefetchMovie(movie)}
+          onMouseEnter={prefetchMovie(movie)}
+        />
       ))}
     </Section>
   );
