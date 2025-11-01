@@ -307,9 +307,9 @@ const rawApi = {
       return tmdbSchema.api.searchMovies.output.parse(json);
     },
 
-    getMovieDetails: async (id: number) => {
+    getMovieDetails: async (id: number, language: string) => {
       const response = await fetch(
-        `${env.VITE_BACKEND_BASE_URL}/tmdb/movie/${id}`,
+        `${env.VITE_BACKEND_BASE_URL}/tmdb/movie/${id}?${makeQueryParams({ language })}`,
         {
           credentials: "include",
         },

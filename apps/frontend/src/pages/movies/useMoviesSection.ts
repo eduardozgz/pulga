@@ -96,7 +96,7 @@ export function useMoviesSection({
   const { data: tmdbMovies } = useQuery({
     ...api.tmdb.getMovieDetailsBulk.queryOptions(
       movies.map((movie) => movie.tmdbId).filter((id) => id !== null),
-      "en-US",
+      i18n.language,
     ),
     enabled: isIntersecting && movies.length > 0,
     placeholderData: (previousData) => previousData,
