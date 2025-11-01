@@ -9,13 +9,13 @@ import Poster from "./Poster";
 export default function MovieLink({
   movie,
   edit,
-  onHover,
   onFocus,
+  onMouseEnter,
 }: {
   movie: Movie & { tmdb?: TmdbMovieDetails };
   edit?: boolean;
-  onHover?: () => void;
   onFocus?: () => void;
+  onMouseEnter?: () => void;
 }) {
   const { wasDragged } = useDragContext();
 
@@ -25,14 +25,14 @@ export default function MovieLink({
       href={
         edit
           ? routes.movies.edit.$buildPath({ params: { id: movie.id } })
-          : routes.movies.index.$buildPath({ params: { id: movie.id } })
+          : routes.movies.details.$buildPath({ params: { id: movie.id } })
       }
       onClick={(e) => {
         if (wasDragged()) {
           e.preventDefault();
         }
       }}
-      onMouseEnter={onHover}
+      onMouseEnter={onMouseEnter}
       onFocus={onFocus}
     >
       <Poster movie={movie} tmdbMovie={movie.tmdb} />

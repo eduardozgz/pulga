@@ -1,5 +1,12 @@
 import { useCallback, useMemo, useState } from "react";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+
+import type { Movie } from "@app/common/schemas/movie";
 
 import { api, rawApi } from "~/lib/api";
 import { useIntersectionObserver } from "~/lib/useIntersectionObserver";
@@ -18,8 +25,9 @@ export function useMoviesSection({
   published,
   enabled = true,
 }: UseMoviesSectionOptions) {
+  const { i18n } = useTranslation();
   const [containerWidth, setContainerWidth] = useState(0);
-
+  const queryClient = useQueryClient();
   // Ref callback that measures the container and observes resize
   const measureRef = useCallback((node: HTMLDivElement | null) => {
     if (!node) return;
@@ -118,6 +126,24 @@ export function useMoviesSection({
     });
   }, [movies, tmdbMovies]);
 
+  const prefetchMovie = useCallback(
+    (movie: Movie) => async () => {
+      void queryClient.prefetchQuery(api.movies.get.queryOptions(movie.id));
+
+      if (!movie.tmdbId) return;
+
+      const tmdbMovie = await queryClient.fetchQuery(
+        api.tmdb.getMovieDetails.queryOptions(movie.tmdbId, i18n.language),
+      );
+
+      if (!tmdbMovie.backdropUrl) return;
+
+      await fetch(tmdbMovie.backdropUrl);
+    },
+
+    [queryClient, i18n.language],
+  );
+
   return {
     ref,
     movies: moviesWithDetails,
@@ -125,5 +151,6 @@ export function useMoviesSection({
     hasNextPage,
     isFetchingNextPage,
     isIntersecting,
+    prefetchMovie,
   };
 }

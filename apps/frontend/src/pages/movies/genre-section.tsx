@@ -5,11 +5,17 @@ import Section from "./components/Section";
 import { useMoviesSection } from "./useMoviesSection";
 
 export default function GenreSection({ genre }: { genre: TmdbGenre }) {
-  const { ref, movies, fetchNextPage, hasNextPage, isFetchingNextPage } =
-    useMoviesSection({
-      tmdbGenresIds: [genre.id],
-      published: true,
-    });
+  const {
+    ref,
+    movies,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    prefetchMovie,
+  } = useMoviesSection({
+    tmdbGenresIds: [genre.id],
+    published: true,
+  });
 
   return (
     <Section
@@ -23,7 +29,12 @@ export default function GenreSection({ genre }: { genre: TmdbGenre }) {
       hasMore={hasNextPage}
     >
       {movies.map((movie) => (
-        <MovieLink key={movie.id} movie={movie} />
+        <MovieLink
+          key={movie.id}
+          movie={movie}
+          onFocus={prefetchMovie(movie)}
+          onMouseEnter={prefetchMovie(movie)}
+        />
       ))}
     </Section>
   );
