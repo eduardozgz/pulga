@@ -3,10 +3,12 @@ import { toNodeHandler } from "better-auth/node";
 import cors from "cors";
 import express from "express";
 import morgan from "morgan";
+import QueryString from "qs";
 
 import { auth } from "@app/auth";
 
 import { env } from "./env";
+import { devLatency } from "./middlewares/devLatency";
 import { errorHandler } from "./middlewares/errorHandler";
 import { errorHandlerPrisma } from "./middlewares/errorHandlerPrisma";
 import { errorHandlerZod } from "./middlewares/errorHandlerZod";
@@ -28,7 +30,15 @@ app.all("/auth/*splat", toNodeHandler(auth));
 
 app.use(express.json());
 
-app.set("query parser", "extended");
+app.set("query parser", (str: string) =>
+  QueryString.parse(str, {
+    parseArrays: true,
+    arrayLimit: Infinity,
+    allowEmptyArrays: true,
+  }),
+);
+
+app.use(devLatency);
 
 app.use("/", apiRouter);
 
