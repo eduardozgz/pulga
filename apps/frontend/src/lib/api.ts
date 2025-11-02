@@ -1,5 +1,6 @@
 import type z4 from "zod/v4";
 import qs from "qs";
+import { z } from "zod/v4";
 
 import type {
   AppSettings,
@@ -27,55 +28,66 @@ const makeQueryParams = (params: Record<string, unknown>) => {
   return qs.stringify(params, { allowEmptyArrays: true });
 };
 
+const request = async (
+  method: "GET" | "POST" | "PUT" | "DELETE" | "PATCH",
+  url: string,
+  query?: Record<string, unknown>,
+  body?: unknown,
+) => {
+  const queryParams = query ? makeQueryParams(query) : "";
+  const response = await fetch(
+    `${env.VITE_BACKEND_BASE_URL}/${url}?${queryParams}`,
+    {
+      method,
+      credentials: "include",
+      headers: body ? { "Content-Type": "application/json" } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+    },
+  );
+
+  const json: unknown = await response.json();
+
+  if (!response.ok) {
+    const extractedError = z.object({ error: z.string() }).safeParse(json);
+
+    if (extractedError.success) {
+      throw new Error(extractedError.data.error);
+    }
+
+    throw new Error("Unknown error");
+  }
+
+  return json;
+};
+
 const rawApi = {
   users: {
     list: async (
       options: GetManyUsersInput,
     ): Promise<PaginatedResponse<User>> => {
-      const queryParams = makeQueryParams(options);
-      const response = await fetch(
-        `${env.VITE_BACKEND_BASE_URL}/users?${queryParams}`,
-        {
-          credentials: "include",
-        },
+      return await request("GET", "users", options).then((data) =>
+        userSchema.api.list.output.parse(data),
       );
-      const json: unknown = await response.json();
-      return userSchema.api.list.output.parse(json);
     },
 
     get: async (id: string): Promise<User> => {
-      const response = await fetch(`${env.VITE_BACKEND_BASE_URL}/users/${id}`, {
-        credentials: "include",
-      });
-      const json: unknown = await response.json();
-      return userSchema.api.get.output.parse(json);
+      return await request("GET", `users/${id}`).then((data) =>
+        userSchema.api.get.output.parse(data),
+      );
     },
 
     update: async (id: string, data: UserUpdate) => {
-      return await fetch(`${env.VITE_BACKEND_BASE_URL}/users/${id}`, {
-        method: "PUT",
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(data),
-      })
-        .then((res) => res.json())
-        .then((data) => userSchema.api.update.output.parse(data));
+      return await request("PUT", `users/${id}`, undefined, data).then((data) =>
+        userSchema.api.update.output.parse(data),
+      );
     },
 
     delete: async (id: string) => {
-      await fetch(`${env.VITE_BACKEND_BASE_URL}/users/${id}`, {
-        method: "DELETE",
-        credentials: "include",
-      });
+      await request("DELETE", `users/${id}`);
     },
 
     deleteMe: async () => {
-      await fetch(`${env.VITE_BACKEND_BASE_URL}/users/me`, {
-        method: "DELETE",
-        credentials: "include",
-      });
+      await request("DELETE", `users/me`);
       await authClient.signOut();
       window.location.href = routes.login.$path();
     },
@@ -83,51 +95,29 @@ const rawApi = {
 
   appSettings: {
     get: async (): Promise<AppSettings> => {
-      const response = await fetch(`${env.VITE_BACKEND_BASE_URL}/appsettings`, {
-        credentials: "include",
-      });
-      const json: unknown = await response.json();
-      return appSettingsSchema.api.get.output.parse(json);
+      return await request("GET", "appsettings").then((data) =>
+        appSettingsSchema.api.get.output.parse(data),
+      );
     },
 
     update: async (data: AppSettingsUpdate) => {
-      return await fetch(`${env.VITE_BACKEND_BASE_URL}/appsettings`, {
-        method: "PUT",
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(data),
-      })
-        .then((res) => res.json())
-        .then((data) => appSettingsSchema.api.update.output.parse(data));
+      return await request("PUT", "appsettings", undefined, data).then((data) =>
+        appSettingsSchema.api.update.output.parse(data),
+      );
     },
   },
 
   uploads: {
     create: async (filename: string) => {
-      const response = await fetch(
-        `${env.VITE_BACKEND_BASE_URL}/uploads?${makeQueryParams({
-          filename,
-        })}`,
-        {
-          method: "POST",
-          credentials: "include",
-        },
+      return await request("POST", "uploads", { filename }).then((data) =>
+        uploadSchema.api.create.output.parse(data),
       );
-      const json: unknown = await response.json();
-      return uploadSchema.api.create.output.parse(json);
     },
 
     get: async (id: string) => {
-      const response = await fetch(
-        `${env.VITE_BACKEND_BASE_URL}/uploads/${id}`,
-        {
-          credentials: "include",
-        },
+      return await request("GET", `uploads/${id}`).then((data) =>
+        uploadSchema.api.get.output.parse(data),
       );
-      const json: unknown = await response.json();
-      return uploadSchema.api.get.output.parse(json);
     },
 
     uploadPart: async (
@@ -199,17 +189,11 @@ const rawApi = {
     },
 
     complete: async (id: string) => {
-      await fetch(`${env.VITE_BACKEND_BASE_URL}/uploads/${id}/complete`, {
-        method: "PATCH",
-        credentials: "include",
-      });
+      await request("PATCH", `uploads/${id}/complete`);
     },
 
     delete: async (id: string) => {
-      await fetch(`${env.VITE_BACKEND_BASE_URL}/uploads/${id}`, {
-        method: "DELETE",
-        credentials: "include",
-      });
+      await request("DELETE", `uploads/${id}`);
     },
   },
 
@@ -217,118 +201,65 @@ const rawApi = {
     getMany: async (
       options: z4.infer<typeof movieSchema.api.getMany.input.query>,
     ) => {
-      const queryParams = makeQueryParams(options);
-
-      const response = await fetch(
-        `${env.VITE_BACKEND_BASE_URL}/movies?${queryParams}`,
-        {
-          credentials: "include",
-        },
+      return await request("GET", "movies", options).then((data) =>
+        movieSchema.api.getMany.output.parse(data),
       );
-      const json: unknown = await response.json();
-      return movieSchema.api.getMany.output.parse(json);
     },
 
     get: async (id: string) => {
-      const response = await fetch(
-        `${env.VITE_BACKEND_BASE_URL}/movies/${id}`,
-        {
-          credentials: "include",
-        },
+      return await request("GET", `movies/${id}`).then((data) =>
+        movieSchema.api.get.output.parse(data),
       );
-      const json: unknown = await response.json();
-      return movieSchema.api.get.output.parse(json);
     },
 
     getDisplayableSections: async () => {
-      const response = await fetch(
-        `${env.VITE_BACKEND_BASE_URL}/movies/displayable-sections`,
-        {
-          credentials: "include",
-        },
+      return await request("GET", "movies/displayable-sections").then((data) =>
+        movieSchema.api.getDisplayableSections.output.parse(data),
       );
-      const json: unknown = await response.json();
-      return movieSchema.api.getDisplayableSections.output.parse(json);
     },
 
     update: async (id: string, data: MovieUpdate) => {
-      return await fetch(`${env.VITE_BACKEND_BASE_URL}/movies/${id}`, {
-        method: "PATCH",
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(data),
-      })
-        .then((res) => res.json())
-        .then((data) => movieSchema.api.update.output.parse(data));
+      return await request("PATCH", `movies/${id}`, undefined, data).then(
+        (data) => movieSchema.api.update.output.parse(data),
+      );
     },
 
     delete: async (id: string) => {
-      await fetch(`${env.VITE_BACKEND_BASE_URL}/movies/${id}`, {
-        method: "DELETE",
-        credentials: "include",
-      });
+      await request("DELETE", `movies/${id}`);
     },
 
     generatePlaylist: async (id: string, streamsIds: string[]) => {
-      const queryParams = makeQueryParams({ streamsIds });
-      const response = await fetch(
-        `${env.VITE_BACKEND_BASE_URL}/movies/${id}/playlist?${queryParams}`,
-        {
-          credentials: "include",
-        },
-      );
-      const json: unknown = await response.json();
-      return movieSchema.api.generatePlaylist.output.parse(json);
+      return await request("GET", `movies/${id}/playlist`, undefined, {
+        streamsIds,
+      }).then((data) => movieSchema.api.generatePlaylist.output.parse(data));
     },
   },
 
   tmdb: {
     getGenres: async (language: string) => {
-      const response = await fetch(
-        `${env.VITE_BACKEND_BASE_URL}/tmdb/genres?${makeQueryParams({ language })}`,
-        {
-          credentials: "include",
-        },
+      return await request("GET", "tmdb/genres", { language }).then((data) =>
+        tmdbSchema.api.getGenres.output.parse(data),
       );
-      const json: unknown = await response.json();
-      return tmdbSchema.api.getGenres.output.parse(json);
     },
 
     searchMovies: async (query: string, year?: number) => {
-      const response = await fetch(
-        `${env.VITE_BACKEND_BASE_URL}/tmdb/search?${makeQueryParams({ query, year })}`,
-        {
-          credentials: "include",
-        },
+      return await request("GET", "tmdb/search", { query, year }).then((data) =>
+        tmdbSchema.api.searchMovies.output.parse(data),
       );
-      const json: unknown = await response.json();
-      return tmdbSchema.api.searchMovies.output.parse(json);
     },
 
     getMovieDetails: async (id: number, language: string) => {
-      const response = await fetch(
-        `${env.VITE_BACKEND_BASE_URL}/tmdb/movie/${id}?${makeQueryParams({ language })}`,
-        {
-          credentials: "include",
-        },
+      return await request("GET", `tmdb/movie/${id}`, { language }).then(
+        (data) => tmdbSchema.api.getMovieDetails.output.parse(data),
       );
-      const json: unknown = await response.json();
-      return tmdbSchema.api.getMovieDetails.output.parse(json);
     },
 
     getMovieDetailsBulk: async (ids: number[], language: string) => {
       if (ids.length === 0) return {};
 
-      const response = await fetch(
-        `${env.VITE_BACKEND_BASE_URL}/tmdb/movie/bulk?${makeQueryParams({ ids, language })}`,
-        {
-          credentials: "include",
-        },
+      return await request("GET", "tmdb/movie/bulk", { ids, language }).then(
+        (data) => tmdbSchema.api.getMovieDetailsBulk.output.parse(data),
       );
-      const json: unknown = await response.json();
-      return tmdbSchema.api.getMovieDetailsBulk.output.parse(json);
     },
   },
 };
