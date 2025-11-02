@@ -1,8 +1,9 @@
+import assert from "node:assert";
 import { createHash } from "node:crypto";
-import { Transform } from "node:stream";
-import type { Readable } from "node:stream";
+import { Readable, Transform } from "node:stream";
 import {
   DeleteObjectsCommand,
+  GetObjectCommand,
   ListObjectsV2Command,
   PutObjectCommand,
 } from "@aws-sdk/client-s3";
@@ -11,6 +12,7 @@ import { db } from "@app/db";
 
 import { MovieService } from "./movie";
 import { Buckets, s3 } from "./s3";
+import { WorkerService } from "./worker";
 
 export class UploadService {
   static async create(filename: string, uploaderId: string) {
@@ -75,14 +77,37 @@ export class UploadService {
     return upload;
   }
 
+  static async getPart(id: string, index: number) {
+    const upload = await db.upload.findUniqueOrThrow({
+      where: { id },
+    });
+
+    const response = await s3.send(
+      new GetObjectCommand({
+        Bucket: Buckets.UPLOADS,
+        Key: `${upload.partPrefix}${index}`,
+      }),
+    );
+
+    const stream = response.Body?.transformToWebStream();
+
+    assert(stream);
+
+    return Readable.fromWeb(stream);
+  }
+
   static async complete(id: string) {
     const upload = await db.upload.findUniqueOrThrow({
       where: { id },
     });
 
+    const streams = await WorkerService.request("probeUpload", {
+      uploadId: id,
+    });
+
     await db.upload.update({
       where: { id },
-      data: { completed: true },
+      data: { completed: true, streams },
     });
 
     await MovieService.create(upload);

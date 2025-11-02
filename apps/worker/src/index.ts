@@ -1,1 +1,8 @@
 #!/usr/bin/env node
+import { WorkerService } from "@app/services/worker";
+
+import { probeUpload } from "./lib/probeUpload";
+
+await WorkerService.setupServer({
+  probeUpload,
+});
