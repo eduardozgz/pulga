@@ -101,7 +101,7 @@ export class UploadService {
       where: { id },
     });
 
-    const streams = await WorkerService.request("probeUpload", {
+    const streams = await WorkerService.getInstance().request("probeUpload", {
       uploadId: id,
     });
 

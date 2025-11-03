@@ -1,6 +1,7 @@
 import { z } from "zod/v4";
 
 import { MediaType } from "@app/db";
+import logger from "@app/logger";
 import { redis, Redlock } from "@app/redis";
 
 type RequestType = "probeUpload";
@@ -25,21 +26,37 @@ const requestSchemas = {
   }
 >;
 
-interface InputPayload {
-  requestId: string;
-  type: RequestType;
-  args: unknown;
-}
+const inputPayloadSchema = z.object({
+  requestId: z.string(),
+  type: z.enum(Object.keys(requestSchemas) as [RequestType, ...RequestType[]]),
+  args: z.unknown(),
+});
 
-type OutputPayload =
-  | {
-      requestId: string;
-      output: unknown;
+const serializedErrorSchema = z
+  .object({
+    message: z.string(),
+    stack: z.string().optional(),
+    name: z.string().optional(),
+  })
+  .transform((data) => {
+    const error = new Error(data.message);
+    error.name = data.name ?? "RemoteError";
+    if (data.stack) {
+      error.stack = data.stack;
     }
-  | {
-      requestId: string;
-      error: unknown;
-    };
+    return error;
+  });
+
+const outputPayloadSchema = z.union([
+  z.object({
+    requestId: z.string(),
+    output: z.unknown(),
+  }),
+  z.object({
+    requestId: z.string(),
+    error: serializedErrorSchema,
+  }),
+]);
 
 type GetInput<T extends keyof typeof requestSchemas = RequestType> = z.infer<
   (typeof requestSchemas)[T]["input"]
@@ -48,123 +65,260 @@ type GetOutput<T extends keyof typeof requestSchemas = RequestType> = z.infer<
   (typeof requestSchemas)[T]["output"]
 >;
 
-export class WorkerService {
-  private static initialized = false;
-  private static redisRequestChannel = "worker:requests";
-  private static redisResponseChannel = "worker:responses";
-  private static redisLockRequestKey = "worker:lock-request";
-  private static redisLock = new Redlock([redis], {
-    driftFactor: 0.01,
-    retryCount: 10,
-    retryDelay: 1000,
-    retryJitter: 1000,
-  });
-  private static redisPubClient = redis.duplicate();
-  private static redisSubClient = redis.duplicate();
-  private static timeout = 10000;
-  private static requests = new Map<
-    string,
-    { resolve: (value: unknown) => void; reject: (error: unknown) => void }
-  >();
+interface PendingRequest {
+  resolve: (value: unknown) => void;
+  reject: (error: unknown) => void;
+  timeoutId: NodeJS.Timeout;
+}
 
-  static async setupServer(handlers: {
+let instance: WorkerService | null = null;
+
+export class WorkerService {
+  private initialized = false;
+  private redisRequestChannel = "worker:requests";
+  private redisResponseChannel = "worker:responses";
+  private redisLockRequestKey = "worker:lock-request";
+  private redisLock: Redlock;
+  private redisPubClient;
+  private redisSubClient;
+  private timeout = 10000;
+  private requests = new Map<string, PendingRequest>();
+
+  private constructor() {
+    this.redisLock = new Redlock([redis], {
+      driftFactor: 0.01,
+      retryCount: 10,
+      retryDelay: 1000,
+      retryJitter: 1000,
+    });
+    this.redisPubClient = redis.duplicate();
+    this.redisSubClient = redis.duplicate();
+
+    this.setupErrorHandlers();
+  }
+
+  static getInstance(): WorkerService {
+    instance ??= new WorkerService();
+    return instance;
+  }
+
+  private setupErrorHandlers() {
+    this.redisPubClient.on("error", (error: Error) => {
+      logger.error("Redis pub client error:", error);
+    });
+
+    this.redisSubClient.on("error", (error: Error) => {
+      logger.error("Redis sub client error:", error);
+    });
+
+    this.redisPubClient.on("close", () => {
+      logger.warn("Redis pub client disconnected");
+    });
+
+    this.redisSubClient.on("close", () => {
+      logger.warn("Redis sub client disconnected");
+    });
+
+    this.redisPubClient.on("reconnecting", () => {
+      logger.info("Redis pub client reconnecting");
+    });
+
+    this.redisSubClient.on("reconnecting", () => {
+      logger.info("Redis sub client reconnecting");
+    });
+  }
+
+  private serializeError(error: unknown) {
+    if (error instanceof Error) {
+      return {
+        message: error.message,
+        stack: error.stack,
+        name: error.name,
+      };
+    }
+    return {
+      message: String(error),
+      name: "UnknownError",
+    };
+  }
+
+  async setupServer(handlers: {
     [P in keyof typeof requestSchemas]: (
       args: GetInput<P>,
     ) => Promise<GetOutput<P>> | GetOutput<P>;
   }) {
-    if (WorkerService.initialized) return;
-    WorkerService.initialized = true;
+    if (this.initialized) return;
+    this.initialized = true;
 
-    await WorkerService.redisSubClient.subscribe(
-      WorkerService.redisRequestChannel,
-    );
+    await Promise.all([
+      this.redisPubClient.connect(),
+      this.redisSubClient.connect(),
+    ]);
 
-    WorkerService.redisSubClient.on("message", (channel, message) => {
-      if (channel !== WorkerService.redisRequestChannel) return;
+    await this.redisSubClient.subscribe(this.redisRequestChannel);
 
-      const payload = JSON.parse(message) as InputPayload;
+    this.redisSubClient.on("message", (channel, message) => {
+      if (channel !== this.redisRequestChannel) return;
 
-      void WorkerService.redisLock
-        .acquire([WorkerService.redisLockRequestKey], WorkerService.timeout)
+      let payload: z.infer<typeof inputPayloadSchema>;
+      try {
+        const rawPayload = JSON.parse(message);
+        payload = inputPayloadSchema.parse(rawPayload);
+      } catch (error) {
+        // Validation failed - just log and return, let other workers try
+        logger.error(
+          "Failed to parse/validate payload:",
+          error instanceof Error ? error : new Error(String(error)),
+        );
+        return;
+      }
+
+      // Validate the args with the appropriate schema
+      let validatedArgs: unknown;
+      try {
+        const schema = requestSchemas[payload.type];
+        validatedArgs = schema.input.parse(payload.args);
+      } catch (error) {
+        // Args validation failed - just log and return, let other workers try
+        logger.error(
+          "Failed to validate args for request:",
+          payload.requestId,
+          error instanceof Error ? error : new Error(String(error)),
+        );
+        return;
+      }
+
+      // Now acquire lock and process the request
+      void this.redisLock
+        .acquire([this.redisLockRequestKey], this.timeout)
         .then(async (lock) => {
           try {
             const handler = handlers[payload.type] as (
               args: unknown,
             ) => unknown;
 
-            const output = await handler(payload.args);
+            const output = await handler(validatedArgs);
 
-            await WorkerService.redisPubClient.publish(
-              WorkerService.redisResponseChannel,
+            await this.redisPubClient.publish(
+              this.redisResponseChannel,
               JSON.stringify({
                 requestId: payload.requestId,
                 output,
               }),
             );
           } catch (error) {
-            await WorkerService.redisPubClient.publish(
-              WorkerService.redisResponseChannel,
+            await this.redisPubClient.publish(
+              this.redisResponseChannel,
               JSON.stringify({
                 requestId: payload.requestId,
-                error: error instanceof Error ? error.message : String(error),
+                error: this.serializeError(error),
               }),
             );
           } finally {
-            void lock.release();
+            await lock.release().catch((releaseError: unknown) => {
+              logger.error(
+                "Failed to release lock:",
+                releaseError instanceof Error
+                  ? releaseError
+                  : new Error(String(releaseError)),
+              );
+            });
           }
+        })
+        .catch(() => {
+          // Failed to acquire lock - another worker is handling it, so we do nothing
         });
     });
   }
 
-  static async setupClient() {
+  async setupClient() {
     if (this.initialized) return;
     this.initialized = true;
 
-    await WorkerService.redisSubClient.subscribe(
-      WorkerService.redisResponseChannel,
-    );
+    await Promise.all([
+      this.redisPubClient.connect(),
+      this.redisSubClient.connect(),
+    ]);
 
-    WorkerService.redisSubClient.on("message", (channel, message) => {
-      if (channel !== WorkerService.redisResponseChannel) return;
+    await this.redisSubClient.subscribe(this.redisResponseChannel);
 
-      const payload = JSON.parse(message) as OutputPayload;
-      const request = WorkerService.requests.get(payload.requestId);
+    this.redisSubClient.on("message", (channel, message) => {
+      if (channel !== this.redisResponseChannel) return;
+
+      let payload: z.infer<typeof outputPayloadSchema>;
+      try {
+        const rawPayload = JSON.parse(message);
+        payload = outputPayloadSchema.parse(rawPayload);
+      } catch (error) {
+        // Failed to parse response - log and ignore
+        logger.error(
+          "Failed to parse/validate response payload:",
+          error instanceof Error ? error : new Error(String(error)),
+        );
+        return;
+      }
+
+      const request = this.requests.get(payload.requestId);
+
+      if (!request) return;
+
+      // Clean up
+      clearTimeout(request.timeoutId);
+      this.requests.delete(payload.requestId);
 
       if ("output" in payload) {
-        request?.resolve(payload.output);
+        request.resolve(payload.output);
       } else {
-        request?.reject(payload.error);
+        request.reject(payload.error);
       }
     });
   }
 
-  static async request<
+  async request<
     T extends keyof typeof requestSchemas,
     I extends GetInput<T>,
     O extends GetOutput<T>,
   >(type: T, args: I): Promise<O> {
-    await WorkerService.setupClient();
+    await this.setupClient();
 
     const requestId = crypto.randomUUID();
 
     const output: unknown = await new Promise((resolve, reject) => {
-      WorkerService.requests.set(requestId, { resolve, reject });
+      const timeoutId = setTimeout(() => {
+        this.requests.delete(requestId);
+        reject(new Error("Request timed out"));
+      }, this.timeout);
 
-      WorkerService.redisPubClient
+      this.requests.set(requestId, {
+        resolve: (value: unknown) => {
+          clearTimeout(timeoutId);
+          resolve(value);
+        },
+        reject: (error: unknown) => {
+          clearTimeout(timeoutId);
+          reject(error instanceof Error ? error : new Error(String(error)));
+        },
+        timeoutId,
+      });
+
+      this.redisPubClient
         .publish(
-          WorkerService.redisRequestChannel,
+          this.redisRequestChannel,
           JSON.stringify({
             requestId,
             type,
             args,
           }),
         )
-        .catch(reject);
-
-      setTimeout(() => {
-        WorkerService.requests.delete(requestId);
-        reject(new Error("Request timed out"));
-      }, WorkerService.timeout);
+        .catch((publishError: unknown) => {
+          clearTimeout(timeoutId);
+          this.requests.delete(requestId);
+          reject(
+            publishError instanceof Error
+              ? publishError
+              : new Error(String(publishError)),
+          );
+        });
     });
 
     return requestSchemas[type].output.parse(output) as O;

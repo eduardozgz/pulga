@@ -3,6 +3,6 @@ import { WorkerService } from "@app/services/worker";
 
 import { probeUpload } from "./lib/probeUpload";
 
-await WorkerService.setupServer({
+await WorkerService.getInstance().setupServer({
   probeUpload,
 });
