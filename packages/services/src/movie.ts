@@ -225,10 +225,4 @@ export class MovieService {
     await db.movie.delete({ where: { id } });
     await UploadService.delete(movie.uploadId);
   }
-
-  static generatePlaylist(_movieId: string, _streamsIds: string[]): string {
-    // TODO generate m3u8 master playlist for the movie with the given streams (from <Movie>.transcodings.filter(t => streamsIds.includes(t.id)))
-    // if no streamsIds are provided, use all streams and setup adaptive bitrate streaming
-    throw new Error("Not implemented");
-  }
 }

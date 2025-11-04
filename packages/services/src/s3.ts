@@ -4,6 +4,7 @@ import { env } from "../env";
 
 export const Buckets = {
   UPLOADS: "uploads",
+  HLS: "hls",
 } as const;
 
 export const s3 = new S3Client({

@@ -106,6 +106,8 @@ model Movie {
 
   transcodings Transcoding[]
 
+  frozenTranscodings Boolean @default(false)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -121,6 +123,8 @@ type Transcoding {
   name       String
   inputIndex Int
   settings   TranscodingSettings
+  ready      Boolean             @default(false)
+  readyAt    DateTime?
 }
 
 type TranscodingSettings {

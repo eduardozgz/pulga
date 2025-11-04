@@ -3,6 +3,7 @@ import type { z } from "zod/v4";
 
 import { movieSchema } from "@app/common/schemas/movie";
 import { MovieService } from "@app/services/movie";
+import { TranscodingService } from "@app/services/transcoding";
 
 export const getMovies = async (req: Request, res: Response) => {
   const query = movieSchema.api.getMany.input.query.parse(req.query);
@@ -50,6 +51,6 @@ export const generatePlaylist = (req: Request, res: Response) => {
   const { streamsIds } = movieSchema.api.generatePlaylist.input.query.parse(
     req.query,
   );
-  const playlist = MovieService.generatePlaylist(id, streamsIds);
+  const playlist = TranscodingService.generatePlaylist(id, streamsIds);
   return res.json(playlist);
 };

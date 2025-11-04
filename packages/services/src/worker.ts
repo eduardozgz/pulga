@@ -4,7 +4,7 @@ import { MediaType } from "@app/db";
 import logger from "@app/logger";
 import { redis, Redlock } from "@app/redis";
 
-type RequestType = "probeUpload";
+type RequestType = "probeUpload" | "performTranscoding";
 
 const requestSchemas = {
   probeUpload: {
@@ -17,6 +17,13 @@ const requestSchemas = {
         type: z.enum(MediaType),
       }),
     ),
+  },
+  performTranscoding: {
+    input: z.object({
+      movieId: z.string(),
+      transcodingId: z.string(),
+    }),
+    output: z.void(),
   },
 } as const satisfies Record<
   RequestType,

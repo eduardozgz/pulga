@@ -8,6 +8,7 @@ import {
   PutObjectCommand,
 } from "@aws-sdk/client-s3";
 
+import type { Upload } from "@app/db";
 import { db } from "@app/db";
 
 import { MovieService } from "./movie";
@@ -55,7 +56,7 @@ export class UploadService {
     await s3.send(
       new PutObjectCommand({
         Bucket: Buckets.UPLOADS,
-        Key: `${upload.partPrefix}${index}`,
+        Key: UploadService.getPartS3Key(upload, index),
         Body: stream,
         ContentLength: contentLength,
       }),
@@ -85,7 +86,7 @@ export class UploadService {
     const response = await s3.send(
       new GetObjectCommand({
         Bucket: Buckets.UPLOADS,
-        Key: `${upload.partPrefix}${index}`,
+        Key: UploadService.getPartS3Key(upload, index),
       }),
     );
 
@@ -94,6 +95,10 @@ export class UploadService {
     assert(stream);
 
     return Readable.fromWeb(stream);
+  }
+
+  static getPartS3Key(upload: Upload, index: number) {
+    return `${upload.partPrefix}${index}`;
   }
 
   static async complete(id: string) {
@@ -136,10 +141,8 @@ export class UploadService {
     return uploads;
   }
 
-  static async delete(id: string) {
-    const upload = await db.upload.findUniqueOrThrow({
-      where: { id },
-    });
+  static async deleteAllParts(uploadId: string) {
+    const upload = await UploadService.get(uploadId);
 
     // List all objects with the prefix
     const listResponse = await s3.send(
@@ -160,7 +163,10 @@ export class UploadService {
         }),
       );
     }
+  }
 
+  static async delete(id: string) {
+    await UploadService.deleteAllParts(id);
     await db.upload.delete({
       where: { id },
     });

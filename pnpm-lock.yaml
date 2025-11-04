@@ -333,6 +333,9 @@ importers:
       '@app/logger':
         specifier: workspace:*
         version: link:../../packages/logger
+      '@app/redis':
+        specifier: workspace:*
+        version: link:../../packages/redis
       '@app/services':
         specifier: workspace:^
         version: link:../../packages/services
