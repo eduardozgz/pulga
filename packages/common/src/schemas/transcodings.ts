@@ -1,9 +1,41 @@
 import { z } from "zod/v4";
 
-export const transcodingCancelPayloadSchema = z.object({
+export const transcodingPerformPayloadSchema = z.object({
   movieId: z.string(),
   transcodingId: z.string(),
 });
+
+export const transcodingCancelPayloadSchema =
+  transcodingPerformPayloadSchema.extend({});
+
+export const transcodingSettingsSchema = z.object({
+  bitrate: z.number().nullable(),
+  width: z.number().nullable(),
+  height: z.number().nullable(),
+  codec: z.string().nullable(),
+  preset: z.string().nullable(),
+});
+
+export const transcodingObjectSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  inputIndex: z.number(),
+  settings: transcodingSettingsSchema,
+  ready: z.boolean(),
+  readyAt: z.coerce.date().nullable(),
+});
+
+export const transcodingUpdateSchema = transcodingObjectSchema
+  .omit({
+    ready: true,
+    readyAt: true,
+  })
+  .extend({
+    settings: transcodingSettingsSchema.partial(),
+  });
+
+export type Transcoding = z.infer<typeof transcodingObjectSchema>;
+export type TranscodingUpdate = z.infer<typeof transcodingUpdateSchema>;
 
 export const transcodingProgressSchema = z.object({
   percent: z.number(),
@@ -11,3 +43,53 @@ export const transcodingProgressSchema = z.object({
   speed: z.number().optional(),
   updatedAt: z.string(),
 });
+
+export const transcodingSchema = {
+  object: transcodingObjectSchema,
+  update: transcodingUpdateSchema,
+  api: {
+    get: {
+      input: {
+        params: z.object({
+          movieId: z.string(),
+        }),
+      },
+      output: transcodingObjectSchema.array(),
+    },
+
+    update: {
+      input: {
+        params: z.object({
+          movieId: z.string(),
+        }),
+        body: transcodingUpdateSchema.array(),
+      },
+    },
+    freeze: {
+      input: {
+        params: z.object({
+          movieId: z.string(),
+        }),
+      },
+    },
+    perform: {
+      input: {
+        params: transcodingPerformPayloadSchema,
+      },
+    },
+    cancel: {
+      input: {
+        params: transcodingCancelPayloadSchema,
+      },
+    },
+    getProgress: {
+      input: {
+        params: z.object({
+          movieId: z.string(),
+          transcodingId: z.string(),
+        }),
+      },
+      output: transcodingProgressSchema,
+    },
+  },
+};

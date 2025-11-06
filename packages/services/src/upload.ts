@@ -102,7 +102,7 @@ export class UploadService {
   }
 
   static async complete(id: string) {
-    const upload = await db.upload.findUniqueOrThrow({
+    await db.upload.findUniqueOrThrow({
       where: { id },
     });
 
@@ -110,7 +110,7 @@ export class UploadService {
       uploadId: id,
     });
 
-    await db.upload.update({
+    const upload = await db.upload.update({
       where: { id },
       data: { completed: true, streams },
     });

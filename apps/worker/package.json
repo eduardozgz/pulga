@@ -25,6 +25,7 @@
   },
   "prettier": "@app/prettier-config",
   "dependencies": {
+    "@app/common": "workspace:*",
     "@app/db": "workspace:^",
     "@app/logger": "workspace:*",
     "@app/redis": "workspace:*",

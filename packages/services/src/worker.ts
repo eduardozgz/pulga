@@ -1,5 +1,6 @@
 import { z } from "zod/v4";
 
+import { transcodingPerformPayloadSchema } from "@app/common/schemas/transcodings";
 import { MediaType } from "@app/db";
 import logger from "@app/logger";
 import { redis, Redlock } from "@app/redis";
@@ -15,14 +16,12 @@ const requestSchemas = {
       z.object({
         index: z.number(),
         type: z.enum(MediaType),
+        language: z.string().nullable(),
       }),
     ),
   },
   performTranscoding: {
-    input: z.object({
-      movieId: z.string(),
-      transcodingId: z.string(),
-    }),
+    input: transcodingPerformPayloadSchema,
     output: z.void(),
   },
 } as const satisfies Record<
@@ -57,11 +56,11 @@ const serializedErrorSchema = z
 const outputPayloadSchema = z.union([
   z.object({
     requestId: z.string(),
-    output: z.unknown(),
+    error: serializedErrorSchema,
   }),
   z.object({
     requestId: z.string(),
-    error: serializedErrorSchema,
+    output: z.unknown(),
   }),
 ]);
 

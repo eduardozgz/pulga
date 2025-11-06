@@ -8,6 +8,7 @@ import type {
 } from "@app/common/schemas/appSettings";
 import type { MovieUpdate } from "@app/common/schemas/movie";
 import type { PaginatedResponse } from "@app/common/schemas/pagination";
+import type { TranscodingUpdate } from "@app/common/schemas/transcodings";
 import type {
   GetManyUsersInput,
   User,
@@ -16,6 +17,7 @@ import type {
 import { appSettingsSchema } from "@app/common/schemas/appSettings";
 import { movieSchema } from "@app/common/schemas/movie";
 import { tmdbSchema } from "@app/common/schemas/tmdb";
+import { transcodingSchema } from "@app/common/schemas/transcodings";
 import { uploadSchema } from "@app/common/schemas/upload";
 import { userSchema } from "@app/common/schemas/user";
 
@@ -44,6 +46,9 @@ const request = async (
       body: body ? JSON.stringify(body) : undefined,
     },
   );
+
+  if (!response.headers.get("Content-Type")?.includes("application/json"))
+    return;
 
   const json: unknown = await response.json();
 
@@ -262,6 +267,42 @@ const rawApi = {
       );
     },
   },
+
+  transcoding: {
+    get: async (movieId: string) => {
+      return await request("GET", `transcodings/${movieId}`).then((data) =>
+        transcodingSchema.api.get.output.parse(data),
+      );
+    },
+
+    update: async (movieId: string, data: TranscodingUpdate) => {
+      return await request(
+        "PUT",
+        `transcodings/${movieId}`,
+        undefined,
+        data,
+      ).then((data) => transcodingSchema.api.update.input.body.parse(data));
+    },
+
+    perform: async (movieId: string, transcodingId: string) => {
+      await request("POST", `transcodings/${movieId}/${transcodingId}/perform`);
+    },
+    cancel: async (movieId: string, transcodingId: string) => {
+      await request(
+        "DELETE",
+        `transcodings/${movieId}/${transcodingId}/cancel`,
+      );
+    },
+    getProgress: async (movieId: string, transcodingId: string) => {
+      return await request(
+        "GET",
+        `transcodings/${movieId}/${transcodingId}/progress`,
+      ).then((data) => transcodingSchema.api.getProgress.output.parse(data));
+    },
+    freeze: async (movieId: string) => {
+      await request("POST", `transcodings/${movieId}/freeze`);
+    },
+  },
 };
 
 export { rawApi };
@@ -323,6 +364,30 @@ export const api = {
     getMovieDetailsBulk: createQueryBuilder(
       ["tmdb", "getMovieDetailsBulk"],
       rawApi.tmdb.getMovieDetailsBulk,
+    ),
+  },
+
+  transcoding: {
+    get: createQueryBuilder(["transcoding", "get"], rawApi.transcoding.get),
+    update: createMutationBuilder(
+      ["transcoding", "update"],
+      rawApi.transcoding.update,
+    ),
+    perform: createMutationBuilder(
+      ["transcoding", "perform"],
+      rawApi.transcoding.perform,
+    ),
+    cancel: createMutationBuilder(
+      ["transcoding", "cancel"],
+      rawApi.transcoding.cancel,
+    ),
+    getProgress: createQueryBuilder(
+      ["transcoding", "getProgress"],
+      rawApi.transcoding.getProgress,
+    ),
+    freeze: createMutationBuilder(
+      ["transcoding", "freeze"],
+      rawApi.transcoding.freeze,
     ),
   },
 };

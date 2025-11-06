@@ -104,18 +104,31 @@ model Movie {
   uploadId String @unique @db.ObjectId
   upload   Upload @relation(fields: [uploadId], references: [id])
 
-  transcodings Transcoding[]
-
-  frozenTranscodings Boolean @default(false)
-
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  movieTranscodings MovieTranscodings?
 
   @@index([tmdbId])
   @@index([tmdbGenresIds])
   @@index([published])
   @@index([publishedAt])
   @@map("movie")
+}
+
+model MovieTranscodings {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+
+  movieId String @unique @db.ObjectId
+  movie   Movie  @relation(fields: [movieId], references: [id])
+
+  transcodings Transcoding[]
+  frozen       Boolean       @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("movie_transcodings")
 }
 
 type Transcoding {
@@ -131,7 +144,8 @@ type TranscodingSettings {
   bitrate Int?
   width   Int?
   height  Int?
-  codec   String
+  codec   String?
+  preset  String?
 }
 
 enum MediaType {
@@ -141,8 +155,9 @@ enum MediaType {
 }
 
 type UploadStream {
-  index Int
-  type  MediaType
+  index    Int
+  type     MediaType
+  language String?
 }
 
 model Upload {
@@ -162,7 +177,7 @@ model Upload {
   updatedAt DateTime @updatedAt
 
   uploaderId String? @db.ObjectId
-  uploader   User?   @relation(fields: [uploaderId], references: [id], onDelete: Cascade)
+  uploader   User?   @relation(fields: [uploaderId], references: [id])
 
   movie Movie?
 

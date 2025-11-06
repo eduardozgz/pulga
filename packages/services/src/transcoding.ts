@@ -1,8 +1,12 @@
+import { deepStrictEqual } from "node:assert";
 import type { Readable } from "node:stream";
 import type { z } from "zod/v4";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
 
-import type { transcodingCancelPayloadSchema } from "@app/common/schemas/transcodings";
+import type {
+  transcodingCancelPayloadSchema,
+  TranscodingUpdate,
+} from "@app/common/schemas/transcodings";
 import { transcodingProgressSchema } from "@app/common/schemas/transcodings";
 import { db } from "@app/db";
 import { redis } from "@app/redis";
@@ -15,25 +19,105 @@ export class TranscodingService {
   static TRANSCODING_CANCEL_CHANNEL = "movie:transcoding:cancel";
 
   static async checkNotFrozen(movieId: string): Promise<void> {
-    const movie = await db.movie.findUnique({
-      where: { id: movieId },
-      select: { frozenTranscodings: true },
+    const movieTranscodings = await db.movieTranscodings.findFirst({
+      where: { movieId },
+      select: { frozen: true },
     });
 
-    if (movie?.frozenTranscodings) {
+    if (movieTranscodings?.frozen) {
       throw new Error(
         `Movie ${movieId} has frozen transcodings and cannot be modified`,
       );
     }
   }
 
-  static async freeze(movieId: string) {
-    const movie = await db.movie.update({
-      where: { id: movieId },
-      data: { frozenTranscodings: true },
+  static async get(movieId: string) {
+    const transcodings = await db.movieTranscodings.upsert({
+      where: { movieId },
+      create: { movieId, transcodings: [] },
+      update: {},
+    });
+    return transcodings.transcodings;
+  }
+
+  static async update(movieId: string, transcodings: TranscodingUpdate[]) {
+    // Fetch existing transcodings to preserve ready/readyAt status when settings haven't changed
+    const existing = await TranscodingService.get(movieId);
+    const existingMap = new Map(existing.map((t) => [t.id, t] as const));
+
+    const transcodingsToCancel: string[] = [];
+
+    // Normalize transcodings to match Prisma's composite type requirements
+    // When replacing the entire array, all fields must be explicitly present
+    const normalizedTranscodings = transcodings.map((incoming) => {
+      const existingTranscoding = existingMap.get(incoming.id);
+
+      // Normalize settings (all fields must be explicit for Prisma composite types)
+      const normalizedSettings = {
+        bitrate: incoming.settings.bitrate ?? null,
+        width: incoming.settings.width ?? null,
+        height: incoming.settings.height ?? null,
+        codec: incoming.settings.codec ?? null,
+        preset: incoming.settings.preset ?? null,
+      };
+
+      // Check if settings have changed using deep equality
+      let settingsChanged = false;
+      if (existingTranscoding) {
+        try {
+          deepStrictEqual(normalizedSettings, existingTranscoding.settings);
+        } catch {
+          settingsChanged = true;
+        }
+      }
+
+      // If this is an existing transcoding with different settings, cancel the job and reset status
+      if (existingTranscoding && settingsChanged && existingTranscoding.ready) {
+        transcodingsToCancel.push(incoming.id);
+      }
+
+      return {
+        ...incoming,
+        settings: normalizedSettings,
+        ready:
+          existingTranscoding && !settingsChanged
+            ? existingTranscoding.ready
+            : false,
+        readyAt:
+          existingTranscoding && !settingsChanged
+            ? existingTranscoding.readyAt
+            : null,
+      };
     });
 
-    await UploadService.deleteAllParts(movie.uploadId);
+    // Cancel jobs for transcodings whose settings changed
+    await Promise.all(
+      transcodingsToCancel.map((id) => this.cancelTranscoding(movieId, id)),
+    );
+
+    await db.movieTranscodings.upsert({
+      where: { movieId },
+      create: { movieId, transcodings: normalizedTranscodings },
+      update: {
+        transcodings: normalizedTranscodings,
+      },
+    });
+  }
+
+  static async delete(movieId: string) {
+    await db.movieTranscodings.delete({
+      where: { movieId },
+    });
+  }
+
+  static async freeze(movieId: string) {
+    const movieTranscodings = await db.movieTranscodings.update({
+      where: { movieId },
+      select: { movie: { select: { uploadId: true } } },
+      data: { frozen: true },
+    });
+
+    await UploadService.deleteAllParts(movieTranscodings.movie.uploadId);
   }
 
   static async performTranscoding(movieId: string, transcodingId: string) {
@@ -97,6 +181,7 @@ export class TranscodingService {
     transcodingId: string,
     filename: string,
     body: Readable,
+    abortSignal?: AbortSignal,
   ) {
     await this.checkNotFrozen(movieId);
 
@@ -106,14 +191,17 @@ export class TranscodingService {
         Key: TranscodingService.getS3Key(movieId, transcodingId, filename),
         Body: body,
       }),
+      {
+        abortSignal,
+      },
     );
   }
 
   static async markAsReady(movieId: string, transcodingId: string) {
     await this.checkNotFrozen(movieId);
 
-    await db.movie.update({
-      where: { id: movieId },
+    await db.movieTranscodings.update({
+      where: { movieId },
       data: {
         transcodings: {
           updateMany: {

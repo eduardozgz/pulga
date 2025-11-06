@@ -1,10 +1,12 @@
 import type z4 from "zod/v4";
 
 import type { movieSchema, MovieUpdate } from "@app/common/schemas/movie";
+import type { TranscodingUpdate } from "@app/common/schemas/transcodings";
 import type { Prisma, Upload } from "@app/db";
-import { db } from "@app/db";
+import { db, MediaType } from "@app/db";
 
 import { TmdbService } from "./tmdb";
+import { TranscodingService } from "./transcoding";
 import { UploadService } from "./upload";
 
 export class MovieService {
@@ -88,7 +90,7 @@ export class MovieService {
         : null;
     }
 
-    return db.movie.create({
+    const movie = await db.movie.create({
       data: {
         altTitle,
         year,
@@ -97,6 +99,47 @@ export class MovieService {
         uploadId: upload.id,
       },
     });
+
+    const streams: TranscodingUpdate[] = upload.streams.map((stream) => {
+      if (stream.type === MediaType.VIDEO) {
+        return {
+          id: crypto.randomUUID() as string,
+          name: "video",
+          inputIndex: stream.index,
+          settings: {
+            codec: "h264",
+            bitrate: 15000000,
+            width: 1280,
+            height: 720,
+          },
+        };
+      } else if (stream.type === MediaType.AUDIO) {
+        return {
+          id: crypto.randomUUID(),
+          name: "audio",
+          inputIndex: stream.index,
+          settings: {
+            codec: "aac",
+            bitrate: 128000,
+          },
+        };
+      } else {
+        return {
+          id: crypto.randomUUID(),
+          name: "subtitles",
+          inputIndex: stream.index,
+          settings: {},
+        };
+      }
+    });
+
+    await TranscodingService.update(
+      movie.id,
+      // TODO use empty array as default
+      streams,
+    );
+
+    return movie;
   }
 
   static getMovies(
@@ -222,6 +265,7 @@ export class MovieService {
 
   static async deleteMovie(id: string) {
     const movie = await db.movie.findUniqueOrThrow({ where: { id } });
+    await TranscodingService.delete(id);
     await db.movie.delete({ where: { id } });
     await UploadService.delete(movie.uploadId);
   }
