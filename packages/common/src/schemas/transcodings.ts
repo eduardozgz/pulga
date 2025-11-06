@@ -41,6 +41,8 @@ export const transcodingProgressSchema = z.object({
   percent: z.number(),
   fps: z.number().optional(),
   speed: z.number().optional(),
+  currentTime: z.number().optional(),
+  totalDuration: z.number().optional(),
   updatedAt: z.string(),
 });
 

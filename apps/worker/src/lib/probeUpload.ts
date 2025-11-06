@@ -6,7 +6,7 @@ export async function probeUpload({
   uploadId,
 }: {
   uploadId: string;
-}): Promise<UploadStream[]> {
+}): Promise<{ streams: UploadStream[]; duration: number }> {
   const firstPart = await UploadService.getPart(uploadId, 0);
   return await FfmpegService.probe(firstPart);
 }

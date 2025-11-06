@@ -157,7 +157,7 @@ enum MediaType {
 type UploadStream {
   index    Int
   type     MediaType
-  language String?
+  language String
 }
 
 model Upload {
@@ -171,7 +171,8 @@ model Upload {
 
   filename String
 
-  streams UploadStream[]
+  streams  UploadStream[]
+  duration Float
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

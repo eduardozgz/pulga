@@ -89,9 +89,10 @@ async function performTranscodingAsync({
     const generator = FfmpegService.transcode(
       combinedStream,
       uploadStream,
+      upload.duration,
       transcoding.settings,
       abortController.signal,
-      (progress: { percent: number; fps?: number; speed?: number }) => {
+      (progress) => {
         // Store progress in Redis periodically
         void TranscodingService.updateProgress(
           movieId,
@@ -121,6 +122,7 @@ async function performTranscodingAsync({
 
     await TranscodingService.markAsReady(movieId, transcoding.id);
   } finally {
+    await TranscodingService.clearProgress(movieId, transcodingId);
     // Cleanup: unsubscribe and disconnect
     await cancelSubClient.unsubscribe();
     cancelSubClient.disconnect();

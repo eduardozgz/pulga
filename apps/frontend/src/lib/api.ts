@@ -288,10 +288,7 @@ const rawApi = {
       await request("POST", `transcodings/${movieId}/${transcodingId}/perform`);
     },
     cancel: async (movieId: string, transcodingId: string) => {
-      await request(
-        "DELETE",
-        `transcodings/${movieId}/${transcodingId}/cancel`,
-      );
+      await request("POST", `transcodings/${movieId}/${transcodingId}/cancel`);
     },
     getProgress: async (movieId: string, transcodingId: string) => {
       return await request(

@@ -12,13 +12,16 @@ const requestSchemas = {
     input: z.object({
       uploadId: z.string(),
     }),
-    output: z.array(
-      z.object({
-        index: z.number(),
-        type: z.enum(MediaType),
-        language: z.string().nullable(),
-      }),
-    ),
+    output: z.object({
+      streams: z.array(
+        z.object({
+          index: z.number(),
+          type: z.enum(MediaType),
+          language: z.string(),
+        }),
+      ),
+      duration: z.coerce.number(),
+    }),
   },
   performTranscoding: {
     input: transcodingPerformPayloadSchema,
@@ -53,12 +56,14 @@ const serializedErrorSchema = z
     return error;
   });
 
-const outputPayloadSchema = z.union([
+const outputPayloadSchema = z.discriminatedUnion("state", [
   z.object({
+    state: z.literal("error"),
     requestId: z.string(),
     error: serializedErrorSchema,
   }),
   z.object({
+    state: z.literal("success"),
     requestId: z.string(),
     output: z.unknown(),
   }),
@@ -208,17 +213,19 @@ export class WorkerService {
             await this.redisPubClient.publish(
               this.redisResponseChannel,
               JSON.stringify({
+                state: "success",
                 requestId: payload.requestId,
                 output,
-              }),
+              } satisfies z.infer<typeof outputPayloadSchema>),
             );
           } catch (error) {
             await this.redisPubClient.publish(
               this.redisResponseChannel,
               JSON.stringify({
+                state: "error",
                 requestId: payload.requestId,
                 error: this.serializeError(error),
-              }),
+              } satisfies z.infer<typeof outputPayloadSchema>),
             );
           } finally {
             await lock.release().catch((releaseError: unknown) => {
@@ -272,7 +279,7 @@ export class WorkerService {
       clearTimeout(request.timeoutId);
       this.requests.delete(payload.requestId);
 
-      if ("output" in payload) {
+      if (payload.state === "success") {
         request.resolve(payload.output);
       } else {
         request.reject(payload.error);
@@ -314,7 +321,7 @@ export class WorkerService {
             requestId,
             type,
             args,
-          }),
+          } satisfies z.infer<typeof inputPayloadSchema>),
         )
         .catch((publishError: unknown) => {
           clearTimeout(timeoutId);

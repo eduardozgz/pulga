@@ -12,30 +12,31 @@ import logger from "@app/logger";
 
 import { AsyncQueue } from "./lib/async-generator";
 
-const ffprobeOutputSchema = z
-  .object({
-    streams: z
-      .array(
-        z.object({
-          index: z.number(),
-          codec_type: z.string(),
-          tags: z
-            .object({
-              language: z.string().default("eng"),
-            })
-            .default({ language: "eng" }),
-        }),
-      )
-      .default([]),
-  })
-  .default({ streams: [] });
+const ffprobeOutputSchema = z.object({
+  streams: z.array(
+    z.object({
+      index: z.number(),
+      codec_type: z.string(),
+      tags: z.object({
+        language: z.string().default("eng"),
+      }),
+    }),
+  ),
+  format: z.object({
+    duration: z.coerce.number(),
+  }),
+});
 
 export class FfmpegService {
-  static async probe(data: Readable): Promise<UploadStream[]> {
+  static async probe(data: Readable): Promise<{
+    streams: UploadStream[];
+    duration: number;
+  }> {
     const proc = spawn("ffprobe", [
       ...["-v", "quiet"],
       ...["-print_format", "json"],
       ...["-show_streams"],
+      ...["-show_format"],
       ...["-i", "pipe:"],
     ]);
 
@@ -48,7 +49,7 @@ export class FfmpegService {
     const output = JSON.parse(array.join(""));
     const parsed = ffprobeOutputSchema.parse(output);
 
-    return parsed.streams
+    const streams = parsed.streams
       .map((s): UploadStream | null => {
         const index = s.index;
         const codecType = s.codec_type;
@@ -65,6 +66,11 @@ export class FfmpegService {
         return null;
       })
       .filter((x): x is UploadStream => x !== null);
+
+    return {
+      streams,
+      duration: parsed.format.duration,
+    };
   }
 
   static getTranscodeParameters(
@@ -106,28 +112,50 @@ export class FfmpegService {
     return parameters;
   }
 
+  private static parseProgressStats(
+    progressData: Record<string, string>,
+    duration: number,
+  ): {
+    percent: number;
+    fps: number;
+    speed: number;
+    currentTime: number;
+    totalDuration: number;
+  } {
+    // Parse progress data
+    const outTimeUs = parseInt(progressData.out_time_us ?? "0");
+    const currentTime = outTimeUs / 1000000; // Convert microseconds to seconds
+    const fps = parseFloat(progressData.fps ?? "0");
+    const speed = parseFloat(progressData.speed?.replace("x", "") ?? "0");
+
+    // Calculate percentage if we know total duration
+    const percent = Math.min(100, Math.max(0, (currentTime / duration) * 100));
+
+    return {
+      percent,
+      fps: fps,
+      speed: speed,
+      currentTime,
+      totalDuration: duration,
+    };
+  }
+
   static async *transcode(
     data: Readable,
     uploadStream: UploadStream,
+    duration: number,
     parameters: TranscodingSettings,
     signal?: AbortSignal,
     onProgress?: (progress: {
       percent: number;
-      fps?: number;
-      speed?: number;
+      fps: number;
+      speed: number;
+      currentTime: number;
+      totalDuration: number;
     }) => void,
   ): AsyncGenerator<{ filename: string; body: Readable }> {
     const tmpDir = `${os.tmpdir()}/pulga-transcode-ffmpeg-${crypto.randomUUID()}`;
     await fsp.mkdir(tmpDir, { recursive: true });
-
-    console.log("Transcode parameters:");
-    console.log(
-      FfmpegService.getTranscodeParameters(
-        uploadStream,
-        parameters,
-        tmpDir,
-      ).join("\n"),
-    );
 
     const ffmpeg = spawn(
       "ffmpeg",
@@ -154,45 +182,41 @@ export class FfmpegService {
 
     // Parse progress from stderr
     if (onProgress) {
-      let stderrBuffer = "";
+      let progressData: Record<string, string> = {};
       let lastProgressReport = Date.now();
       const progressThrottleMs = 1000; // Report progress max once per second
 
       ffmpeg.stderr.on("data", (chunk: Buffer) => {
-        stderrBuffer += chunk.toString();
-        const lines = stderrBuffer.split("\n");
-        stderrBuffer = lines.pop() ?? "";
-
-        // TODO remove
-        console.log(lines.join("\n"));
+        const text = chunk.toString();
+        const lines = text.split("\n");
 
         for (const line of lines) {
           // ffmpeg progress format: key=value
-          if (line.includes("out_time_ms=")) {
+          const trimmedLine = line.trim();
+          if (!trimmedLine) continue;
+
+          const [key, ...valueParts] = trimmedLine.split("=");
+          if (key && valueParts.length > 0) {
+            const value = valueParts.join("="); // Handle cases where value contains '='
+            progressData[key.trim()] = value.trim();
+          }
+
+          // Check if we have a progress update (either continue or end)
+          if (trimmedLine.startsWith("progress=")) {
             const now = Date.now();
             if (now - lastProgressReport < progressThrottleMs) continue;
             lastProgressReport = now;
 
-            const progressData: Record<string, string> = {};
-            const progressLines = stderrBuffer.split("\n");
-            for (const pLine of progressLines) {
-              const [key, value] = pLine.split("=");
-              if (key && value) {
-                progressData[key.trim()] = value.trim();
-              }
-            }
-
-            const outTimeUs = parseInt(progressData.out_time_us ?? "0");
-            const fps = parseFloat(progressData.fps ?? "0");
-            const speed = parseFloat(
-              progressData.speed?.replace("x", "") ?? "0",
+            const progress = FfmpegService.parseProgressStats(
+              progressData,
+              duration,
             );
+            onProgress(progress);
 
-            onProgress({
-              percent: outTimeUs / 1000000,
-              fps: fps || undefined,
-              speed: speed || undefined,
-            });
+            // Check if progress is complete
+            if (progressData.progress === "end") {
+              progressData = {}; // Reset for next run
+            }
           }
         }
       });

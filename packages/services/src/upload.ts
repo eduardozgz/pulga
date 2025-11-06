@@ -24,6 +24,7 @@ export class UploadService {
         filename,
         partPrefix,
         uploaderId,
+        duration: 0,
       },
     });
 
@@ -106,13 +107,20 @@ export class UploadService {
       where: { id },
     });
 
-    const streams = await WorkerService.getInstance().request("probeUpload", {
-      uploadId: id,
-    });
+    const probeResult = await WorkerService.getInstance().request(
+      "probeUpload",
+      {
+        uploadId: id,
+      },
+    );
 
     const upload = await db.upload.update({
       where: { id },
-      data: { completed: true, streams },
+      data: {
+        completed: true,
+        streams: probeResult.streams,
+        duration: probeResult.duration,
+      },
     });
 
     await MovieService.create(upload);

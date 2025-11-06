@@ -122,6 +122,23 @@ export class TranscodingService {
 
   static async performTranscoding(movieId: string, transcodingId: string) {
     await this.checkNotFrozen(movieId);
+    await this.cancelTranscoding(movieId, transcodingId);
+
+    // Reset the ready status when re-performing a transcoding
+    await db.movieTranscodings.update({
+      where: { movieId },
+      data: {
+        transcodings: {
+          updateMany: {
+            where: { id: transcodingId },
+            data: {
+              ready: false,
+              readyAt: null,
+            },
+          },
+        },
+      },
+    });
 
     await WorkerService.getInstance().request("performTranscoding", {
       movieId,
@@ -136,6 +153,8 @@ export class TranscodingService {
         typeof transcodingCancelPayloadSchema
       >),
     );
+
+    await this.clearProgress(movieId, transcodingId);
   }
 
   static getProgressKey(movieId: string, transcodingId: string) {
@@ -145,7 +164,13 @@ export class TranscodingService {
   static async updateProgress(
     movieId: string,
     transcodingId: string,
-    progress: { percent: number; fps?: number; speed?: number },
+    progress: {
+      percent: number;
+      fps?: number;
+      speed?: number;
+      currentTime?: number;
+      totalDuration?: number;
+    },
   ) {
     const key = this.getProgressKey(movieId, transcodingId);
     await redis.set(
@@ -159,21 +184,17 @@ export class TranscodingService {
     );
   }
 
-  static async getProgress(
-    movieId: string,
-    transcodingId: string,
-  ): Promise<{
-    percent: number;
-    fps?: number;
-    speed?: number;
-    updatedAt: string;
-  } | null> {
+  static async getProgress(movieId: string, transcodingId: string) {
     const key = this.getProgressKey(movieId, transcodingId);
     const data = await redis.get(key);
     if (!data) return null;
 
     const parsed = transcodingProgressSchema.parse(JSON.parse(data));
     return parsed;
+  }
+
+  static async clearProgress(movieId: string, transcodingId: string) {
+    await redis.del(this.getProgressKey(movieId, transcodingId));
   }
 
   static async saveSegment(
@@ -214,6 +235,8 @@ export class TranscodingService {
         },
       },
     });
+
+    await this.clearProgress(movieId, transcodingId);
   }
 
   static getS3Key(movieId: string, transcodingId: string, filename: string) {
