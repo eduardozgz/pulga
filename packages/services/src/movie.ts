@@ -104,7 +104,7 @@ export class MovieService {
       if (stream.type === MediaType.VIDEO) {
         return {
           id: crypto.randomUUID() as string,
-          name: "video",
+          name: stream.name,
           inputIndex: stream.index,
           settings: {
             codec: "h264",
@@ -116,7 +116,7 @@ export class MovieService {
       } else if (stream.type === MediaType.AUDIO) {
         return {
           id: crypto.randomUUID(),
-          name: "audio",
+          name: stream.name,
           inputIndex: stream.index,
           settings: {
             codec: "aac",
@@ -126,7 +126,7 @@ export class MovieService {
       } else {
         return {
           id: crypto.randomUUID(),
-          name: "subtitles",
+          name: stream.name,
           inputIndex: stream.index,
           settings: {},
         };

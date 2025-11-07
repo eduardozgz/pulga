@@ -34,6 +34,7 @@ const ffprobeOutputSchema = z.object({
       codec_name: z.string().optional(),
       tags: z.object({
         language: z.string().default("eng"),
+        title: z.string().optional(),
       }),
     }),
   ),
@@ -72,9 +73,23 @@ export class FfmpegService {
         const language = s.tags.language;
 
         if (codecType === "video")
-          return { index, type: MediaType.VIDEO, language };
+          return {
+            index,
+            type: MediaType.VIDEO,
+            language,
+            name:
+              s.tags.title ??
+              `Video ${codecName ? `(${codecName})` : `Track ${index}`}`,
+          };
         if (codecType === "audio")
-          return { index, type: MediaType.AUDIO, language };
+          return {
+            index,
+            type: MediaType.AUDIO,
+            language,
+            name:
+              s.tags.title ??
+              `Audio ${language !== "eng" ? `- ${language}` : ""} ${codecName ? `(${codecName})` : `Track ${index}`}`.trim(),
+          };
         if (codecType === "subtitle") {
           if (!codecName || !TEXT_SUBTITLE_CODECS.has(codecName)) {
             logger.info(
@@ -82,7 +97,12 @@ export class FfmpegService {
             );
             return null;
           }
-          return { index, type: MediaType.SUBTITLES, language };
+          return {
+            index,
+            type: MediaType.SUBTITLES,
+            language,
+            name: s.tags.title ?? `Subtitles - ${language}`,
+          };
         }
 
         logger.warn(`Unknown codec type: ${codecType} for stream ${index}`);

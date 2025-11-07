@@ -18,6 +18,7 @@ const requestSchemas = {
           index: z.number(),
           type: z.enum(MediaType),
           language: z.string(),
+          name: z.string(),
         }),
       ),
       duration: z.coerce.number(),

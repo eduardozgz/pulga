@@ -132,12 +132,13 @@ model MovieTranscodings {
 }
 
 type Transcoding {
-  id         String
-  name       String
-  inputIndex Int
-  settings   TranscodingSettings
-  ready      Boolean             @default(false)
-  readyAt    DateTime?
+  id          String
+  name        String
+  description String              @default("")
+  inputIndex  Int
+  settings    TranscodingSettings
+  ready       Boolean             @default(false)
+  readyAt     DateTime?
 }
 
 type TranscodingSettings {
@@ -156,6 +157,7 @@ enum MediaType {
 
 type UploadStream {
   index    Int
+  name     String
   type     MediaType
   language String
 }

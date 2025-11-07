@@ -11,6 +11,7 @@ export const env = createEnv({
     S3_REGION: z.string(),
     S3_FORCE_PATH_STYLE: z.coerce.boolean(),
     TMDB_API_KEY: z.string(),
+    FRONTEND_BASE_URL: z.string(),
   },
   runtimeEnv: process.env,
   emptyStringAsUndefined: true,
