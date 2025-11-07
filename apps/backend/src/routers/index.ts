@@ -2,6 +2,7 @@ import { Router } from "express";
 
 import { appSettingsRouter } from "./appsettings.router";
 import { moviesRouter } from "./movies.router";
+import { roomsRouter } from "./rooms.router";
 import { tmdbRouter } from "./tmdb";
 import { transcodingsRouter } from "./transcodings.router";
 import { uploadRouter } from "./upload.router";
@@ -15,3 +16,4 @@ apiRouter.use("/uploads", uploadRouter);
 apiRouter.use("/movies", moviesRouter);
 apiRouter.use("/tmdb", tmdbRouter);
 apiRouter.use("/transcodings", transcodingsRouter);
+apiRouter.use("/rooms", roomsRouter);

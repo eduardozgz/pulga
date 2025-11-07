@@ -1,4 +1,3 @@
-import type z4 from "zod/v4";
 import qs from "qs";
 import { z } from "zod/v4";
 
@@ -8,6 +7,7 @@ import type {
 } from "@app/common/schemas/appSettings";
 import type { MovieUpdate } from "@app/common/schemas/movie";
 import type { PaginatedResponse } from "@app/common/schemas/pagination";
+import type { Room, RoomCreate, RoomUpdate } from "@app/common/schemas/room";
 import type { TranscodingUpdate } from "@app/common/schemas/transcodings";
 import type {
   GetManyUsersInput,
@@ -16,6 +16,7 @@ import type {
 } from "@app/common/schemas/user";
 import { appSettingsSchema } from "@app/common/schemas/appSettings";
 import { movieSchema } from "@app/common/schemas/movie";
+import { roomSchema } from "@app/common/schemas/room";
 import { tmdbSchema } from "@app/common/schemas/tmdb";
 import { transcodingSchema } from "@app/common/schemas/transcodings";
 import { uploadSchema } from "@app/common/schemas/upload";
@@ -204,7 +205,7 @@ const rawApi = {
 
   movies: {
     getMany: async (
-      options: z4.infer<typeof movieSchema.api.getMany.input.query>,
+      options: z.infer<typeof movieSchema.api.getMany.input.query>,
     ) => {
       return await request("GET", "movies", options).then((data) =>
         movieSchema.api.getMany.output.parse(data),
@@ -303,6 +304,38 @@ const rawApi = {
       await request("POST", `transcodings/${movieId}/freeze`);
     },
   },
+
+  rooms: {
+    getMany: async (
+      options: z.infer<typeof roomSchema.api.getMany.input.query>,
+    ) => {
+      return await request("GET", "rooms", options).then((data) =>
+        roomSchema.api.getMany.output.parse(data),
+      );
+    },
+
+    create: async (data: RoomCreate): Promise<Room> => {
+      return await request("POST", "rooms", undefined, data).then((data) =>
+        roomSchema.api.create.output.parse(data),
+      );
+    },
+
+    get: async (id: string): Promise<Room> => {
+      return await request("GET", `rooms/${id}`).then((data) =>
+        roomSchema.api.get.output.parse(data),
+      );
+    },
+
+    update: async (id: string, data: RoomUpdate): Promise<Room> => {
+      return await request("PUT", `rooms/${id}`, undefined, data).then((data) =>
+        roomSchema.api.update.output.parse(data),
+      );
+    },
+
+    delete: async (id: string) => {
+      await request("DELETE", `rooms/${id}`);
+    },
+  },
 };
 
 export { rawApi };
@@ -389,5 +422,13 @@ export const api = {
       ["transcoding", "freeze"],
       rawApi.transcoding.freeze,
     ),
+  },
+
+  rooms: {
+    getMany: createQueryBuilder(["rooms", "getMany"], rawApi.rooms.getMany),
+    get: createQueryBuilder(["rooms", "get"], rawApi.rooms.get),
+    create: createMutationBuilder(["rooms", "create"], rawApi.rooms.create),
+    update: createMutationBuilder(["rooms", "update"], rawApi.rooms.update),
+    delete: createMutationBuilder(["rooms", "delete"], rawApi.rooms.delete),
   },
 };
