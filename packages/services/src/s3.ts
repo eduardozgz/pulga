@@ -15,4 +15,11 @@ export const s3 = new S3Client({
     secretAccessKey: env.S3_SECRET_ACCESS_KEY,
   },
   forcePathStyle: env.S3_FORCE_PATH_STYLE,
+  // Increase timeouts for slow consumers
+  requestHandler: {
+    requestTimeout: 300000, // 5 minutes
+    httpsAgent: {
+      timeout: 300000, // 5 minutes
+    },
+  },
 });
