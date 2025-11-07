@@ -59,5 +59,7 @@ export const getProgress = async (req: Request, res: Response) => {
 
   const progress = await TranscodingService.getProgress(movieId, transcodingId);
 
-  return res.json(progress);
+  return res.json(
+    progress satisfies z.infer<typeof transcodingSchema.api.getProgress.output>,
+  );
 };

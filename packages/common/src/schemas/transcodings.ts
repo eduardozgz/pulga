@@ -91,7 +91,7 @@ export const transcodingSchema = {
           transcodingId: z.string(),
         }),
       },
-      output: transcodingProgressSchema,
+      output: transcodingProgressSchema.nullable(),
     },
   },
 };
