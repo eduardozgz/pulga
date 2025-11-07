@@ -206,11 +206,22 @@ export class TranscodingService {
   ) {
     await this.checkNotFrozen(movieId);
 
+    // Determine content type based on file extension
+    let contentType: string;
+    if (filename.endsWith(".m3u8")) {
+      contentType = "application/vnd.apple.mpegurl";
+    } else if (filename.endsWith(".vtt")) {
+      contentType = "text/vtt";
+    } else {
+      contentType = "video/MP2T";
+    }
+
     await s3.send(
       new PutObjectCommand({
         Bucket: Buckets.HLS,
         Key: TranscodingService.getS3Key(movieId, transcodingId, filename),
         Body: body,
+        ContentType: contentType,
       }),
       {
         abortSignal,
