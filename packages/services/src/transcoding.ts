@@ -1,16 +1,18 @@
-import { deepStrictEqual } from "node:assert";
+import assert, { deepStrictEqual } from "node:assert";
 import type { Readable } from "node:stream";
 import type { z } from "zod/v4";
-import { PutObjectCommand } from "@aws-sdk/client-s3";
+import { GetObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 
 import type {
   transcodingCancelPayloadSchema,
   TranscodingUpdate,
 } from "@app/common/schemas/transcodings";
 import { transcodingProgressSchema } from "@app/common/schemas/transcodings";
-import { db } from "@app/db";
+import { db, MediaType } from "@app/db";
 import { redis } from "@app/redis";
 
+import { env } from "../env";
+import { MovieService } from "./movie";
 import { Buckets, s3 } from "./s3";
 import { UploadService } from "./upload";
 import { WorkerService } from "./worker";
@@ -254,12 +256,147 @@ export class TranscodingService {
     return `${movieId}/${transcodingId}/${filename}`;
   }
 
-  static generatePlaylist(
-    _movieId: string,
-    _transcodingsIds: string[],
-  ): string {
-    // TODO generate m3u8 master playlist for the movie with the given streams (from <Movie>.transcodings.filter(t => streamsIds.includes(t.id)))
-    // if no streamsIds are provided, use all streams and setup adaptive bitrate streaming
-    throw new Error("Not implemented");
+  static getS3PublicUrl(
+    movieId: string,
+    transcodingId: string,
+    filename: string,
+  ) {
+    return `${env.FRONTEND_BASE_URL}/${Buckets.HLS}/${TranscodingService.getS3Key(movieId, transcodingId, filename)}`;
+  }
+
+  static async generatePlaylist(
+    movieId: string,
+    transcodingsIds: string[],
+  ): Promise<string> {
+    const movie = await MovieService.getMovie(movieId);
+    const upload = await UploadService.get(movie.uploadId);
+    const transcodings = await TranscodingService.get(movieId);
+    const readyTranscodings = transcodings.filter(
+      (t) => t.ready && transcodingsIds.includes(t.id),
+    );
+
+    let playlist = "#EXTM3U\n#EXT-X-VERSION:3\n";
+
+    // Fetch stream info from each transcoding's master.m3u8
+    const streamInfos = await Promise.all(
+      readyTranscodings.map(async (transcoding) => {
+        try {
+          // Fetch the master.m3u8 file for this transcoding
+          const response = await s3.send(
+            new GetObjectCommand({
+              Bucket: Buckets.HLS,
+              Key: TranscodingService.getS3Key(
+                movieId,
+                transcoding.id,
+                "master.m3u8",
+              ),
+            }),
+          );
+
+          const body = await response.Body?.transformToString();
+
+          if (!body) return null;
+
+          // Parse the #EXT-X-STREAM-INF line
+          const streamInfoRegex = /#EXT-X-STREAM-INF:(.+)/;
+          const streamInfoMatch = streamInfoRegex.exec(body);
+          if (!streamInfoMatch) return null;
+
+          // Get the stream type from the upload streams
+          const uploadStream = upload.streams.find(
+            (s) => s.index === transcoding.inputIndex,
+          );
+
+          return {
+            transcoding,
+            streamInfo: streamInfoMatch[1],
+            streamType: uploadStream?.type,
+          };
+        } catch {
+          // Skip
+          return null;
+        }
+      }),
+    );
+
+    // Separate streams by type
+    const audioStreams = streamInfos.filter(
+      (info) => info?.streamType === MediaType.AUDIO,
+    );
+
+    const subtitleStreams = streamInfos.filter(
+      (info) => info?.streamType === MediaType.SUBTITLES,
+    );
+
+    const videoStreams = streamInfos.filter(
+      (info) => info?.streamType === MediaType.VIDEO,
+    );
+
+    // Add audio renditions first (if any)
+    if (audioStreams.length > 0) {
+      for (let i = 0; i < audioStreams.length; i++) {
+        const info = audioStreams[i];
+        if (!info?.streamInfo) continue;
+
+        // Get language and name from upload stream
+        const uploadStream = upload.streams.find(
+          (s) => s.index === info.transcoding.inputIndex,
+        );
+
+        assert(uploadStream);
+
+        const { name, language } = uploadStream;
+
+        const uri = TranscodingService.getS3PublicUrl(
+          movieId,
+          info.transcoding.id,
+          "index.m3u8",
+        );
+        playlist += `#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="audio",NAME="${name}",LANGUAGE="${language}",DEFAULT=${i === 0 ? "YES" : "NO"},AUTOSELECT=${i === 0 ? "YES" : "NO"},URI="${uri}"\n`;
+      }
+    }
+
+    // Add subtitle renditions (if any)
+    if (subtitleStreams.length > 0) {
+      for (let i = 0; i < subtitleStreams.length; i++) {
+        const info = subtitleStreams[i];
+        if (!info?.streamInfo) continue;
+
+        // Get language and name from upload stream
+        const uploadStream = upload.streams.find(
+          (s) => s.index === info.transcoding.inputIndex,
+        );
+
+        assert(uploadStream);
+
+        const { name, language } = uploadStream;
+
+        const uri = TranscodingService.getS3PublicUrl(
+          movieId,
+          info.transcoding.id,
+          "subtitles.vtt",
+        );
+        playlist += `#EXT-X-MEDIA:TYPE=SUBTITLES,GROUP-ID="subs",NAME="${name}",LANGUAGE="${language}",DEFAULT=${i === 0 ? "YES" : "NO"},AUTOSELECT=${i === 0 ? "YES" : "NO"},URI="${uri}"\n`;
+      }
+    }
+
+    // Add video streams with references to audio and subtitle groups
+    for (const info of videoStreams) {
+      if (!info?.streamInfo) continue;
+
+      // Build attributes
+      const attributes: string[] = [info.streamInfo];
+      if (audioStreams.length > 0) {
+        attributes.push('AUDIO="audio"');
+      }
+      if (subtitleStreams.length > 0) {
+        attributes.push('SUBTITLES="subs"');
+      }
+
+      playlist += `#EXT-X-STREAM-INF:${attributes.join(",")}\n`;
+      playlist += `${TranscodingService.getS3PublicUrl(movieId, info.transcoding.id, "index.m3u8")}\n`;
+    }
+
+    return playlist;
   }
 }

@@ -7,6 +7,7 @@ import {
   Delete as DeleteIcon,
   Download as DownloadIcon,
   AcUnit as FreezeIcon,
+  Launch as LaunchIcon,
   PlayArrow as PlayArrowIcon,
   Save as SaveIcon,
 } from "@mui/icons-material";
@@ -157,6 +158,21 @@ function TranscodingTestComponent({ movieId }: { movieId: string }) {
       <CardContent>
         <Box className="mb-3 flex items-center justify-between">
           <Typography variant="h6">Transcodings (Testing)</Typography>
+          <Button
+            startIcon={<LaunchIcon />}
+            onClick={() => {
+              const url = rawApi.movies.generatePlaylistUrl(
+                movieId,
+                transcodings?.map((t) => t.id) ?? [],
+              );
+              void navigator.clipboard.writeText(url);
+              enqueueSnackbar("Playlist URL copied to clipboard", {
+                variant: "success",
+              });
+            }}
+          >
+            Copy Playlist URL
+          </Button>
           <Button
             startIcon={<FreezeIcon />}
             onClick={() => freezeMutation.mutate(movieId)}

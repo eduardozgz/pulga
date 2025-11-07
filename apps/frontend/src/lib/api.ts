@@ -238,6 +238,9 @@ const rawApi = {
         streamsIds,
       }).then((data) => movieSchema.api.generatePlaylist.output.parse(data));
     },
+
+    generatePlaylistUrl: (id: string, streamsIds: string[]) =>
+      `${env.VITE_BACKEND_BASE_URL}/movies/${id}/playlist?${makeQueryParams({ streamsIds })}`,
   },
 
   tmdb: {
