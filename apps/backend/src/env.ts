@@ -5,6 +5,7 @@ export const env = createEnv({
   server: {
     NODE_ENV: z.enum(["development", "production", "test"]),
     BACKEND_PORT: z.coerce.number().default(3000),
+    BACKEND_BASE_URL: z.string(),
     FRONTEND_BASE_URL: z.string(),
   },
   runtimeEnv: process.env,

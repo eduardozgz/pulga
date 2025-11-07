@@ -16,9 +16,11 @@ import { apiRouter } from "./routers";
 
 const app = express();
 
+app.set("trust proxy", true);
+
 app.use(
   cors({
-    origin: env.FRONTEND_BASE_URL,
+    origin: [env.FRONTEND_BASE_URL],
     methods: ["GET", "POST", "PUT", "DELETE", "PATCH"],
     credentials: true,
   }),

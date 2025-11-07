@@ -6,7 +6,6 @@ import type { auth } from "@app/auth";
 import { env } from "~/env";
 
 export const authClient = createAuthClient({
-  baseURL: env.VITE_BACKEND_BASE_URL,
-  basePath: "/auth",
+  baseURL: `${env.VITE_BACKEND_BASE_URL}/auth`,
   plugins: [inferAdditionalFields<typeof auth>()],
 });
