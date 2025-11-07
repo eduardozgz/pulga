@@ -44,13 +44,14 @@ export const deleteMovie = async (req: Request, res: Response) => {
   return res.sendStatus(204);
 };
 
-export const generatePlaylist = (req: Request, res: Response) => {
+export const generatePlaylist = async (req: Request, res: Response) => {
   const { id } = movieSchema.api.generatePlaylist.input.params.parse(
     req.params,
   );
   const { streamsIds } = movieSchema.api.generatePlaylist.input.query.parse(
     req.query,
   );
-  const playlist = TranscodingService.generatePlaylist(id, streamsIds);
-  return res.json(playlist);
+  const playlist = await TranscodingService.generatePlaylist(id, streamsIds);
+
+  return res.contentType("application/vnd.apple.mpegurl").send(playlist).end();
 };

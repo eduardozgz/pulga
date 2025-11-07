@@ -12,11 +12,7 @@ moviesRouter.get(
   moviesController.getDisplayableSections,
 );
 moviesRouter.get("/:id", requireAuth(), moviesController.getMovie);
-moviesRouter.get(
-  "/:id/playlist",
-  requireAuth(),
-  moviesController.generatePlaylist,
-);
+moviesRouter.get("/:id/playlist", moviesController.generatePlaylist);
 
 moviesRouter.patch(
   "/:id",
