@@ -275,70 +275,87 @@ export class FfmpegService {
       });
     }
 
-    const segmentQueue = new AsyncQueue<string>();
-    const processedFiles = new Set<string>();
-
-    // Track completion state
-    let ffmpegExited = false;
-
-    // Determine expected files based on stream type
-    const expectedFiles =
-      uploadStream.type === MediaType.SUBTITLES
-        ? new Set(["subtitles.vtt"])
-        : new Set(["index.m3u8", "master.m3u8"]);
-
-    const checkCompletion = () => {
-      if (expectedFiles.size === 0 && ffmpegExited) {
-        segmentQueue.complete();
-      }
-    };
-
-    const watcher = watch(tmpDir, (event, filename) => {
-      if (event === "rename") {
-        if (filename === null) return;
-        if (![".m3u8", ".vtt", ".ts"].some((ext) => filename.endsWith(ext)))
-          return;
-        if (processedFiles.has(filename)) return;
-
-        // Check if file exists before adding to queue
-        const filePath = path.join(tmpDir, filename);
-        if (fs.existsSync(filePath)) {
-          processedFiles.add(filename);
-          segmentQueue.push(filename);
-
-          // Check if this is one of the expected completion files
-          if (expectedFiles.has(filename)) {
-            expectedFiles.delete(filename);
-            checkCompletion();
+    if (uploadStream.type === MediaType.SUBTITLES) {
+      await new Promise<void>((resolve, reject) => {
+        ffmpeg.on("exit", (code) => {
+          if (code !== 0) {
+            reject(new Error(`ffmpeg exited with code ${code}`));
+          } else {
+            resolve();
           }
-        }
-      }
-    });
+        });
+      });
 
-    ffmpeg.on("exit", (code, signal) => {
-      if (signal === "SIGTERM") {
-        segmentQueue.error(new Error("Transcoding cancelled"));
-      } else if (code === 0) {
-        ffmpegExited = true;
-        checkCompletion();
-      } else {
-        segmentQueue.error(new Error(`ffmpeg exited with code ${code}`));
-      }
-    });
-
-    // Yield segments as they become available
-    for await (const filename of segmentQueue) {
-      const filePath = path.join(tmpDir, filename);
+      const filePath = path.join(tmpDir, "subtitles.vtt");
       const body = fs.createReadStream(filePath);
       FfmpegService.removeFileAfterConsumed(body, filePath);
 
       yield {
-        filename: filename,
+        filename: "subtitles.vtt",
         body,
       };
-    }
+    } else {
+      const segmentQueue = new AsyncQueue<string>();
+      const processedFiles = new Set<string>();
 
-    watcher.close();
+      // Track completion state
+      let ffmpegExited = false;
+
+      // Determine expected files based on stream type
+      const expectedFiles = new Set(["index.m3u8", "master.m3u8"]);
+
+      const checkCompletion = () => {
+        if (expectedFiles.size === 0 && ffmpegExited) {
+          segmentQueue.complete();
+        }
+      };
+
+      const watcher = watch(tmpDir, (event, filename) => {
+        if (event === "rename") {
+          if (filename === null) return;
+          if (![".m3u8", ".ts"].some((ext) => filename.endsWith(ext))) return;
+          if (processedFiles.has(filename)) return;
+
+          // Check if file exists before adding to queue
+          const filePath = path.join(tmpDir, filename);
+          if (fs.existsSync(filePath)) {
+            processedFiles.add(filename);
+            segmentQueue.push(filename);
+
+            // Check if this is one of the expected completion files
+            if (expectedFiles.has(filename)) {
+              expectedFiles.delete(filename);
+              checkCompletion();
+            }
+          }
+        }
+      });
+
+      ffmpeg.on("exit", (code, signal) => {
+        if (signal === "SIGTERM") {
+          segmentQueue.error(new Error("Transcoding cancelled"));
+        } else if (code === 0) {
+          ffmpegExited = true;
+          checkCompletion();
+        } else {
+          segmentQueue.error(new Error(`ffmpeg exited with code ${code}`));
+        }
+      });
+
+      // Yield segments as they become available
+      for await (const filename of segmentQueue) {
+        const filePath = path.join(tmpDir, filename);
+        const body = fs.createReadStream(filePath);
+        FfmpegService.removeFileAfterConsumed(body, filePath);
+
+        yield {
+          filename: filename,
+          body,
+        };
+      }
+
+      watcher.close();
+    }
   }
 
   static removeFileAfterConsumed(stream: Readable, filePath: string) {
