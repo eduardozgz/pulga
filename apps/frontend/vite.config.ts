@@ -6,5 +6,9 @@ import tsconfigPaths from "vite-tsconfig-paths";
 export default defineConfig(({}) => {
   return {
     plugins: [tailwindcss(), react(), tsconfigPaths()],
+    server: {
+      host: true,
+      allowedHosts: ["host.docker.internal"],
+    },
   };
 });
