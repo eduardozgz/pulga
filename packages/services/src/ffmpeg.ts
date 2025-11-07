@@ -12,11 +12,26 @@ import logger from "@app/logger";
 
 import { AsyncQueue } from "./lib/async-generator";
 
+// Text-based subtitle codecs (not bitmap-based)
+const TEXT_SUBTITLE_CODECS = new Set([
+  "subrip", // SRT
+  "ass", // ASS/SSA
+  "ssa", // SSA
+  "webvtt", // WebVTT
+  "mov_text", // MP4 text
+  "text", // Generic text
+  "srt", // SRT alternative name
+  "microdvd", // MicroDVD
+  "subviewer", // SubViewer
+  "subviewer1", // SubViewer 1.0
+]);
+
 const ffprobeOutputSchema = z.object({
   streams: z.array(
     z.object({
       index: z.number(),
       codec_type: z.string(),
+      codec_name: z.string().optional(),
       tags: z.object({
         language: z.string().default("eng"),
       }),
@@ -53,14 +68,22 @@ export class FfmpegService {
       .map((s): UploadStream | null => {
         const index = s.index;
         const codecType = s.codec_type;
+        const codecName = s.codec_name;
         const language = s.tags.language;
 
         if (codecType === "video")
           return { index, type: MediaType.VIDEO, language };
         if (codecType === "audio")
           return { index, type: MediaType.AUDIO, language };
-        if (codecType === "subtitle")
+        if (codecType === "subtitle") {
+          if (!codecName || !TEXT_SUBTITLE_CODECS.has(codecName)) {
+            logger.info(
+              `Skipping bitmap subtitle codec '${codecName}' for stream ${index}`,
+            );
+            return null;
+          }
           return { index, type: MediaType.SUBTITLES, language };
+        }
 
         logger.warn(`Unknown codec type: ${codecType} for stream ${index}`);
         return null;
@@ -103,6 +126,12 @@ export class FfmpegService {
       parameters.push("-hls_playlist_type", "vod");
       parameters.push("-hls_flags", "temp_file"); // Writes to .tmp first, then renames when complete
       parameters.push("-hls_segment_filename", `${tmpDir}/segment_%03d.ts`);
+
+      // This ensures FFmpeg generates a master.m3u8 with proper CODECS attribute
+      const streamTypePrefix =
+        uploadStream.type === MediaType.VIDEO ? "v" : "a";
+      parameters.push("-var_stream_map", `${streamTypePrefix}:0`);
+      parameters.push("-master_pl_name", "master.m3u8");
       parameters.push(`${tmpDir}/index.m3u8`);
     } else {
       parameters.push("-f", "webvtt");
@@ -171,11 +200,15 @@ export class FfmpegService {
     }
 
     ffmpeg.on("error", (error) => {
-      console.error(error);
+      logger.error(error);
     });
 
     ffmpeg.on("close", (code, signal) => {
-      console.log("ffmpeg closed", code, signal);
+      logger.info(
+        "ffmpeg closed",
+        code?.toString() ?? "unknown code",
+        signal?.toString() ?? "unknown signal",
+      );
     });
 
     data.pipe(ffmpeg.stdin);
@@ -222,78 +255,70 @@ export class FfmpegService {
       });
     }
 
-    if (
-      uploadStream.type === MediaType.VIDEO ||
-      uploadStream.type === MediaType.AUDIO
-    ) {
-      const segmentQueue = new AsyncQueue<string>();
-      const processedFiles = new Set<string>();
+    const segmentQueue = new AsyncQueue<string>();
+    const processedFiles = new Set<string>();
 
-      const watcher = watch(tmpDir, (event, filename) => {
-        if (event === "rename") {
-          if (filename === null) return;
-          if (!filename.endsWith(".ts")) return;
-          if (processedFiles.has(filename)) return;
+    // Track completion state
+    let ffmpegExited = false;
 
-          // Check if file exists before adding to queue
-          const filePath = path.join(tmpDir, filename);
-          if (fs.existsSync(filePath)) {
-            processedFiles.add(filename);
-            segmentQueue.push(filename);
+    // Determine expected files based on stream type
+    const expectedFiles =
+      uploadStream.type === MediaType.SUBTITLES
+        ? new Set(["subtitles.vtt"])
+        : new Set(["index.m3u8", "master.m3u8"]);
+
+    const checkCompletion = () => {
+      if (expectedFiles.size === 0 && ffmpegExited) {
+        segmentQueue.complete();
+      }
+    };
+
+    const watcher = watch(tmpDir, (event, filename) => {
+      if (event === "rename") {
+        if (filename === null) return;
+        if (![".m3u8", ".vtt", ".ts"].some((ext) => filename.endsWith(ext)))
+          return;
+        if (processedFiles.has(filename)) return;
+
+        // Check if file exists before adding to queue
+        const filePath = path.join(tmpDir, filename);
+        if (fs.existsSync(filePath)) {
+          processedFiles.add(filename);
+          segmentQueue.push(filename);
+
+          // Check if this is one of the expected completion files
+          if (expectedFiles.has(filename)) {
+            expectedFiles.delete(filename);
+            checkCompletion();
           }
         }
-      });
-
-      ffmpeg.on("exit", (code, signal) => {
-        if (signal === "SIGTERM") {
-          segmentQueue.error(new Error("Transcoding cancelled"));
-        } else if (code === 0) {
-          segmentQueue.complete();
-        } else {
-          segmentQueue.error(new Error(`ffmpeg exited with code ${code}`));
-        }
-      });
-
-      // Yield segments as they become available
-      for await (const filename of segmentQueue) {
-        const filePath = path.join(tmpDir, filename);
-        const body = fs.createReadStream(filePath);
-        FfmpegService.removeFileAfterConsumed(body, filePath);
-
-        yield {
-          filename: filename,
-          body,
-        };
       }
+    });
 
-      watcher.close();
+    ffmpeg.on("exit", (code, signal) => {
+      if (signal === "SIGTERM") {
+        segmentQueue.error(new Error("Transcoding cancelled"));
+      } else if (code === 0) {
+        ffmpegExited = true;
+        checkCompletion();
+      } else {
+        segmentQueue.error(new Error(`ffmpeg exited with code ${code}`));
+      }
+    });
 
-      // Finally, yield the playlist
-      const playlistPath = path.join(tmpDir, "index.m3u8");
-      const playlistBody = fs.createReadStream(playlistPath);
-      FfmpegService.removeFileAfterConsumed(playlistBody, playlistPath);
-
-      yield {
-        filename: "index.m3u8",
-        body: playlistBody,
-      };
-    } else {
-      await new Promise<void>((resolve, reject) => {
-        ffmpeg.on("exit", (code) =>
-          code === 0 ? resolve() : reject(new Error(`ffmpeg exited ${code}`)),
-        );
-      });
-
-      const subtitlePath = path.join(tmpDir, "subtitle.vtt");
-      const subtitleBody = fs.createReadStream(subtitlePath);
-
-      FfmpegService.removeFileAfterConsumed(subtitleBody, subtitlePath);
+    // Yield segments as they become available
+    for await (const filename of segmentQueue) {
+      const filePath = path.join(tmpDir, filename);
+      const body = fs.createReadStream(filePath);
+      FfmpegService.removeFileAfterConsumed(body, filePath);
 
       yield {
-        filename: "subtitle.vtt",
-        body: subtitleBody,
+        filename: filename,
+        body,
       };
     }
+
+    watcher.close();
   }
 
   static removeFileAfterConsumed(stream: Readable, filePath: string) {
