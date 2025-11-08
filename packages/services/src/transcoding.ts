@@ -268,9 +268,11 @@ export class TranscodingService {
     movieId: string,
     transcodingsIds: string[],
   ): Promise<string> {
-    const movie = await MovieService.getMovie(movieId);
+    const [movie, transcodings] = await Promise.all([
+      MovieService.getMovie(movieId),
+      TranscodingService.get(movieId),
+    ]);
     const upload = await UploadService.get(movie.uploadId);
-    const transcodings = await TranscodingService.get(movieId);
     const readyTranscodings = transcodings.filter(
       (t) => t.ready && transcodingsIds.includes(t.id),
     );
