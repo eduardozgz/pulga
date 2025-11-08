@@ -12,7 +12,7 @@ export const devLatency = (
       () => {
         next();
       },
-      200 + Math.random() * 100,
+      100 + Math.random() * 20,
     );
   } else {
     next();
