@@ -51,6 +51,7 @@ export default function PosterUploading({
         needsResume && "cursor-pointer",
       )}
       onClick={needsResume ? onClick : undefined}
+      disableGradient={true}
     >
       <div
         className={cn(
