@@ -108,6 +108,26 @@ interface Resources {
         title: "Page not found";
       };
       rooms: {
+        allLoaded: "All rooms loaded";
+        createDialog: {
+          allowAnyoneToModifyLabel: "Allow anyone to modify";
+          cancel: "Cancel";
+          create: "Create";
+          nameLabel: "Room Name";
+          title: "Create Room";
+        };
+        createRoom: "Create Room";
+        deleteDialog: {
+          cancel: "Cancel";
+          delete: "Delete";
+          message: "Are you sure you want to delete this room? This action cannot be undone.";
+          title: "Delete Room";
+        };
+        error: "Failed to load rooms";
+        loading: "Loading rooms...";
+        noRooms: "No rooms found";
+        noSearchResults: "No rooms found matching your search";
+        searchLabel: "Search";
         title: "Rooms";
       };
       users: {
@@ -168,6 +188,10 @@ interface Resources {
       openDrawer: "Open drawer";
     };
     serverErrors: {
+      BAD_REQUEST: "Bad request";
+      FORBIDDEN: "Forbidden";
+      NOT_FOUND: "Not found";
+      UNAUTHORIZED: "Not authorized";
       UNKNOWN_ERROR: "Unknown error";
     };
   };

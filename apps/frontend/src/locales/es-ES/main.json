@@ -116,7 +116,24 @@
       }
     },
     "rooms": {
-      "title": "Salas"
+      "title": "Salas",
+      "loading": "Cargando salas...",
+      "error": "Error al cargar salas",
+      "noRooms": "No se encontraron salas",
+      "createRoom": "Crear Sala",
+      "createDialog": {
+        "title": "Crear Sala",
+        "nameLabel": "Nombre de la Sala",
+        "allowAnyoneToModifyLabel": "Permitir a cualquiera modificar",
+        "cancel": "Cancelar",
+        "create": "Crear"
+      },
+      "deleteDialog": {
+        "title": "Eliminar Sala",
+        "message": "¿Estás seguro de que quieres eliminar esta sala? Esta acción no se puede deshacer.",
+        "cancel": "Cancelar",
+        "delete": "Eliminar"
+      }
     },
     "users": {
       "title": "Usuarios",

@@ -60,7 +60,9 @@ export class RoomService {
     return rooms.slice(skip, skip + limit);
   }
 
-  static async createRoom(data: RoomCreate): Promise<Room> {
+  static async createRoom(
+    data: RoomCreate & { ownerId: string },
+  ): Promise<Room> {
     // Generate a unique ID
     const id = crypto.randomUUID();
 
@@ -75,7 +77,6 @@ export class RoomService {
       anyoneCanModify: {
         playing: false,
         timestamp: 0,
-        ...data.anyoneCanModify,
       },
       createdAt: now,
       updatedAt: now,

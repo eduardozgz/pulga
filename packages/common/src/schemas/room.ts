@@ -15,12 +15,7 @@ const roomObjectSchema = z.object({
   updatedAt: z.coerce.date(),
 });
 
-const roomCreateSchema = roomObjectSchema
-  .omit({ id: true, createdAt: true, updatedAt: true })
-  .partial({
-    movieId: true,
-    anyoneCanModify: true,
-  });
+const roomCreateSchema = roomObjectSchema.pick({ name: true, movieId: true });
 export type RoomCreate = z.infer<typeof roomCreateSchema>;
 
 const roomUpdateSchema = roomObjectSchema
