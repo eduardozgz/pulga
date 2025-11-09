@@ -6,12 +6,11 @@ import { useMoviesSection } from "./useMoviesSection";
 
 export default function GenreSection({ genre }: { genre: TmdbGenre }) {
   const {
-    ref,
+    setScrollContainerRef,
+    setLastItemRef,
     movies,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
     prefetchMovie,
+    endPadding,
   } = useMoviesSection({
     tmdbGenresIds: [genre.id],
     published: true,
@@ -19,23 +18,23 @@ export default function GenreSection({ genre }: { genre: TmdbGenre }) {
 
   return (
     <Section
-      ref={ref}
+      ref={setScrollContainerRef}
       title={genre.name}
-      onLoadMore={() => {
-        if (!isFetchingNextPage && hasNextPage) {
-          void fetchNextPage();
-        }
-      }}
-      hasMore={hasNextPage}
+      endPadding={endPadding}
     >
-      {movies.map((movie) => (
-        <MovieLink
-          key={movie.id}
-          movie={movie}
-          onFocus={prefetchMovie(movie)}
-          onMouseEnter={prefetchMovie(movie)}
-        />
-      ))}
+      {movies.map((movie, index, array) => {
+        const isLastItem = index === array.length - 1;
+        const ref = isLastItem ? setLastItemRef : undefined;
+        return (
+          <MovieLink
+            ref={ref}
+            key={movie.id}
+            movie={movie}
+            onFocus={prefetchMovie(movie)}
+            onMouseEnter={prefetchMovie(movie)}
+          />
+        );
+      })}
     </Section>
   );
 }

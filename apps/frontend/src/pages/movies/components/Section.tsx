@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useRef, useState } from "react";
+import { forwardRef, useCallback, useEffect, useRef, useState } from "react";
 import { Typography } from "@mui/material";
 
 import { DragContext } from "~/lib/drag-context";
@@ -8,19 +8,32 @@ const Section = forwardRef<
   {
     children: React.ReactNode;
     title: string;
-    onLoadMore?: () => void;
-    hasMore?: boolean;
+    endPadding?: number;
   }
->(function Section({ children, title, onLoadMore, hasMore = false }, ref) {
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
+>(function Section({ children, title, endPadding = 0 }, forwardedRef) {
+  const localRef = useRef<HTMLDivElement>(null);
   const isDragging = useRef(false);
   const startX = useRef(0);
   const scrollLeft = useRef(0);
   const dragDistance = useRef(0);
   const [isOverflowing, setIsOverflowing] = useState(false);
 
+  // Merge the refs
+  const setRefs = useCallback(
+    (node: HTMLDivElement | null) => {
+      localRef.current = node;
+
+      if (typeof forwardedRef === "function") {
+        forwardedRef(node);
+      } else if (forwardedRef) {
+        forwardedRef.current = node;
+      }
+    },
+    [forwardedRef],
+  );
+
   useEffect(() => {
-    const container = scrollContainerRef.current;
+    const container = localRef.current;
     if (!container) return;
 
     const checkOverflow = () => {
@@ -42,30 +55,8 @@ const Section = forwardRef<
     };
   }, [children]);
 
-  // Handle scroll for infinite loading
-  useEffect(() => {
-    const container = scrollContainerRef.current;
-    if (!container || !onLoadMore || !hasMore) return;
-
-    const handleScroll = () => {
-      // Don't trigger during drag
-      if (isDragging.current) return;
-
-      const { scrollLeft, scrollWidth, clientWidth } = container;
-      const scrollPercentage = (scrollLeft + clientWidth) / scrollWidth;
-
-      // Load more when scrolled 80% to the right
-      if (scrollPercentage > 0.8) {
-        onLoadMore();
-      }
-    };
-
-    container.addEventListener("scroll", handleScroll);
-    return () => container.removeEventListener("scroll", handleScroll);
-  }, [onLoadMore, hasMore]);
-
   const handleMouseDown = (e: React.MouseEvent) => {
-    const container = scrollContainerRef.current;
+    const container = localRef.current;
     if (!container || !isOverflowing) return;
 
     isDragging.current = true;
@@ -77,7 +68,7 @@ const Section = forwardRef<
   };
 
   const handleMouseUp = () => {
-    const container = scrollContainerRef.current;
+    const container = localRef.current;
     if (!container) return;
 
     isDragging.current = false;
@@ -87,7 +78,7 @@ const Section = forwardRef<
 
   const handleMouseMove = (e: React.MouseEvent) => {
     if (!isDragging.current) return;
-    const container = scrollContainerRef.current;
+    const container = localRef.current;
     if (!container) return;
 
     e.preventDefault();
@@ -110,20 +101,18 @@ const Section = forwardRef<
 
   return (
     <DragContext.Provider value={{ wasDragged }}>
-      <article
-        ref={ref}
-        className="flex h-[348px] w-full flex-col gap-4 overflow-hidden"
-      >
+      <article className="flex h-[348px] w-full flex-col gap-4 overflow-hidden">
         <Typography variant="h6" className="px-6">
           {title}
         </Typography>
         <div
-          ref={scrollContainerRef}
+          ref={setRefs}
           className="flex scrollbar-hide gap-4 overflow-auto overflow-x-auto px-6"
           style={{
             scrollbarWidth: "none",
             msOverflowStyle: "none",
             cursor: isOverflowing ? "grab" : "auto",
+            paddingRight: `${endPadding + 16}px`,
           }}
           onMouseDown={handleMouseDown}
           onMouseUp={handleMouseUp}

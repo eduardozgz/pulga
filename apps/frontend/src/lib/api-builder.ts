@@ -11,6 +11,7 @@ type AnyFunction = (...args: any[]) => any;
 
 interface QueryBuilder<TFn extends AnyFunction> {
   queryKey: (...args: Parameters<TFn>) => QueryKey;
+  queryFn: TFn;
   queryOptions: (
     ...args: Parameters<TFn>
   ) => UseQueryOptions<Awaited<ReturnType<TFn>>>;
@@ -58,7 +59,7 @@ export function createQueryBuilder<TFn extends AnyFunction>(
 ): QueryBuilder<TFn> {
   return {
     queryKey: (...args: Parameters<TFn>) => [...keyPrefix, ...args],
-
+    queryFn: fn,
     queryOptions: (...args: Parameters<TFn>) => ({
       queryKey: [...keyPrefix, ...args],
       queryFn: () => fn(...args) as Awaited<ReturnType<TFn>>,

@@ -7,36 +7,35 @@ import { useMoviesSection } from "./useMoviesSection";
 export default function UnpublishedSection() {
   const { t } = useTranslation();
   const {
-    ref,
+    setScrollContainerRef,
+    setLastItemRef,
     movies,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
     prefetchMovie,
+    endPadding,
   } = useMoviesSection({
     published: false,
   });
 
   return (
     <Section
-      ref={ref}
+      ref={setScrollContainerRef}
       title={t("page.movies.sections.unpublished")}
-      onLoadMore={() => {
-        if (!isFetchingNextPage && hasNextPage) {
-          void fetchNextPage();
-        }
-      }}
-      hasMore={hasNextPage}
+      endPadding={endPadding}
     >
-      {movies.map((movie) => (
-        <MovieLink
-          key={movie.id}
-          movie={movie}
-          edit
-          onFocus={prefetchMovie(movie)}
-          onMouseEnter={prefetchMovie(movie)}
-        />
-      ))}
+      {movies.map((movie, index, array) => {
+        const isLastItem = index === array.length - 1;
+        const ref = isLastItem ? setLastItemRef : undefined;
+        return (
+          <MovieLink
+            ref={ref}
+            key={movie.id}
+            movie={movie}
+            edit
+            onFocus={prefetchMovie(movie)}
+            onMouseEnter={prefetchMovie(movie)}
+          />
+        );
+      })}
     </Section>
   );
 }
