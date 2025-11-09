@@ -1,6 +1,10 @@
 {
   "serverErrors": {
-    "UNKNOWN_ERROR": "Error desconocido"
+    "UNKNOWN_ERROR": "Error desconocido",
+    "NOT_FOUND": "No encontrado",
+    "UNAUTHORIZED": "No autorizado",
+    "FORBIDDEN": "Prohibido",
+    "BAD_REQUEST": "Solicitud incorrecta"
   },
   "main-layout": {
     "drawer": {
