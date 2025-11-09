@@ -15,6 +15,7 @@
   },
   "prettier": "@app/prettier-config",
   "dependencies": {
+    "@app/auth": "workspace:^",
     "@app/common": "workspace:*",
     "@app/db": "workspace:*",
     "@app/logger": "workspace:*",

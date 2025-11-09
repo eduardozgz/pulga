@@ -1,16 +1,14 @@
+import type { z } from "zod/v4";
+
 import type { Room, RoomCreate, RoomUpdate } from "@app/common/schemas/room";
 import { KnownError } from "@app/common/errors";
-import { roomSchema } from "@app/common/schemas/room";
+import { roomSchema, stateObjectSchema } from "@app/common/schemas/room";
 import { redis } from "@app/redis";
 
-const ROOM_KEY_PREFIX = "room:";
-const ROOMS_SET_KEY = "rooms";
+import { GatewayService } from "./gateway";
+import { UserService } from "./user";
 
 export class RoomService {
-  private static getRoomKey(id: string): string {
-    return `${ROOM_KEY_PREFIX}${id}`;
-  }
-
   static async getRooms(options: {
     skip?: number;
     limit?: number;
@@ -19,12 +17,12 @@ export class RoomService {
     const { skip = 0, limit = 20, search } = options;
 
     // Get all room IDs from the set
-    const roomIds = await redis.smembers(ROOMS_SET_KEY);
+    const roomIds = await redis.smembers(roomSchema.gatewayRedisKeys.rooms());
 
     // Fetch all rooms
     const pipeline = redis.pipeline();
     for (const id of roomIds) {
-      pipeline.get(this.getRoomKey(id));
+      pipeline.get(roomSchema.gatewayRedisKeys.room(id));
     }
     const results = await pipeline.exec();
 
@@ -72,8 +70,6 @@ export class RoomService {
       name: data.name,
       movieId: data.movieId ?? null,
       ownerId: data.ownerId,
-      playing: false,
-      timestamp: 0,
       anyoneCanModify: {
         playing: false,
         timestamp: 0,
@@ -85,15 +81,15 @@ export class RoomService {
     // Save the room
     await redis
       .pipeline()
-      .set(this.getRoomKey(id), JSON.stringify(room))
-      .sadd(ROOMS_SET_KEY, id)
+      .set(roomSchema.gatewayRedisKeys.room(id), JSON.stringify(room))
+      .sadd(roomSchema.gatewayRedisKeys.rooms(), id)
       .exec();
 
     return room;
   }
 
   static async getRoom(id: string): Promise<Room> {
-    const data = await redis.get(this.getRoomKey(id));
+    const data = await redis.get(roomSchema.gatewayRedisKeys.room(id));
 
     if (!data) {
       throw new Error("Room not found");
@@ -110,13 +106,7 @@ export class RoomService {
     const room = await this.getRoom(id);
 
     if (room.ownerId !== authenticatedUserId) {
-      if ("playing" in data && !room.anyoneCanModify.playing) {
-        throw new KnownError("FORBIDDEN");
-      }
-
-      if ("timestamp" in data && !room.anyoneCanModify.timestamp) {
-        throw new KnownError("FORBIDDEN");
-      }
+      throw new KnownError("FORBIDDEN");
     }
 
     const updatedRoom: Room = {
@@ -125,7 +115,10 @@ export class RoomService {
       updatedAt: new Date(),
     };
 
-    await redis.set(this.getRoomKey(id), JSON.stringify(updatedRoom));
+    await redis.set(
+      roomSchema.gatewayRedisKeys.room(id),
+      JSON.stringify(updatedRoom satisfies z.infer<typeof roomSchema.object>),
+    );
 
     return updatedRoom;
   }
@@ -142,8 +135,104 @@ export class RoomService {
 
     await redis
       .pipeline()
-      .del(this.getRoomKey(id))
-      .srem(ROOMS_SET_KEY, id)
+      .del(roomSchema.gatewayRedisKeys.room(id))
+      .srem(roomSchema.gatewayRedisKeys.rooms(), id)
       .exec();
+  }
+
+  static async joinRoom(userId: string, roomId: string) {
+    await redis.sadd(roomSchema.gatewayRedisKeys.users(roomId), userId);
+
+    GatewayService.getInstance().publish(
+      roomSchema.gatewayPubSubChannel(roomId),
+      {
+        id: "room:join",
+        payload: { user: { id: userId, name: null } },
+      },
+    );
+
+    return await RoomService.getState(roomId);
+  }
+
+  static async leaveRoom(userId: string, roomId: string): Promise<void> {
+    await redis.srem(roomSchema.gatewayRedisKeys.users(roomId), userId);
+    const user = await UserService.getUser(userId);
+
+    GatewayService.getInstance().publish(
+      roomSchema.gatewayPubSubChannel(roomId),
+      { id: "room:leave", payload: { user: { id: userId, name: user.name } } },
+    );
+  }
+
+  static async getState(
+    roomId: string,
+  ): Promise<z.infer<typeof stateObjectSchema>> {
+    const state = await redis.get(roomSchema.gatewayRedisKeys.state(roomId));
+    if (!state)
+      return {
+        playing: false,
+        timestamp: 0,
+        timestampIssueDate: new Date(),
+      };
+
+    return stateObjectSchema.parse(JSON.parse(state));
+  }
+
+  static async updateRoomState(
+    roomId: string,
+    newState: z.infer<typeof stateObjectSchema>,
+    authenticatedUserId: string,
+  ): Promise<void> {
+    const room = await RoomService.getRoom(roomId);
+    const currentState = await RoomService.getState(roomId);
+
+    if (room.ownerId !== authenticatedUserId) {
+      if (
+        !room.anyoneCanModify.playing &&
+        newState.playing !== currentState.playing
+      ) {
+        throw new KnownError("FORBIDDEN");
+      }
+
+      if (
+        !room.anyoneCanModify.timestamp &&
+        newState.timestamp !== currentState.timestamp
+      ) {
+        throw new KnownError("FORBIDDEN");
+      }
+
+      if (
+        !room.anyoneCanModify.timestamp &&
+        newState.timestampIssueDate !== currentState.timestampIssueDate
+      ) {
+        throw new KnownError("FORBIDDEN");
+      }
+    }
+
+    await redis.set(
+      roomSchema.gatewayRedisKeys.state(roomId),
+      JSON.stringify(newState satisfies z.infer<typeof stateObjectSchema>),
+    );
+  }
+
+  static async sendMessage(
+    roomId: string,
+    userId: string,
+    message: string,
+    nonce: string,
+  ): Promise<void> {
+    const user = await UserService.getUser(userId);
+
+    GatewayService.getInstance().publish(
+      roomSchema.gatewayPubSubChannel(roomId),
+      {
+        id: "room:message",
+        payload: {
+          nonce,
+          user: { id: userId, name: user.name },
+          content: message,
+        },
+      },
+    );
   }
 }

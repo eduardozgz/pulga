@@ -1,8 +1,11 @@
 import assert from "node:assert";
 import type { Request, Response } from "express";
+import type { WebSocket } from "ws";
 import type { z } from "zod/v4";
 
+import type { GatewayHandler } from "@app/services/gateway";
 import { roomSchema } from "@app/common/schemas/room";
+import { GatewayService } from "@app/services/gateway";
 import { RoomService } from "@app/services/room";
 
 export const getRooms = async (req: Request, res: Response) => {
@@ -62,4 +65,69 @@ export const deleteRoom = async (req: Request, res: Response) => {
   await RoomService.deleteRoom(roomId, req.session.user.id);
 
   return res.sendStatus(204);
+};
+
+const socketsRoom = new Map<WebSocket, string>();
+export const handleRoomGatewayEvent: GatewayHandler = {
+  incomingMessage: async (socket, { id, payload }, userId) => {
+    switch (id) {
+      case "room:join": {
+        GatewayService.getInstance().subscribe(
+          socket,
+          roomSchema.gatewayPubSubChannel(payload.roomId),
+        );
+
+        const state = await RoomService.joinRoom(userId, payload.roomId);
+
+        socket.send(
+          JSON.stringify({
+            id: "room:state",
+            payload: state,
+          } satisfies z.infer<typeof roomSchema.gateway.state.pub>),
+        );
+
+        socketsRoom.set(socket, payload.roomId);
+
+        break;
+      }
+      case "room:leave": {
+        const roomId = socketsRoom.get(socket);
+        if (!roomId) return;
+
+        GatewayService.getInstance().unsubscribe(
+          socket,
+          roomSchema.gatewayPubSubChannel(roomId),
+        );
+
+        await RoomService.leaveRoom(userId, roomId);
+        break;
+      }
+      case "room:message": {
+        const roomId = socketsRoom.get(socket);
+        if (!roomId) return;
+
+        await RoomService.sendMessage(
+          roomId,
+          userId,
+          payload.content,
+          payload.nonce,
+        );
+        break;
+      }
+      case "room:state": {
+        const roomId = socketsRoom.get(socket);
+        if (!roomId) return;
+
+        await RoomService.updateRoomState(roomId, payload, userId);
+        break;
+      }
+    }
+  },
+  onWsClose: async (socket: WebSocket, userId: string) => {
+    const roomId = socketsRoom.get(socket);
+    if (!roomId) return;
+
+    await RoomService.leaveRoom(userId, roomId);
+    socketsRoom.delete(socket);
+  },
 };

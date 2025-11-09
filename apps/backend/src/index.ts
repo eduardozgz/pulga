@@ -1,11 +1,16 @@
 #!/usr/bin/env node
+import http from "http";
 import { toNodeHandler } from "better-auth/node";
 import cors from "cors";
 import express from "express";
 import morgan from "morgan";
 import QueryString from "qs";
+import { WebSocketServer } from "ws";
 
 import { auth } from "@app/auth";
+import logger from "@app/logger";
+import { redis } from "@app/redis";
+import { GatewayService } from "@app/services/gateway";
 
 import { env } from "./env";
 import { devLatency } from "./middlewares/devLatency";
@@ -15,6 +20,8 @@ import { errorHandlerZod } from "./middlewares/errorHandlerZod";
 import { apiRouter } from "./routers";
 
 const app = express();
+const server = http.createServer(app);
+const wss = new WebSocketServer({ server });
 
 app.set("trust proxy", true);
 
@@ -48,6 +55,23 @@ app.use(errorHandlerPrisma);
 app.use(errorHandlerZod);
 app.use(errorHandler);
 
-app.listen(env.BACKEND_PORT, () => {
+server.listen(env.BACKEND_PORT, () => {
   console.log(`🚀 Server running on port ${env.BACKEND_PORT}`);
+});
+
+GatewayService.initialize(redis);
+
+wss.on(
+  "connection",
+  (socket, req) =>
+    void GatewayService.getInstance()
+      .onConnection(socket, req)
+      .catch((error) => {
+        logger.error("Failed to handle WebSocket connection:", error);
+        socket.close();
+      }),
+);
+
+wss.on("error", (err) => {
+  logger.error("wss error:", err);
 });

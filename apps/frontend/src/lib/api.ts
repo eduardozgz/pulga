@@ -24,8 +24,11 @@ import { userSchema } from "@app/common/schemas/user";
 
 import { env } from "~/env";
 import { routes } from "~/routes";
-import { createMutationBuilder, createQueryBuilder } from "./api-builder";
 import { authClient } from "./auth";
+import {
+  createMutationBuilder,
+  createQueryBuilder,
+} from "./react-query-builder";
 
 const makeQueryParams = (params: Record<string, unknown>) => {
   return qs.stringify(params, { allowEmptyArrays: true });

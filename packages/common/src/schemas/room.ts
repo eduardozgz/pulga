@@ -5,8 +5,6 @@ const roomObjectSchema = z.object({
   name: z.string(),
   movieId: z.string().nullable(),
   ownerId: z.string(),
-  playing: z.boolean(),
-  timestamp: z.number(),
   anyoneCanModify: z.object({
     playing: z.boolean(),
     timestamp: z.number(),
@@ -25,10 +23,90 @@ export type RoomUpdate = z.infer<typeof roomUpdateSchema>;
 
 export type Room = z.infer<typeof roomObjectSchema>;
 
+export const messageObjectSchema = z.object({
+  nonce: z.string(),
+  user: z.object({
+    id: z.string(),
+    name: z.string().nullable(),
+  }),
+  content: z.string(),
+});
+
+export const stateObjectSchema = z.object({
+  playing: z.boolean(),
+  timestamp: z.number(),
+  timestampIssueDate: z.coerce.date(),
+});
+
+const GATEWAY_EVENT_ID_PREFIX = "room:" as const;
+
 export const roomSchema = {
   object: roomObjectSchema,
   create: roomCreateSchema,
   update: roomUpdateSchema,
+  GATEWAY_EVENT_ID_PREFIX,
+  gatewayPubSubChannel: (id: string) => `${GATEWAY_EVENT_ID_PREFIX}${id}`,
+  gatewayRedisKeys: {
+    rooms: () => "rooms",
+    room: (roomId: string) => `room:${roomId}`,
+    users: (roomId: string) => `room:${roomId}:users`,
+    state: (roomId: string) => `room:${roomId}:state`,
+    anyoneCanModify: (roomId: string) => `room:${roomId}:anyoneCanModify`,
+  },
+  gateway: {
+    join: {
+      pub: z.object({
+        id: z.literal(`${GATEWAY_EVENT_ID_PREFIX}join`),
+        payload: z.object({
+          roomId: z.string(),
+        }),
+      }),
+      sub: z.object({
+        id: z.literal(`${GATEWAY_EVENT_ID_PREFIX}join`),
+        payload: z.object({
+          user: z.object({
+            id: z.string(),
+            name: z.string().nullable(),
+          }),
+        }),
+      }),
+    },
+    leave: {
+      pub: z.object({
+        id: z.literal(`${GATEWAY_EVENT_ID_PREFIX}leave`),
+        payload: z.void(),
+      }),
+      sub: z.object({
+        id: z.literal(`${GATEWAY_EVENT_ID_PREFIX}leave`),
+        payload: z.object({
+          user: z.object({
+            id: z.string(),
+            name: z.string(),
+          }),
+        }),
+      }),
+    },
+    message: {
+      pub: z.object({
+        id: z.literal(`${GATEWAY_EVENT_ID_PREFIX}message`),
+        payload: messageObjectSchema.omit({ user: true }),
+      }),
+      sub: z.object({
+        id: z.literal(`${GATEWAY_EVENT_ID_PREFIX}message`),
+        payload: messageObjectSchema,
+      }),
+    },
+    state: {
+      pub: z.object({
+        id: z.literal(`${GATEWAY_EVENT_ID_PREFIX}state`),
+        payload: stateObjectSchema,
+      }),
+      sub: z.object({
+        id: z.literal(`${GATEWAY_EVENT_ID_PREFIX}state`),
+        payload: stateObjectSchema,
+      }),
+    },
+  },
   api: {
     getMany: {
       input: {
