@@ -1,10 +1,10 @@
-/* eslint-disable react-hooks/purity */
 import { useMemo } from "react";
 
 import type { Movie } from "@app/common/schemas/movie";
 import type { TmdbMovieDetails } from "@app/common/schemas/tmdb";
 
 import { cn } from "~/lib/cn";
+import { randomGradient as randomGradientFn } from "~/lib/randomGradient";
 import { useIntersectionObserver } from "~/lib/useIntersectionObserver";
 
 export default function Poster({
@@ -29,20 +29,10 @@ export default function Poster({
     scrollMargin: "700px",
   });
 
-  const randomGradient = useMemo(() => {
-    if (disableGradient) return undefined;
-
-    const randomHexColor = (disabledChannel: number) =>
-      `#${Math.floor((Math.random() * 0xffffff) & ~disabledChannel)
-        .toString(16)
-        .padStart(6, "0")}`;
-
-    const randomAngle = () => Math.floor(Math.random() * 360);
-
-    return `linear-gradient(${randomAngle()}deg, ${randomHexColor(0xff0000)}, ${randomHexColor(0x00ff00)}),
-    linear-gradient(${randomAngle()}deg, ${randomHexColor(0x0000ff)}, ${randomHexColor(0x0000ff)}),
-    linear-gradient(${randomAngle()}deg, ${randomHexColor(0xff0000)}, ${randomHexColor(0x0000ff)})`;
-  }, [disableGradient]);
+  const randomGradient = useMemo(
+    () => (disableGradient ? undefined : randomGradientFn()),
+    [disableGradient],
+  );
 
   return (
     <div
