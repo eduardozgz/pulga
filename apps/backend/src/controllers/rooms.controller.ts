@@ -83,13 +83,6 @@ export const handleRoomGatewayEvent: GatewayHandler = {
 
         socket.send(
           JSON.stringify({
-            id: "room:users",
-            payload: await RoomService.getUsers(payload.roomId),
-          } satisfies z.infer<typeof roomSchema.gateway.users.sub>),
-        );
-
-        socket.send(
-          JSON.stringify({
             id: "room:state",
             payload: await RoomService.getState(payload.roomId),
           } satisfies z.infer<typeof roomSchema.gateway.state.sub>),

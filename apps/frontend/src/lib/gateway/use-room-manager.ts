@@ -7,6 +7,8 @@ import type {
 } from "@app/common/schemas/geteway";
 import type { roomSchema, stateObjectSchema } from "@app/common/schemas/room";
 
+import { authClient } from "../auth";
+
 type RoomLog =
   | z.infer<typeof roomSchema.gateway.join.sub>
   | z.infer<typeof roomSchema.gateway.leave.sub>
@@ -17,8 +19,11 @@ export const useRoomManager = () => {
     () => () => void 0,
   );
 
+  const { data: sessionData } = authClient.useSession();
+
   const [roomId, setRoomId] = useState<string | null>(null);
   const [state, setState] = useState<z.infer<typeof stateObjectSchema>>({
+    onWaitingRoom: true,
     playing: false,
     timestamp: 0,
     timestampIssueDate: new Date(),
@@ -34,7 +39,15 @@ export const useRoomManager = () => {
           setState(data.payload);
           break;
         case "room:message":
-          setLogs((prev) => [...prev, data]);
+          setLogs((prev) => {
+            return prev.some(
+              (log) =>
+                log.id === "room:message" &&
+                log.payload.nonce === data.payload.nonce,
+            )
+              ? prev
+              : [...prev, data];
+          });
           break;
         case "room:users":
           setUsers(data.payload);
@@ -65,18 +78,39 @@ export const useRoomManager = () => {
   );
 
   const leave = useCallback(() => {
-    setRoomId(null);
     sendToGateway({ id: "room:leave", payload: undefined });
+    setRoomId(null);
+    setUsers([]);
+    setLogs([]);
+    setState({
+      onWaitingRoom: true,
+      playing: false,
+      timestamp: 0,
+      timestampIssueDate: new Date(),
+    });
   }, [sendToGateway]);
 
   const sendMessage = useCallback(
-    (nonce: string, content: string) => {
+    (content: string) => {
+      if (!sessionData?.user) {
+        throw new Error("Unexpectedly missing session");
+      }
+
+      const nonce = crypto.randomUUID();
+      setLogs((prev) => [
+        ...prev,
+        {
+          id: "room:message",
+          payload: { nonce, user: sessionData.user, content },
+        },
+      ]);
+
       sendToGateway({
         id: "room:message",
         payload: { nonce, content },
       });
     },
-    [sendToGateway],
+    [sendToGateway, sessionData],
   );
 
   const returnValue = useMemo(

@@ -152,6 +152,11 @@ export class RoomService {
         payload: { user: { id: userId, name: user.name } },
       },
     );
+
+    GatewayService.getInstance().publish(
+      roomSchema.gatewayPubSubChannel(roomId),
+      { id: "room:users", payload: await this.getUsers(roomId) },
+    );
   }
 
   static async leaveRoom(userId: string, roomId: string): Promise<void> {
@@ -185,8 +190,10 @@ export class RoomService {
     roomId: string,
   ): Promise<z.infer<typeof stateObjectSchema>> {
     const state = await redis.get(roomSchema.gatewayRedisKeys.state(roomId));
+
     if (!state)
       return {
+        onWaitingRoom: true,
         playing: false,
         timestamp: 0,
         timestampIssueDate: new Date(),

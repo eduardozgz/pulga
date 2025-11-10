@@ -1,4 +1,5 @@
 import assert from "node:assert";
+import { inspect } from "node:util";
 import type { Redis } from "ioredis";
 import type { IncomingMessage } from "node:http";
 import type { RawData, WebSocket } from "ws";
@@ -31,6 +32,7 @@ export class GatewayService {
   private channelsAndSockets = new Map<string, Set<WebSocket>>();
   private socketSubscriptions = new Map<WebSocket, Set<string>>();
   private socketUsers = new Map<WebSocket, string>();
+  private socketLoggers = new Map<WebSocket, typeof logger>();
   private handlers = new Map<string, GatewayHandler>();
 
   private constructor(redisClient: Redis) {
@@ -74,6 +76,15 @@ export class GatewayService {
       throw new KnownError("UNAUTHORIZED");
     }
 
+    const socketLogger = logger.child({
+      ip: req.headers["X-Real-IP"] ?? req.socket.remoteAddress,
+      userAgent: req.headers["user-agent"],
+      user: session.session.userId,
+    });
+
+    socketLogger.info("WebSocket connection established");
+
+    this.socketLoggers.set(socket, socketLogger);
     this.socketSubscriptions.set(socket, new Set());
     this.socketUsers.set(socket, session.session.userId);
 
@@ -82,13 +93,15 @@ export class GatewayService {
     );
     socket.on("close", () => this.onWSClose(socket));
     socket.on("error", (error) => {
-      logger.error("WebSocket error:", error);
+      socketLogger.error("WebSocket error:", error);
       // Clean up the dead socket
       this.onWSClose(socket);
     });
   }
 
   private onWSClose(socket: WebSocket) {
+    this.socketLoggers.get(socket)?.info("WebSocket connection closed");
+
     // get all channels socket is subscribed to
     const socketSubscriptions = this.socketSubscriptions.get(socket);
     if (!socketSubscriptions) return;
@@ -111,7 +124,9 @@ export class GatewayService {
         try {
           await handler.onWsClose(socket, userId);
         } catch (error) {
-          logger.error("Failed to handle on WS close:", error);
+          this.socketLoggers
+            .get(socket)
+            ?.error("Failed to handle on WS close:", error);
         }
       })();
     }
@@ -220,9 +235,19 @@ export class GatewayService {
 
     let payload: z.infer<typeof gatewayEventSchemaPub>;
     try {
-      payload = gatewayEventSchemaPub.parse(JSON.parse(stringMessage));
+      const parsedMessage = JSON.parse(stringMessage);
+
+      this.socketLoggers
+        .get(socket)
+        ?.info(
+          `WebSocket message received: ${inspect(parsedMessage, { depth: null })}`,
+        );
+
+      payload = gatewayEventSchemaPub.parse(parsedMessage);
     } catch (error) {
-      logger.error("Failed to parse message:", stringMessage, error);
+      this.socketLoggers
+        .get(socket)
+        ?.error("Failed to parse message:", stringMessage, error);
       return;
     }
 
@@ -232,7 +257,9 @@ export class GatewayService {
         try {
           await handler.incomingMessage(socket, payload, userId);
         } catch (error) {
-          logger.error("Failed to handle incoming message:", error);
+          this.socketLoggers
+            .get(socket)
+            ?.error("Failed to handle incoming message:", error);
         }
       })();
     }
@@ -250,7 +277,9 @@ export class GatewayService {
     this.channelsAndSockets.get(channel)?.forEach((socket) => {
       socket.send(message, (error) => {
         if (error) {
-          logger.error("Failed to send message to socket:", socket.url, error);
+          this.socketLoggers
+            .get(socket)
+            ?.error("Failed to send message to socket:", socket.url, error);
           // Clean up the dead socket
           this.onWSClose(socket);
         }

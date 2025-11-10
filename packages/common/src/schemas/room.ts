@@ -33,6 +33,7 @@ export const messageObjectSchema = z.object({
 });
 
 export const stateObjectSchema = z.object({
+  onWaitingRoom: z.boolean(),
   playing: z.boolean(),
   timestamp: z.number(),
   timestampIssueDate: z.coerce.date(),
