@@ -157,7 +157,7 @@ configs:
                   proxy_hide_header x-amz-request-id;
               }
 
-              location /api/ { 
+              location /api {
                   # Client settings
                   client_max_body_size 100M;
                   client_body_timeout 300s;
@@ -180,7 +180,7 @@ configs:
                   
                   rewrite ^/api/(.*)$$ /$$1 break;
 
-                  proxy_pass http://host.docker.internal:3000/;
+                  proxy_pass http://host.docker.internal:3000;
                   proxy_http_version 1.1;
                   
                   proxy_set_header Host $$http_host;
