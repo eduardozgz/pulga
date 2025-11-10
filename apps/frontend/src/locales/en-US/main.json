@@ -135,6 +135,15 @@
         "message": "Are you sure you want to delete this room? This action cannot be undone.",
         "cancel": "Cancel",
         "delete": "Delete"
+      },
+      "room": {
+        "loading": "Loading room...",
+        "roomTitle": "Room “{{name}}”",
+        "chat": {
+          "placeholder": "Type your message...",
+          "send": "Send message"
+        },
+        "noMovieSelected": "No movie selected"
       }
     },
     "users": {

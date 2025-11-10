@@ -253,8 +253,8 @@ export class RoomService {
         id: "room:message",
         payload: {
           nonce,
-          user: { id: userId, name: user.name },
-          content: message,
+          user: { id: userId, name: user.name, image: user.image },
+          content: message.trim(),
         },
       },
     );

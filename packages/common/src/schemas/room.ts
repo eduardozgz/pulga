@@ -27,7 +27,8 @@ export const messageObjectSchema = z.object({
   nonce: z.string(),
   user: z.object({
     id: z.string(),
-    name: z.string().nullable(),
+    name: z.string(),
+    image: z.string().nullable(),
   }),
   content: z.string(),
 });

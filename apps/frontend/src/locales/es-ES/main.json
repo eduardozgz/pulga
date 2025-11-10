@@ -133,6 +133,15 @@
         "message": "¿Estás seguro de que quieres eliminar esta sala? Esta acción no se puede deshacer.",
         "cancel": "Cancelar",
         "delete": "Eliminar"
+      },
+      "room": {
+        "loading": "Cargando sala...",
+        "roomTitle": "Sala “{{name}}”",
+        "chat": {
+          "placeholder": "Escribe tu mensaje...",
+          "send": "Enviar mensaje"
+        },
+        "noMovieSelected": "No se ha seleccionado ninguna película"
       }
     },
     "users": {

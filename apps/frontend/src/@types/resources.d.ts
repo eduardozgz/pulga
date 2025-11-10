@@ -108,7 +108,6 @@ interface Resources {
         title: "Page not found";
       };
       rooms: {
-        allLoaded: "All rooms loaded";
         createDialog: {
           allowAnyoneToModifyLabel: "Allow anyone to modify";
           cancel: "Cancel";
@@ -126,8 +125,15 @@ interface Resources {
         error: "Failed to load rooms";
         loading: "Loading rooms...";
         noRooms: "No rooms found";
-        noSearchResults: "No rooms found matching your search";
-        searchLabel: "Search";
+        room: {
+          chat: {
+            placeholder: "Type your message...";
+            send: "Send message";
+          };
+          loading: "Loading room...";
+          noMovieSelected: "No movie selected";
+          roomTitle: "Room “{{name}}”";
+        };
         title: "Rooms";
       };
       users: {

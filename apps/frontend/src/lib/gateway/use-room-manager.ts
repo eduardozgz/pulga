@@ -9,7 +9,7 @@ import type { roomSchema, stateObjectSchema } from "@app/common/schemas/room";
 
 import { authClient } from "../auth";
 
-type RoomLog =
+export type RoomLog =
   | z.infer<typeof roomSchema.gateway.join.sub>
   | z.infer<typeof roomSchema.gateway.leave.sub>
   | z.infer<typeof roomSchema.gateway.message.sub>;
@@ -101,7 +101,15 @@ export const useRoomManager = () => {
         ...prev,
         {
           id: "room:message",
-          payload: { nonce, user: sessionData.user, content },
+          payload: {
+            nonce,
+            user: {
+              id: sessionData.user.id,
+              name: sessionData.user.name,
+              image: sessionData.user.image ?? null,
+            },
+            content,
+          },
         },
       ]);
 
