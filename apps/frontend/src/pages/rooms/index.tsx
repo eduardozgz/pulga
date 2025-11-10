@@ -8,9 +8,11 @@ import { hasPermission, Permission } from "@app/common/permissions";
 
 import type { CreateRoomDialogRef } from "~/pages/rooms/CreateRoomDialog";
 import PageBar from "~/components/PageBar";
+import { LinkBehavior } from "~/lib/mui-rr";
 import { useAssertedSession } from "~/lib/useAssertedSession";
 import RoomCard from "~/pages/rooms/components /RoomCard";
 import CreateRoomDialog from "~/pages/rooms/CreateRoomDialog";
+import { routes } from "~/routes";
 import { useRoomsSection } from "./useRoomsSection";
 
 export default function Rooms() {
@@ -63,13 +65,19 @@ export default function Rooms() {
               const isLastItem = index === array.length - 1;
               const ref = isLastItem ? setLastItemRef : undefined;
               return (
-                <RoomCard
+                <LinkBehavior
                   ref={ref}
                   key={room.id}
-                  room={room}
-                  onFocus={prefetchRoom(room)}
-                  onMouseEnter={prefetchRoom(room)}
-                />
+                  href={routes.rooms.details.$buildPath({
+                    params: { id: room.id },
+                  })}
+                >
+                  <RoomCard
+                    room={room}
+                    onFocus={prefetchRoom(room)}
+                    onMouseEnter={prefetchRoom(room)}
+                  />
+                </LinkBehavior>
               );
             })}
           </div>

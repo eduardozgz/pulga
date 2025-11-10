@@ -63,4 +63,10 @@ export class UserService {
       SessionService.deleteTokens(id),
     ]);
   }
+
+  static async getUsers(
+    ids: string[],
+  ): Promise<{ id: string; name: string }[]> {
+    return await db.user.findMany({ where: { id: { in: ids } } });
+  }
 }

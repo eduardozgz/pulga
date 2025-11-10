@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from "react";
 import useWebSocket from "react-use-websocket-lite";
 
-import { gatewayEventSchemaPub } from "@app/common/schemas/geteway";
+import { gatewayEventSchemaSub } from "@app/common/schemas/geteway";
 import { roomSchema } from "@app/common/schemas/room";
 
 import { env } from "~/env";
@@ -28,7 +28,7 @@ export default function GatewayProvider({
     return url.toString();
   }, []);
 
-  const { sendMessage } = useWebSocket({
+  const { sendMessage, readyState } = useWebSocket({
     url,
     shouldReconnect: true,
     reconnectInterval: 1000,
@@ -37,23 +37,35 @@ export default function GatewayProvider({
       showError(error);
     },
     onMessage: (event: MessageEvent<string>) => {
-      const data = gatewayEventSchemaPub.parse(JSON.parse(event.data));
+      const data = gatewayEventSchemaSub.parse(JSON.parse(event.data));
 
       if (data.id.startsWith(roomSchema.GATEWAY_EVENT_ID_PREFIX)) {
-        roomManager._handleMessage(event);
+        roomManager._handleMessage(data);
       }
     },
   });
 
   useEffect(() => {
-    roomManager._setSendMessage(sendMessage);
+    roomManager._setSendMessage(() => sendMessage);
   }, [sendMessage, roomManager]);
+
+  // When closing the page, leave the room
+  useEffect(() => {
+    const onBeforeUnload = () => {
+      roomManager.leave();
+    };
+
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const value = useMemo(
     () => ({
+      readyState,
       roomManager,
     }),
-    [roomManager],
+    [roomManager, readyState],
   );
   return (
     <GatewayContext.Provider value={value}>{children}</GatewayContext.Provider>

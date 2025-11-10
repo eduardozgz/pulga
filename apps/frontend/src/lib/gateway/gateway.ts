@@ -1,9 +1,11 @@
+import type { ReadyState } from "react-use-websocket-lite";
 import { createContext, useContext } from "react";
 
 import type { useRoomManager } from "./use-room-manager";
 
 export const GatewayContext = createContext<
-  { roomManager: ReturnType<typeof useRoomManager> } | undefined
+  | { roomManager: ReturnType<typeof useRoomManager>; readyState: ReadyState }
+  | undefined
 >(undefined);
 
 export const useGateway = () => {

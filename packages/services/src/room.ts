@@ -143,25 +143,42 @@ export class RoomService {
   static async joinRoom(userId: string, roomId: string) {
     await redis.sadd(roomSchema.gatewayRedisKeys.users(roomId), userId);
 
+    const user = await UserService.getUser(userId);
+
     GatewayService.getInstance().publish(
       roomSchema.gatewayPubSubChannel(roomId),
       {
         id: "room:join",
-        payload: { user: { id: userId, name: null } },
+        payload: { user: { id: userId, name: user.name } },
       },
     );
-
-    return await RoomService.getState(roomId);
   }
 
   static async leaveRoom(userId: string, roomId: string): Promise<void> {
     await redis.srem(roomSchema.gatewayRedisKeys.users(roomId), userId);
+
     const user = await UserService.getUser(userId);
 
     GatewayService.getInstance().publish(
       roomSchema.gatewayPubSubChannel(roomId),
       { id: "room:leave", payload: { user: { id: userId, name: user.name } } },
     );
+
+    GatewayService.getInstance().publish(
+      roomSchema.gatewayPubSubChannel(roomId),
+      { id: "room:users", payload: await this.getUsers(roomId) },
+    );
+  }
+
+  static async getUsers(
+    roomId: string,
+  ): Promise<{ id: string; name: string }[]> {
+    const userIds = await redis.smembers(
+      roomSchema.gatewayRedisKeys.users(roomId),
+    );
+    const users = await UserService.getUsers(userIds);
+
+    return users.map((user) => ({ id: user.id, name: user.name }));
   }
 
   static async getState(

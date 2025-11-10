@@ -9,7 +9,6 @@ import { WebSocketServer } from "ws";
 
 import { auth } from "@app/auth";
 import logger from "@app/logger";
-import { redis } from "@app/redis";
 import { GatewayService } from "@app/services/gateway";
 
 import { env } from "./env";
@@ -58,8 +57,6 @@ app.use(errorHandler);
 server.listen(env.BACKEND_PORT, () => {
   console.log(`🚀 Server running on port ${env.BACKEND_PORT}`);
 });
-
-GatewayService.initialize(redis);
 
 wss.on(
   "connection",

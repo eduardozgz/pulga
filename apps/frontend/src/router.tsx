@@ -10,6 +10,7 @@ import MovieEdit from "./pages/movies/edit";
 import NotAuthorized from "./pages/not-authorized";
 import NotFound from "./pages/not-found";
 import Rooms from "./pages/rooms";
+import Room from "./pages/rooms/room";
 import Users from "./pages/users";
 import UserEdit from "./pages/users/edit";
 import { routes } from "./routes";
@@ -53,6 +54,14 @@ function Router() {
             element={
               <ProtectedRoute requiredPermissions={["BASIC"]}>
                 <Rooms />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path={routes.rooms.details.$path()}
+            element={
+              <ProtectedRoute requiredPermissions={["BASIC"]}>
+                <Room />
               </ProtectedRoute>
             }
           />

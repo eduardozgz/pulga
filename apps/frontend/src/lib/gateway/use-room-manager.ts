@@ -1,16 +1,20 @@
 import type { z } from "zod/v4";
 import { useCallback, useMemo, useState } from "react";
 
-import type { gatewayEventSchemaPub } from "@app/common/schemas/geteway";
 import type {
-  messageObjectSchema,
-  stateObjectSchema,
-} from "@app/common/schemas/room";
-import { gatewayEventSchemaSub } from "@app/common/schemas/geteway";
+  gatewayEventSchemaPub,
+  GatewayEventSub,
+} from "@app/common/schemas/geteway";
+import type { roomSchema, stateObjectSchema } from "@app/common/schemas/room";
+
+type RoomLog =
+  | z.infer<typeof roomSchema.gateway.join.sub>
+  | z.infer<typeof roomSchema.gateway.leave.sub>
+  | z.infer<typeof roomSchema.gateway.message.sub>;
 
 export const useRoomManager = () => {
   const [_sendMessage, _setSendMessage] = useState<(message: string) => void>(
-    () => void 0,
+    () => () => void 0,
   );
 
   const [roomId, setRoomId] = useState<string | null>(null);
@@ -19,20 +23,27 @@ export const useRoomManager = () => {
     timestamp: 0,
     timestampIssueDate: new Date(),
   });
+  const [users, setUsers] = useState<{ id: string; name: string }[]>([]);
 
-  const [messages, setMessages] = useState<
-    z.infer<typeof messageObjectSchema>[]
-  >([]);
+  const [logs, setLogs] = useState<RoomLog[]>([]);
 
-  const _handleMessage = useCallback((event: MessageEvent<string>) => {
-    const data = gatewayEventSchemaSub.parse(JSON.parse(event.data));
+  const _handleMessage = useCallback((data: GatewayEventSub) => {
     if (data.id.startsWith("room:")) {
       switch (data.id) {
         case "room:state":
           setState(data.payload);
           break;
         case "room:message":
-          setMessages((prev) => [...prev, data.payload]);
+          setLogs((prev) => [...prev, data]);
+          break;
+        case "room:users":
+          setUsers(data.payload);
+          break;
+        case "room:join":
+          setLogs((prev) => [...prev, data]);
+          break;
+        case "room:leave":
+          setLogs((prev) => [...prev, data]);
           break;
       }
     }
@@ -75,7 +86,8 @@ export const useRoomManager = () => {
       leave,
       sendMessage,
       state,
-      messages,
+      logs,
+      users,
       _handleMessage,
       _setSendMessage,
     }),
@@ -85,7 +97,8 @@ export const useRoomManager = () => {
       leave,
       sendMessage,
       state,
-      messages,
+      logs,
+      users,
       _handleMessage,
       _setSendMessage,
     ],

@@ -12,6 +12,7 @@ import { auth } from "@app/auth";
 import { KnownError } from "@app/common/errors";
 import { gatewayEventSchemaPub } from "@app/common/schemas/geteway";
 import logger from "@app/logger";
+import { redis } from "@app/redis";
 
 export interface GatewayHandler {
   incomingMessage: (
@@ -52,18 +53,16 @@ export class GatewayService {
     });
   }
 
-  static initialize(redisClient: Redis): GatewayService {
-    GatewayService.instance = new GatewayService(redisClient);
-    return GatewayService.instance;
-  }
-
   static getInstance(): GatewayService {
-    assert(GatewayService.instance, "GatewayService not initialized");
+    GatewayService.instance ??= new GatewayService(redis);
     return GatewayService.instance;
   }
 
   public registerHandler(prefix: string, handler: GatewayHandler) {
-    this.handlers.set(prefix, handler);
+    this.handlers.set(
+      prefix.endsWith(":") ? prefix.slice(0, -1) : prefix,
+      handler,
+    );
   }
 
   public async onConnection(socket: WebSocket, req: IncomingMessage) {
@@ -220,7 +219,6 @@ export class GatewayService {
     const stringMessage = message.toString();
 
     let payload: z.infer<typeof gatewayEventSchemaPub>;
-
     try {
       payload = gatewayEventSchemaPub.parse(JSON.parse(stringMessage));
     } catch (error) {

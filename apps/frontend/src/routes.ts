@@ -39,6 +39,12 @@ export const routes = route({
     }),
     rooms: route({
       path: "rooms",
+      children: {
+        details: route({
+          path: ":id",
+          params: { id: zod(z.string()) },
+        }),
+      },
     }),
   },
 });

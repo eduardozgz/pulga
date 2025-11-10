@@ -66,7 +66,7 @@ export const roomSchema = {
         payload: z.object({
           user: z.object({
             id: z.string(),
-            name: z.string().nullable(),
+            name: z.string(),
           }),
         }),
       }),
@@ -104,6 +104,12 @@ export const roomSchema = {
       sub: z.object({
         id: z.literal(`${GATEWAY_EVENT_ID_PREFIX}state`),
         payload: stateObjectSchema,
+      }),
+    },
+    users: {
+      sub: z.object({
+        id: z.literal(`${GATEWAY_EVENT_ID_PREFIX}users`),
+        payload: z.array(z.object({ id: z.string(), name: z.string() })),
       }),
     },
   },

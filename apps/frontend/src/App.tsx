@@ -4,6 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { SnackbarProvider } from "notistack";
 import { CookiesProvider } from "react-cookie";
 
+import GatewayProvider from "./lib/gateway/gateway-provider";
 import { I18nProvider } from "./lib/i18n/provider";
 import { queryClient } from "./lib/react-query";
 import { LocalizedThemeProvider } from "./lib/theme";
@@ -23,7 +24,9 @@ export default function App() {
                 anchorOrigin={{ horizontal: "center", vertical: "bottom" }}
               >
                 <UploadManagerProvider>
-                  <Router />
+                  <GatewayProvider>
+                    <Router />
+                  </GatewayProvider>
                 </UploadManagerProvider>
               </SnackbarProvider>
             </LocalizedThemeProvider>

@@ -77,19 +77,27 @@ export const handleRoomGatewayEvent: GatewayHandler = {
           roomSchema.gatewayPubSubChannel(payload.roomId),
         );
 
-        const state = await RoomService.joinRoom(userId, payload.roomId);
+        await RoomService.joinRoom(userId, payload.roomId);
+
+        socketsRoom.set(socket, payload.roomId);
+
+        socket.send(
+          JSON.stringify({
+            id: "room:users",
+            payload: await RoomService.getUsers(payload.roomId),
+          } satisfies z.infer<typeof roomSchema.gateway.users.sub>),
+        );
 
         socket.send(
           JSON.stringify({
             id: "room:state",
-            payload: state,
-          } satisfies z.infer<typeof roomSchema.gateway.state.pub>),
+            payload: await RoomService.getState(payload.roomId),
+          } satisfies z.infer<typeof roomSchema.gateway.state.sub>),
         );
-
-        socketsRoom.set(socket, payload.roomId);
 
         break;
       }
+
       case "room:leave": {
         const roomId = socketsRoom.get(socket);
         if (!roomId) return;
@@ -102,6 +110,7 @@ export const handleRoomGatewayEvent: GatewayHandler = {
         await RoomService.leaveRoom(userId, roomId);
         break;
       }
+
       case "room:message": {
         const roomId = socketsRoom.get(socket);
         if (!roomId) return;
@@ -114,6 +123,7 @@ export const handleRoomGatewayEvent: GatewayHandler = {
         );
         break;
       }
+
       case "room:state": {
         const roomId = socketsRoom.get(socket);
         if (!roomId) return;
