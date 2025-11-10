@@ -9,10 +9,11 @@ import type { roomSchema, stateObjectSchema } from "@app/common/schemas/room";
 
 import { authClient } from "../auth";
 
-export type RoomLog =
+export type RoomLog = (
   | z.infer<typeof roomSchema.gateway.join.sub>
   | z.infer<typeof roomSchema.gateway.leave.sub>
-  | z.infer<typeof roomSchema.gateway.message.sub>;
+  | z.infer<typeof roomSchema.gateway.message.sub>
+) & { nonce: string };
 
 export const useRoomManager = () => {
   const [_sendMessage, _setSendMessage] = useState<(message: string) => void>(
@@ -33,6 +34,7 @@ export const useRoomManager = () => {
   const [logs, setLogs] = useState<RoomLog[]>([]);
 
   const _handleMessage = useCallback((data: GatewayEventSub) => {
+    const eventNonce = crypto.randomUUID();
     if (data.id.startsWith("room:")) {
       switch (data.id) {
         case "room:state":
@@ -46,17 +48,17 @@ export const useRoomManager = () => {
                 log.payload.nonce === data.payload.nonce,
             )
               ? prev
-              : [...prev, data];
+              : [...prev, { ...data, nonce: eventNonce }];
           });
           break;
         case "room:users":
           setUsers(data.payload);
           break;
         case "room:join":
-          setLogs((prev) => [...prev, data]);
+          setLogs((prev) => [...prev, { ...data, nonce: eventNonce }]);
           break;
         case "room:leave":
-          setLogs((prev) => [...prev, data]);
+          setLogs((prev) => [...prev, { ...data, nonce: eventNonce }]);
           break;
       }
     }
@@ -100,6 +102,7 @@ export const useRoomManager = () => {
       setLogs((prev) => [
         ...prev,
         {
+          nonce,
           id: "room:message",
           payload: {
             nonce,

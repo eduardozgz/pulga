@@ -44,7 +44,7 @@ export default function Chat({ className, compact, disableColor }: ChatProps) {
     >
       <div className={cn("flex flex-col", compact ? "gap-1" : "gap-5")}>
         {roomManager.logs.map((message) => (
-          <div key={message.id} className="flex flex-col gap-1">
+          <div key={message.nonce} className="flex flex-col gap-1">
             {message.id === "room:message" ? (
               <div className={cn("flex gap-3", compact ? "gap-1" : "gap-3")}>
                 {!compact && (
