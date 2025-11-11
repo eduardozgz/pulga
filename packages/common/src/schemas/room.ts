@@ -53,7 +53,6 @@ export const roomSchema = {
     room: (roomId: string) => `room:${roomId}`,
     users: (roomId: string) => `room:${roomId}:users`,
     state: (roomId: string) => `room:${roomId}:state`,
-    anyoneCanModify: (roomId: string) => `room:${roomId}:anyoneCanModify`,
   },
   gateway: {
     join: {
@@ -112,6 +111,20 @@ export const roomSchema = {
       sub: z.object({
         id: z.literal(`${GATEWAY_EVENT_ID_PREFIX}users`),
         payload: z.array(z.object({ id: z.string(), name: z.string() })),
+      }),
+    },
+    staleData: {
+      sub: z.object({
+        id: z.literal(`${GATEWAY_EVENT_ID_PREFIX}stale-data`),
+        payload: z.object({
+          roomId: z.string(),
+        }),
+      }),
+    },
+    delete: {
+      sub: z.object({
+        id: z.literal(`${GATEWAY_EVENT_ID_PREFIX}delete`),
+        payload: z.void(),
       }),
     },
   },

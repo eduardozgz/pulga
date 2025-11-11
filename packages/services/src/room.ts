@@ -120,6 +120,11 @@ export class RoomService {
       JSON.stringify(updatedRoom satisfies z.infer<typeof roomSchema.object>),
     );
 
+    GatewayService.getInstance().publish(roomSchema.gatewayPubSubChannel(id), {
+      id: "room:stale-data",
+      payload: { roomId: id },
+    });
+
     return updatedRoom;
   }
 
@@ -137,7 +142,14 @@ export class RoomService {
       .pipeline()
       .del(roomSchema.gatewayRedisKeys.room(id))
       .srem(roomSchema.gatewayRedisKeys.rooms(), id)
+      .del(roomSchema.gatewayRedisKeys.state(id))
+      .del(roomSchema.gatewayRedisKeys.users(id))
       .exec();
+
+    GatewayService.getInstance().publish(roomSchema.gatewayPubSubChannel(id), {
+      id: "room:delete",
+      payload: undefined,
+    });
   }
 
   static async joinRoom(userId: string, roomId: string) {
@@ -229,6 +241,10 @@ export class RoomService {
         !room.anyoneCanModify.timestamp &&
         newState.timestampIssueDate !== currentState.timestampIssueDate
       ) {
+        throw new KnownError("FORBIDDEN");
+      }
+
+      if (newState.onWaitingRoom !== currentState.onWaitingRoom) {
         throw new KnownError("FORBIDDEN");
       }
     }
