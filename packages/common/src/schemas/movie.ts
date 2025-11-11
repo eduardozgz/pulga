@@ -33,6 +33,7 @@ export const movieSchema = {
     getMany: {
       input: {
         query: z.object({
+          search: z.string().optional(),
           skip: z.coerce.number().optional(),
           limit: z.coerce.number().optional(),
           published: z

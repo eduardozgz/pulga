@@ -145,9 +145,16 @@ export class MovieService {
   static getMovies(
     options: z4.infer<typeof movieSchema.api.getMany.input.query>,
   ) {
-    const { skip, limit, published, tmdbGenresIds, sortBy, sortOrder } =
+    const { skip, limit, published, search, tmdbGenresIds, sortBy, sortOrder } =
       options;
     const where: Prisma.MovieWhereInput = { published };
+
+    if (search) {
+      where.altTitle = {
+        contains: search,
+        mode: "insensitive",
+      };
+    }
 
     if (tmdbGenresIds) {
       if (tmdbGenresIds.length === 0) {
