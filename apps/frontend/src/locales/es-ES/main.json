@@ -136,12 +136,44 @@
       },
       "room": {
         "loading": "Cargando sala...",
-        "roomTitle": "Sala “{{name}}”",
+        "roomTitle": "Sala «{{name}}»",
         "chat": {
           "placeholder": "Escribe tu mensaje...",
           "send": "Enviar mensaje"
         },
-        "noMovieSelected": "No se ha seleccionado ninguna película"
+        "noMovieSelected": "No se ha seleccionado ninguna película",
+        "session": {
+          "start": "Iniciar sesión",
+          "stop": "Detener sesión",
+          "cancel": "Cancelar",
+          "confirmStart": {
+            "title": "Iniciar sesión",
+            "message": "¿Estás seguro de que quieres iniciar la sesión? La película comenzará a reproducirse para todos.",
+            "confirm": "Iniciar sesión"
+          },
+          "confirmStop": {
+            "title": "Detener sesión",
+            "message": "¿Estás seguro de que quieres detener la sesión? Todos serán enviados a la sala de espera.",
+            "confirm": "Detener sesión"
+          }
+        },
+        "settings": {
+          "open": "Configuración de la sala",
+          "title": "Configuración de la Sala",
+          "roomName": "Nombre de la Sala",
+          "movie": "Película",
+          "selectMovie": "Seleccionar Película",
+          "searchMovie": "Buscar película",
+          "change": "Cambiar",
+          "remove": "Eliminar",
+          "permissions": "Permisos",
+          "anyoneCanPlay": "Cualquiera puede reproducir/pausar",
+          "anyoneCanSeek": "Cualquiera puede saltar",
+          "cancel": "Cancelar",
+          "save": "Guardar",
+          "noMoviesFound": "No se encontraron películas",
+          "startSearching": "Comienza a escribir para buscar películas"
+        }
       }
     },
     "users": {

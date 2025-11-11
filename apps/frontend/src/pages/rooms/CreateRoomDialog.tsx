@@ -10,10 +10,12 @@ import {
 } from "@mui/material";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router";
 
 import { api } from "~/lib/api";
 import { queryClient } from "~/lib/react-query";
 import { showError } from "~/lib/showError";
+import { routes } from "~/routes";
 
 export interface CreateRoomDialogRef {
   open: () => void;
@@ -23,7 +25,7 @@ const CreateRoomDialog = forwardRef<CreateRoomDialogRef>((_props, ref) => {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [name, setName] = useState("");
-
+  const navigate = useNavigate();
   useImperativeHandle(ref, () => ({
     open: () => {
       setName("");
@@ -33,8 +35,13 @@ const CreateRoomDialog = forwardRef<CreateRoomDialogRef>((_props, ref) => {
 
   const createMutation = useMutation({
     ...api.rooms.create.mutationOptions()({
-      onSuccess: () => {
-        void queryClient.invalidateQueries({ queryKey: ["rooms", "getMany"] });
+      onSuccess: (data) => {
+        void queryClient.resetQueries({
+          queryKey: api.rooms.getMany.queryKey({}),
+        });
+        void navigate(
+          routes.rooms.details.$buildPath({ params: { id: data.id } }),
+        );
         setIsOpen(false);
       },
       onError: showError,

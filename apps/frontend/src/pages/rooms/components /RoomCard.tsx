@@ -13,6 +13,7 @@ interface RoomCardProps {
   onFocus?: () => void;
   onMouseEnter?: () => void;
 }
+// TODO show properly the room data and state
 
 const RoomCard = forwardRef<HTMLDivElement, RoomCardProps>(
   ({ room, onFocus, onMouseEnter }, forwardedRef) => {

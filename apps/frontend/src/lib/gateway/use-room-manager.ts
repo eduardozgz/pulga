@@ -1,5 +1,6 @@
 import type { z } from "zod/v4";
 import { useCallback, useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 
 import type {
   gatewayEventSchemaPub,
@@ -7,6 +8,7 @@ import type {
 } from "@app/common/schemas/geteway";
 import type { roomSchema, stateObjectSchema } from "@app/common/schemas/room";
 
+import { api } from "../api";
 import { authClient } from "../auth";
 
 export type RoomLog = (
@@ -20,49 +22,62 @@ export const useRoomManager = () => {
     () => () => void 0,
   );
 
+  const queryClient = useQueryClient();
+
   const { data: sessionData } = authClient.useSession();
 
   const [roomId, setRoomId] = useState<string | null>(null);
-  const [state, setState] = useState<z.infer<typeof stateObjectSchema>>({
+  const [state, _setState] = useState<z.infer<typeof stateObjectSchema>>({
     onWaitingRoom: true,
     playing: false,
     timestamp: 0,
     timestampIssueDate: new Date(),
   });
   const [users, setUsers] = useState<{ id: string; name: string }[]>([]);
-
+  const [deleted, setDeleted] = useState<boolean>(false);
   const [logs, setLogs] = useState<RoomLog[]>([]);
 
-  const _handleMessage = useCallback((data: GatewayEventSub) => {
-    const eventNonce = crypto.randomUUID();
-    if (data.id.startsWith("room:")) {
-      switch (data.id) {
-        case "room:state":
-          setState(data.payload);
-          break;
-        case "room:message":
-          setLogs((prev) => {
-            return prev.some(
-              (log) =>
-                log.id === "room:message" &&
-                log.payload.nonce === data.payload.nonce,
-            )
-              ? prev
-              : [...prev, { ...data, nonce: eventNonce }];
-          });
-          break;
-        case "room:users":
-          setUsers(data.payload);
-          break;
-        case "room:join":
-          setLogs((prev) => [...prev, { ...data, nonce: eventNonce }]);
-          break;
-        case "room:leave":
-          setLogs((prev) => [...prev, { ...data, nonce: eventNonce }]);
-          break;
+  const _handleMessage = useCallback(
+    (data: GatewayEventSub) => {
+      const eventNonce = crypto.randomUUID();
+      if (data.id.startsWith("room:")) {
+        switch (data.id) {
+          case "room:state":
+            _setState(data.payload);
+            break;
+          case "room:message":
+            setLogs((prev) => {
+              return prev.some(
+                (log) =>
+                  log.id === "room:message" &&
+                  log.payload.nonce === data.payload.nonce,
+              )
+                ? prev
+                : [...prev, { ...data, nonce: eventNonce }];
+            });
+            break;
+          case "room:users":
+            setUsers(data.payload);
+            break;
+          case "room:join":
+            setLogs((prev) => [...prev, { ...data, nonce: eventNonce }]);
+            break;
+          case "room:leave":
+            setLogs((prev) => [...prev, { ...data, nonce: eventNonce }]);
+            break;
+          case "room:stale-data":
+            void queryClient.invalidateQueries({
+              queryKey: api.rooms.get.queryKey(data.payload.roomId),
+            });
+            break;
+          case "room:delete":
+            setDeleted(true);
+            break;
+        }
       }
-    }
-  }, []);
+    },
+    [queryClient],
+  );
 
   const sendToGateway = useCallback(
     (message: z.infer<typeof gatewayEventSchemaPub>) => {
@@ -84,7 +99,7 @@ export const useRoomManager = () => {
     setRoomId(null);
     setUsers([]);
     setLogs([]);
-    setState({
+    _setState({
       onWaitingRoom: true,
       playing: false,
       timestamp: 0,
@@ -124,15 +139,34 @@ export const useRoomManager = () => {
     [sendToGateway, sessionData],
   );
 
+  const setState = useCallback(
+    (newState: Partial<z.infer<typeof stateObjectSchema>>) => {
+      _setState((prev) => ({
+        ...prev,
+        ...newState,
+      }));
+      sendToGateway({
+        id: "room:state",
+        payload: {
+          ...state,
+          ...newState,
+        },
+      });
+    },
+    [sendToGateway, state],
+  );
+
   const returnValue = useMemo(
     () => ({
       roomId,
       join,
       leave,
       sendMessage,
+      setState,
       state,
       logs,
       users,
+      deleted,
       _handleMessage,
       _setSendMessage,
     }),
@@ -141,9 +175,11 @@ export const useRoomManager = () => {
       join,
       leave,
       sendMessage,
+      setState,
       state,
       logs,
       users,
+      deleted,
       _handleMessage,
       _setSendMessage,
     ],

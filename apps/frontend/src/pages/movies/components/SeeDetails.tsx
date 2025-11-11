@@ -49,7 +49,7 @@ export default function SeeDetails() {
   const open = Boolean(id && movieQuery.isSuccess && !tmdbMovieQuery.isLoading);
 
   const handleClose = () => {
-    void navigate(-1);
+    void navigate(routes.movies.$path());
   };
 
   const tags = [
@@ -142,7 +142,6 @@ export default function SeeDetails() {
               >
                 {t("page.movies.details.watchNow")}
               </Button>
-              {/* // TODO: Add create room button */}
               <Button
                 variant="contained"
                 color="primary"

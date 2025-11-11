@@ -253,6 +253,11 @@ export class RoomService {
       roomSchema.gatewayRedisKeys.state(roomId),
       JSON.stringify(newState satisfies z.infer<typeof stateObjectSchema>),
     );
+
+    GatewayService.getInstance().publish(
+      roomSchema.gatewayPubSubChannel(roomId),
+      { id: "room:state", payload: await RoomService.getState(roomId) },
+    );
   }
 
   static async sendMessage(

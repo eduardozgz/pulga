@@ -76,7 +76,7 @@ export default function WaitingRoom({ room }: WaitingRoomProps) {
       >
         <div className="absolute bottom-0 h-[130px] w-full bg-linear-to-t/shorter from-[#393939] to-transparent"></div>
       </div>
-      <div className="z-2 flex h-[150px] min-h-[150px] bg-[#393939]">
+      <div className="z-2 flex min-h-[150px] bg-[#393939]">
         <div className="-mt-[5px] flex grow flex-col items-center justify-center gap-4 p-4 sm:flex-row sm:justify-start">
           <Poster
             movie={movieQuery.data}

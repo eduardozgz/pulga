@@ -143,7 +143,39 @@
           "placeholder": "Type your message...",
           "send": "Send message"
         },
-        "noMovieSelected": "No movie selected"
+        "noMovieSelected": "No movie selected",
+        "session": {
+          "start": "Start session",
+          "stop": "Stop session",
+          "cancel": "Cancel",
+          "confirmStart": {
+            "title": "Start session",
+            "message": "Are you sure you want to start the session? The movie will start playing for everyone.",
+            "confirm": "Start session"
+          },
+          "confirmStop": {
+            "title": "Stop session",
+            "message": "Are you sure you want to stop the session? Everyone will be sent back to the waiting room.",
+            "confirm": "Stop session"
+          }
+        },
+        "settings": {
+          "open": "Room settings",
+          "title": "Room Settings",
+          "roomName": "Room Name",
+          "movie": "Movie",
+          "selectMovie": "Select Movie",
+          "searchMovie": "Search movie",
+          "change": "Change",
+          "remove": "Remove",
+          "permissions": "Permissions",
+          "anyoneCanPlay": "Anyone can play/pause",
+          "anyoneCanSeek": "Anyone can seek",
+          "cancel": "Cancel",
+          "save": "Save",
+          "noMoviesFound": "No movies found",
+          "startSearching": "Start typing to search for movies"
+        }
       }
     },
     "users": {

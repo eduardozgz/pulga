@@ -133,6 +133,38 @@ interface Resources {
           loading: "Loading room...";
           noMovieSelected: "No movie selected";
           roomTitle: "Room “{{name}}”";
+          session: {
+            cancel: "Cancel";
+            confirmStart: {
+              confirm: "Start Session";
+              message: "Are you sure you want to start the session? All participants will be able to watch the movie.";
+              title: "Start Session";
+            };
+            confirmStop: {
+              confirm: "Stop Session";
+              message: "Are you sure you want to stop the session? The room will return to the waiting room.";
+              title: "Stop Session";
+            };
+            start: "Start session";
+            stop: "Stop session";
+          };
+          settings: {
+            anyoneCanPlay: "Anyone can play/pause";
+            anyoneCanSeek: "Anyone can seek";
+            cancel: "Cancel";
+            change: "Change";
+            movie: "Movie";
+            noMoviesFound: "No movies found";
+            open: "Room settings";
+            permissions: "Permissions";
+            remove: "Remove";
+            roomName: "Room Name";
+            save: "Save";
+            searchMovie: "Search movie";
+            selectMovie: "Select Movie";
+            startSearching: "Start typing to search for movies";
+            title: "Room Settings";
+          };
         };
         title: "Rooms";
       };
