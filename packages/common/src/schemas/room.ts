@@ -7,7 +7,7 @@ const roomObjectSchema = z.object({
   ownerId: z.string(),
   anyoneCanModify: z.object({
     playing: z.boolean(),
-    timestamp: z.number(),
+    timestamp: z.boolean(),
   }),
   createdAt: z.coerce.date(),
   updatedAt: z.coerce.date(),

@@ -72,7 +72,7 @@ export class RoomService {
       ownerId: data.ownerId,
       anyoneCanModify: {
         playing: false,
-        timestamp: 0,
+        timestamp: false,
       },
       createdAt: now,
       updatedAt: now,
