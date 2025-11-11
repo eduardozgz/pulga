@@ -202,7 +202,7 @@ export class RoomService {
     return stateObjectSchema.parse(JSON.parse(state));
   }
 
-  static async updateRoomState(
+  static async updateState(
     roomId: string,
     newState: z.infer<typeof stateObjectSchema>,
     authenticatedUserId: string,

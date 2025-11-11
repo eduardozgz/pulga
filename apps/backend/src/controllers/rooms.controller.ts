@@ -121,7 +121,7 @@ export const handleRoomGatewayEvent: GatewayHandler = {
         const roomId = socketsRoom.get(socket);
         if (!roomId) return;
 
-        await RoomService.updateRoomState(roomId, payload, userId);
+        await RoomService.updateState(roomId, payload, userId);
         break;
       }
     }
