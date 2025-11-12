@@ -21,14 +21,24 @@ export interface KeyboardShortcutsState {
   muted: boolean;
 }
 
+export interface KeyboardShortcutsPermissions {
+  canChangeTimestamp: boolean;
+  canChangePlaying: boolean;
+}
+
 export function useKeyboardShortcuts(
   videoRef: React.RefObject<HTMLVideoElement | null>,
   containerRef: React.RefObject<HTMLDivElement | null>,
   frameRateRef: React.RefObject<number>,
   state: KeyboardShortcutsState,
   handlers: KeyboardShortcutsHandlers,
+  permissions: KeyboardShortcutsPermissions = {
+    canChangeTimestamp: true,
+    canChangePlaying: true,
+  },
 ): void {
   const { playing, volume, muted } = state;
+  const { canChangeTimestamp, canChangePlaying } = permissions;
   const { onPlayingChange, onTimestampChange, onVolumeChange, onMutedChange } =
     handlers;
 
@@ -46,78 +56,75 @@ export function useKeyboardShortcuts(
       const currentTime = video.currentTime;
 
       switch (event.key) {
-        case " ":
-          event.preventDefault();
-          if (onPlayingChange) {
+        case " ": {
+          if (onPlayingChange && canChangePlaying) {
+            event.preventDefault();
             onPlayingChange(!playing);
           }
           break;
+        }
 
-        case "ArrowLeft":
-          event.preventDefault();
-          {
+        case "ArrowLeft": {
+          if (onTimestampChange && canChangeTimestamp) {
+            event.preventDefault();
             const newTime = calculateSkipTime(currentTime, -5, duration);
             video.currentTime = newTime;
-            if (onTimestampChange) {
-              onTimestampChange(newTime);
-            }
+            onTimestampChange(newTime);
           }
           break;
+        }
 
-        case "ArrowRight":
-          event.preventDefault();
-          {
+        case "ArrowRight": {
+          if (onTimestampChange && canChangeTimestamp) {
+            event.preventDefault();
             const newTime = calculateSkipTime(currentTime, 5, duration);
             video.currentTime = newTime;
-            if (onTimestampChange) {
-              onTimestampChange(newTime);
-            }
+            onTimestampChange(newTime);
           }
           break;
+        }
 
-        case "ArrowUp":
+        case "ArrowUp": {
           event.preventDefault();
-          {
-            const newVolume = calculateVolumeChange(volume, 0.1);
-            onVolumeChange(newVolume);
-            onMutedChange(false);
-            video.volume = newVolume;
-            video.muted = false;
-          }
+          const newVolume = calculateVolumeChange(volume, 0.1);
+          onVolumeChange(newVolume);
+          onMutedChange(false);
+          video.volume = newVolume;
+          video.muted = false;
           break;
+        }
 
-        case "ArrowDown":
+        case "ArrowDown": {
           event.preventDefault();
-          {
-            const newVolume = calculateVolumeChange(volume, -0.1);
-            onVolumeChange(newVolume);
-            if (newVolume === 0) {
-              onMutedChange(true);
-              video.muted = true;
-            }
-            video.volume = newVolume;
+          const newVolume = calculateVolumeChange(volume, -0.1);
+          onVolumeChange(newVolume);
+          if (newVolume === 0) {
+            onMutedChange(true);
+            video.muted = true;
           }
+          video.volume = newVolume;
           break;
+        }
 
         case "m":
-        case "M":
+        case "M": {
           event.preventDefault();
-          {
-            const newMuted = !muted;
-            onMutedChange(newMuted);
-            video.muted = newMuted;
-          }
+          const newMuted = !muted;
+          onMutedChange(newMuted);
+          video.muted = newMuted;
           break;
+        }
 
         case "f":
-        case "F":
+        case "F": {
           event.preventDefault();
           void toggleFullscreen(containerRef.current);
           break;
+        }
 
-        case ",":
-          event.preventDefault();
-          {
+        case ",": {
+          if (onTimestampChange && canChangeTimestamp) {
+            event.preventDefault();
             const newTime = calculateFrameTime(
               currentTime,
               frameRateRef.current,
@@ -125,15 +132,14 @@ export function useKeyboardShortcuts(
               duration,
             );
             video.currentTime = newTime;
-            if (onTimestampChange) {
-              onTimestampChange(newTime);
-            }
+            onTimestampChange(newTime);
           }
           break;
+        }
 
-        case ".":
-          event.preventDefault();
-          {
+        case ".": {
+          if (onTimestampChange && canChangeTimestamp) {
+            event.preventDefault();
             const newTime = calculateFrameTime(
               currentTime,
               frameRateRef.current,
@@ -141,11 +147,10 @@ export function useKeyboardShortcuts(
               duration,
             );
             video.currentTime = newTime;
-            if (onTimestampChange) {
-              onTimestampChange(newTime);
-            }
+            onTimestampChange(newTime);
           }
           break;
+        }
 
         default:
           break;
@@ -168,5 +173,7 @@ export function useKeyboardShortcuts(
     onTimestampChange,
     onVolumeChange,
     onMutedChange,
+    canChangeTimestamp,
+    canChangePlaying,
   ]);
 }

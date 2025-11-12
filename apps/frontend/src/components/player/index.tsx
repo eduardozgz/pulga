@@ -63,6 +63,10 @@ export default function Player({
       onVolumeChange: setVolume,
       onMutedChange: setMuted,
     },
+    {
+      canChangeTimestamp: !disableTimestampChange,
+      canChangePlaying: !disablePlayingChange,
+    },
   );
 
   // Sync volume and muted state with video element
@@ -407,9 +411,6 @@ export default function Player({
                   height: 10,
                   transition: "0.2s",
                   boxShadow: "0 0px 2px rgba(0, 0, 0, 0.6)",
-                  ...(disableTimestampChange && {
-                    display: "none",
-                  }),
 
                   "&:hover, &.Mui-focusVisible, &.Mui-active": {
                     boxShadow: "0 0px 4px rgba(0, 0, 0, 0.7)",
