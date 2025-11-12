@@ -1,4 +1,3 @@
-import type { RefObject } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   FullscreenExit as FullscreenExitIcon,
@@ -141,7 +140,7 @@ export default function Player({
   useEventListener(
     "timeupdate",
     () => setCurrentTime(videoRef.current?.currentTime ?? 0),
-    videoRef as unknown as RefObject<HTMLVideoElement>,
+    videoRef,
   );
 
   // Duration handler
@@ -151,7 +150,7 @@ export default function Player({
       if (!videoRef.current) return;
       setDuration(videoRef.current.duration);
     },
-    videoRef as unknown as RefObject<HTMLVideoElement>,
+    videoRef,
   );
 
   // Buffered progress handler
@@ -159,16 +158,8 @@ export default function Player({
     if (!videoRef.current) return;
     setBufferedRanges(getBufferedRanges(videoRef.current));
   }, []);
-  useEventListener(
-    "loadedmetadata",
-    updateBufferedRanges,
-    videoRef as unknown as RefObject<HTMLVideoElement>,
-  );
-  useEventListener(
-    "progress",
-    updateBufferedRanges,
-    videoRef as unknown as RefObject<HTMLVideoElement>,
-  );
+  useEventListener("loadedmetadata", updateBufferedRanges, videoRef);
+  useEventListener("progress", updateBufferedRanges, videoRef);
 
   // Ended handler
   useEventListener(
@@ -177,26 +168,39 @@ export default function Player({
       if (!videoRef.current || !onEnded) return;
       onEnded();
     },
-    videoRef as unknown as RefObject<HTMLVideoElement>,
+    videoRef,
   );
 
   // Play/pause handler
-  useEventListener(
-    "play",
-    () => onPlayingChange?.(true),
-    videoRef as unknown as RefObject<HTMLVideoElement>,
-  );
-  useEventListener(
-    "pause",
-    () => onPlayingChange?.(false),
-    videoRef as unknown as RefObject<HTMLVideoElement>,
-  );
+  useEventListener("play", () => onPlayingChange?.(true), videoRef);
+  useEventListener("pause", () => onPlayingChange?.(false), videoRef);
 
-  // Fullscreen change handler
+  // Fullscreen change handlers (standard and webkit for iOS)
   useEventListener(
     "fullscreenchange",
     () => setIsFullscreen(!!document.fullscreenElement),
-    documentRef as unknown as RefObject<Document>,
+    documentRef,
+  );
+  useEventListener(
+    "webkitfullscreenchange",
+    () =>
+      setIsFullscreen(
+        !!document.webkitFullscreenElement ||
+          !!document.webkitCurrentFullScreenElement,
+      ),
+    documentRef,
+  );
+
+  // iOS webkit video fullscreen events
+  useEventListener(
+    "webkitbeginfullscreen",
+    () => setIsFullscreen(true),
+    videoRef,
+  );
+  useEventListener(
+    "webkitendfullscreen",
+    () => setIsFullscreen(false),
+    videoRef,
   );
 
   // Toggle play/pause
@@ -252,7 +256,7 @@ export default function Player({
 
   // Toggle fullscreen
   const handleToggleFullscreen = useCallback(() => {
-    void toggleFullscreen(containerRef.current);
+    void toggleFullscreen(containerRef.current, videoRef.current);
   }, []);
 
   // Handle video click to toggle play/pause

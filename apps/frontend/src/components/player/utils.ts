@@ -64,16 +64,29 @@ export function isInputElement(target: EventTarget | null): boolean {
 }
 
 /**
- * Toggle fullscreen on an element
+ * Toggle fullscreen on a container or video element
+ * On iPhone: Uses webkit video fullscreen (native player)
+ * On other browsers: Uses standard Fullscreen API on the container
  */
 export async function toggleFullscreen(
-  element: HTMLElement | null,
+  containerElement: HTMLElement | null,
+  videoElement: HTMLVideoElement | null,
 ): Promise<void> {
-  if (!element) return;
+  if (!containerElement || !videoElement) return;
 
   try {
-    if (!document.fullscreenElement) {
-      await element.requestFullscreen();
+    // Check if we're currently in fullscreen
+    const isCurrentlyFullscreen =
+      document.fullscreenElement ??
+      document.webkitFullscreenElement ??
+      document.webkitCurrentFullScreenElement;
+
+    const enterFullscreenFn = () =>
+      containerElement.requestFullscreen?.() ??
+      videoElement.webkitEnterFullscreen?.();
+
+    if (!isCurrentlyFullscreen) {
+      await enterFullscreenFn();
     } else {
       await document.exitFullscreen();
     }
