@@ -7,7 +7,7 @@ export const transcodingsRouter = Router();
 
 transcodingsRouter.get(
   "/:movieId",
-  requireAuth(["PROCESSOR"]),
+  requireAuth(["BASIC"]),
   transcodingController.getTranscodings,
 );
 transcodingsRouter.put(

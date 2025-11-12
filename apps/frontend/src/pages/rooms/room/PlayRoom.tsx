@@ -1,0 +1,114 @@
+import { useCallback, useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useTypedParams } from "react-router-typesafe-routes";
+
+import LoadingScreen from "~/components/LoadingScreen";
+import Player from "~/components/player";
+import { api, rawApi } from "~/lib/api";
+import { useGateway } from "~/lib/gateway/gateway";
+import { showError } from "~/lib/showError";
+import { useAssertedSession } from "~/lib/useAssertedSession";
+import { routes } from "~/routes";
+
+export default function PlayRoom({ className }: { className?: string }) {
+  const { id } = useTypedParams(routes.rooms.details);
+  const { roomManager } = useGateway();
+  const session = useAssertedSession();
+
+  // Get room data
+  const roomQuery = useQuery(api.rooms.get.queryOptions(id ?? ""));
+  const room = roomQuery.data;
+
+  // Get transcodings for the movie
+  const transcodingsQuery = useQuery({
+    ...api.transcoding.get.queryOptions(room?.movieId ?? ""),
+    enabled: !!room?.movieId,
+  });
+
+  // Check permissions
+  const isOwner = room?.ownerId === session.user.id;
+  const canModifyPlaying = isOwner || room?.anyoneCanModify.playing;
+  const canModifyTimestamp = isOwner || room?.anyoneCanModify.timestamp;
+
+  // Generate HLS URL
+  const hlsUrl = useMemo(() => {
+    if (!room?.movieId || !transcodingsQuery.data) return null;
+
+    // Get ready transcodings
+    const readyTranscodings = transcodingsQuery.data.filter((t) => t.ready);
+
+    if (readyTranscodings.length === 0) return null;
+
+    return rawApi.movies.generatePlaylistUrl(
+      room.movieId,
+      readyTranscodings.map((t) => t.id),
+    );
+  }, [room, transcodingsQuery.data]);
+
+  // Calculate actual timestamp based on when it was issued
+  const actualTimestamp = useMemo(() => {
+    const state = roomManager.state;
+    if (!state.playing) return state.timestamp;
+
+    const timeSinceIssue =
+      (Date.now() - new Date(state.timestampIssueDate).getTime()) / 1000;
+    return state.timestamp + timeSinceIssue;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [roomManager.state.timestamp]);
+
+  const handlePlayingChange = useCallback(
+    (playing: boolean) => {
+      if (!canModifyPlaying) return;
+
+      roomManager.setState({ playing });
+    },
+    [canModifyPlaying, roomManager],
+  );
+
+  const handleTimestampChange = useCallback(
+    (timestamp: number) => {
+      if (!canModifyTimestamp) return;
+
+      roomManager.setState({ timestamp, timestampIssueDate: new Date() });
+    },
+    [canModifyTimestamp, roomManager],
+  );
+  // Handle video ended
+  const handleEnded = useCallback(() => {
+    if (!canModifyPlaying) return;
+
+    roomManager.setState({
+      onWaitingRoom: true,
+      playing: false,
+      timestamp: 0,
+      timestampIssueDate: new Date(),
+    });
+  }, [canModifyPlaying, roomManager]);
+
+  const handleError = useCallback((error: Error) => {
+    console.error("HLS Player error:", error);
+    showError(error);
+  }, []);
+
+  // Loading states
+  if (!hlsUrl) {
+    return <LoadingScreen />;
+  }
+
+  return (
+    <div className={className}>
+      <Player
+        className="grow"
+        src={hlsUrl}
+        timestamp={actualTimestamp}
+        playing={roomManager.state.playing}
+        disablePlayingChange={!canModifyPlaying}
+        disableTimestampChange={!canModifyTimestamp}
+        onPlayingChange={handlePlayingChange}
+        onTimestampChange={handleTimestampChange}
+        onEnded={handleEnded}
+        onError={handleError}
+      />
+    </div>
+  );
+}

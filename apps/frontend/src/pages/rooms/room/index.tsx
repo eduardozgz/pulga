@@ -16,6 +16,7 @@ import { routes } from "~/routes";
 import RoomSettingsDialog from "./components/RoomSettingsDialog";
 import SessionControlButton from "./components/SessionControlButton";
 import WaitingRoom from "./components/WaitingRoom";
+import PlayRoom from "./PlayRoom";
 
 export default function Room() {
   const { id } = useTypedParams(routes.rooms.details);
@@ -88,7 +89,9 @@ export default function Room() {
       </PageBar>
       {roomManager.state.onWaitingRoom ? (
         <WaitingRoom room={room.data} />
-      ) : null}
+      ) : (
+        <PlayRoom className="flex max-h-[calc(100vh-96px)] grow" />
+      )}
       <RoomSettingsDialog
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}

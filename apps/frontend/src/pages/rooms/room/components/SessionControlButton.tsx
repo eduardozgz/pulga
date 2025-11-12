@@ -33,6 +33,9 @@ export default function SessionControlButton({
   const handleToggleSession = (action: "start" | "stop") => {
     setState({
       onWaitingRoom: action === "stop",
+      playing: action === "start",
+      timestamp: 0,
+      timestampIssueDate: new Date(),
     });
     setConfirmDialogOpen(null);
   };
