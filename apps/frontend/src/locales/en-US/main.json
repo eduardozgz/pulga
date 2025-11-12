@@ -58,6 +58,11 @@
         "close": "Close",
         "editMovie": "Edit movie"
       },
+      "watch": {
+        "title": "Watch Movie",
+        "loading": "Loading movie...",
+        "noTranscodings": "This movie is not ready to be played yet. Please wait for the transcoding process to complete."
+      },
       "edit": {
         "title": "Edit Movie",
         "back": "Back to movies",

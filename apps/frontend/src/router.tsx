@@ -7,6 +7,7 @@ import Login from "./pages/login";
 import Movies from "./pages/movies";
 import SeeDetails from "./pages/movies/components/SeeDetails";
 import MovieEdit from "./pages/movies/edit";
+import WatchMovie from "./pages/movies/watch";
 import NotAuthorized from "./pages/not-authorized";
 import NotFound from "./pages/not-found";
 import Rooms from "./pages/rooms";
@@ -47,6 +48,14 @@ function Router() {
             element={
               <ProtectedRoute requiredPermissions={["PROCESSOR"]}>
                 <MovieEdit />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path={routes.movies.watch.$path()}
+            element={
+              <ProtectedRoute requiredPermissions={["BASIC"]}>
+                <WatchMovie />
               </ProtectedRoute>
             }
           />

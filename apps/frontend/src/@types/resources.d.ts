@@ -94,6 +94,11 @@ interface Resources {
           upload: "Upload";
           uploadMultiple: "Upload {{count}} Movies";
         };
+        watch: {
+          loading: "Loading movie...";
+          noTranscodings: "This movie is not ready to be played yet. Please wait for the transcoding process to complete.";
+          title: "Watch Movie";
+        };
       };
       notAuthorized: {
         description: "You are not authorized to access this page.";
@@ -136,14 +141,14 @@ interface Resources {
           session: {
             cancel: "Cancel";
             confirmStart: {
-              confirm: "Start Session";
-              message: "Are you sure you want to start the session? All participants will be able to watch the movie.";
-              title: "Start Session";
+              confirm: "Start session";
+              message: "Are you sure you want to start the session? The movie will start playing for everyone.";
+              title: "Start session";
             };
             confirmStop: {
-              confirm: "Stop Session";
-              message: "Are you sure you want to stop the session? The room will return to the waiting room.";
-              title: "Stop Session";
+              confirm: "Stop session";
+              message: "Are you sure you want to stop the session? Everyone will be sent back to the waiting room.";
+              title: "Stop session";
             };
             start: "Start session";
             stop: "Stop session";

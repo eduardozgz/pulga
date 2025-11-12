@@ -57,6 +57,11 @@
         "close": "Cerrar",
         "editMovie": "Editar película"
       },
+      "watch": {
+        "title": "Ver Película",
+        "loading": "Cargando película...",
+        "noTranscodings": "Esta película aún no está lista para ser reproducida. Por favor, espera a que se complete el proceso de transcodificación."
+      },
       "edit": {
         "title": "Editar Película",
         "back": "Volver a películas",
