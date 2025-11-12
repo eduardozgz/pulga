@@ -40,6 +40,12 @@ export const routes = route({
     rooms: route({
       path: "rooms",
       children: {
+        create: route({
+          path: "create",
+          searchParams: {
+            movieId: zod(z.string().optional()),
+          },
+        }),
         details: route({
           path: ":id",
           params: { id: zod(z.string()) },

@@ -1,4 +1,4 @@
-import { forwardRef, useImperativeHandle, useState } from "react";
+import { useState } from "react";
 import {
   Button,
   Dialog,
@@ -11,27 +11,18 @@ import {
 import { useMutation } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
+import { useTypedSearchParams } from "react-router-typesafe-routes";
 
 import { api } from "~/lib/api";
 import { queryClient } from "~/lib/react-query";
 import { showError } from "~/lib/showError";
 import { routes } from "~/routes";
 
-export interface CreateRoomDialogRef {
-  open: () => void;
-}
-
-const CreateRoomDialog = forwardRef<CreateRoomDialogRef>((_props, ref) => {
+export default function CreateRoomDialog() {
   const { t } = useTranslation();
-  const [isOpen, setIsOpen] = useState(false);
-  const [name, setName] = useState("");
   const navigate = useNavigate();
-  useImperativeHandle(ref, () => ({
-    open: () => {
-      setName("");
-      setIsOpen(true);
-    },
-  }));
+  const [name, setName] = useState("");
+  const [{ movieId }] = useTypedSearchParams(routes.rooms.create);
 
   const createMutation = useMutation({
     ...api.rooms.create.mutationOptions()({
@@ -42,7 +33,6 @@ const CreateRoomDialog = forwardRef<CreateRoomDialogRef>((_props, ref) => {
         void navigate(
           routes.rooms.details.$buildPath({ params: { id: data.id } }),
         );
-        setIsOpen(false);
       },
       onError: showError,
     }),
@@ -50,7 +40,7 @@ const CreateRoomDialog = forwardRef<CreateRoomDialogRef>((_props, ref) => {
 
   const handleClose = () => {
     if (!createMutation.isPending) {
-      setIsOpen(false);
+      void navigate(routes.rooms.$path());
     }
   };
 
@@ -58,12 +48,12 @@ const CreateRoomDialog = forwardRef<CreateRoomDialogRef>((_props, ref) => {
     e.preventDefault();
     createMutation.mutate({
       name,
-      movieId: null,
+      movieId: movieId ?? null,
     });
   };
 
   return (
-    <Dialog open={isOpen} onClose={handleClose} maxWidth="sm" fullWidth>
+    <Dialog open={true} onClose={handleClose} maxWidth="sm" fullWidth>
       <form onSubmit={handleSubmit}>
         <DialogTitle>{t("page.rooms.createDialog.title")}</DialogTitle>
         <DialogContent>
@@ -93,8 +83,4 @@ const CreateRoomDialog = forwardRef<CreateRoomDialogRef>((_props, ref) => {
       </form>
     </Dialog>
   );
-});
-
-CreateRoomDialog.displayName = "CreateRoomDialog";
-
-export default CreateRoomDialog;
+}

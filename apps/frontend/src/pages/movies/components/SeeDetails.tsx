@@ -146,6 +146,9 @@ export default function SeeDetails() {
                 variant="contained"
                 color="primary"
                 startIcon={<AddIcon />}
+                href={routes.rooms.create.$buildPath({
+                  searchParams: { movieId: id ?? "" },
+                })}
               >
                 {t("page.movies.details.createRoom")}
               </Button>

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { Add as AddIcon } from "@mui/icons-material";
 import { Button, CircularProgress, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
@@ -6,20 +6,16 @@ import { Outlet } from "react-router";
 
 import { hasPermission, Permission } from "@app/common/permissions";
 
-import type { CreateRoomDialogRef } from "~/pages/rooms/CreateRoomDialog";
 import PageBar from "~/components/PageBar";
 import { LinkBehavior } from "~/lib/mui-rr";
 import { useAssertedSession } from "~/lib/useAssertedSession";
 import RoomCard from "~/pages/rooms/components /RoomCard";
-import CreateRoomDialog from "~/pages/rooms/CreateRoomDialog";
 import { routes } from "~/routes";
 import { useRoomsSection } from "./useRoomsSection";
 
 export default function Rooms() {
   const { t } = useTranslation();
   const session = useAssertedSession();
-
-  const createDialogRef = useRef<CreateRoomDialogRef>(null);
 
   const {
     rooms,
@@ -42,13 +38,12 @@ export default function Rooms() {
           <Button
             variant="contained"
             startIcon={<AddIcon />}
-            onClick={() => createDialogRef.current?.open()}
+            href="/rooms/create"
           >
             {t("page.rooms.createRoom")}
           </Button>
         )}
       </PageBar>
-      <CreateRoomDialog ref={createDialogRef} />
       <div
         className="flex grow flex-col gap-4 p-6"
         style={{ paddingBottom: `${endPadding + 26}px` }}

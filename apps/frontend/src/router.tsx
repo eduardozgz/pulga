@@ -10,6 +10,7 @@ import MovieEdit from "./pages/movies/edit";
 import NotAuthorized from "./pages/not-authorized";
 import NotFound from "./pages/not-found";
 import Rooms from "./pages/rooms";
+import CreateRoomDialog from "./pages/rooms/CreateRoomDialog";
 import Room from "./pages/rooms/room";
 import Users from "./pages/users";
 import UserEdit from "./pages/users/edit";
@@ -56,7 +57,12 @@ function Router() {
                 <Rooms />
               </ProtectedRoute>
             }
-          />
+          >
+            <Route
+              path={routes.rooms.create.$path()}
+              element={<CreateRoomDialog />}
+            />
+          </Route>
           <Route
             path={routes.rooms.details.$path()}
             element={
