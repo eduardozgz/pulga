@@ -26,7 +26,6 @@ export default function PageBar({
     >
       <Toolbar className="py-6">
         <IconButton
-          size="large"
           edge="start"
           color="inherit"
           aria-label={
