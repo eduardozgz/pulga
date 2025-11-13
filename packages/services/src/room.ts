@@ -1,8 +1,9 @@
-import type { z } from "zod/v4";
+import { z } from "zod/v4";
 
 import type { Room, RoomCreate, RoomUpdate } from "@app/common/schemas/room";
 import { KnownError } from "@app/common/errors";
 import { roomSchema, stateObjectSchema } from "@app/common/schemas/room";
+import logger from "@app/logger";
 import { redis } from "@app/redis";
 
 import { GatewayService } from "./gateway";
@@ -83,6 +84,7 @@ export class RoomService {
       .pipeline()
       .set(roomSchema.gatewayRedisKeys.room(id), JSON.stringify(room))
       .sadd(roomSchema.gatewayRedisKeys.rooms(), id)
+      .set(roomSchema.gatewayRedisKeys.lastActivity(id), JSON.stringify(now))
       .exec();
 
     return room;
@@ -125,16 +127,18 @@ export class RoomService {
       payload: { roomId: id },
     });
 
+    RoomService.updateLastActivity(id);
+
     return updatedRoom;
   }
 
   static async deleteRoom(
     id: string,
-    authenticatedUserId: string,
+    authenticatedUserId?: string,
   ): Promise<void> {
     const room = await this.getRoom(id);
 
-    if (room.ownerId !== authenticatedUserId) {
+    if (authenticatedUserId && room.ownerId !== authenticatedUserId) {
       throw new KnownError("FORBIDDEN");
     }
 
@@ -144,6 +148,7 @@ export class RoomService {
       .srem(roomSchema.gatewayRedisKeys.rooms(), id)
       .del(roomSchema.gatewayRedisKeys.state(id))
       .del(roomSchema.gatewayRedisKeys.users(id))
+      .del(roomSchema.gatewayRedisKeys.lastActivity(id))
       .exec();
 
     GatewayService.getInstance().publish(roomSchema.gatewayPubSubChannel(id), {
@@ -185,6 +190,8 @@ export class RoomService {
       roomSchema.gatewayPubSubChannel(roomId),
       { id: "room:users", payload: await this.getUsers(roomId) },
     );
+
+    RoomService.updateLastActivity(roomId);
   }
 
   static async getUsers(
@@ -258,6 +265,8 @@ export class RoomService {
       roomSchema.gatewayPubSubChannel(roomId),
       { id: "room:state", payload: await RoomService.getState(roomId) },
     );
+
+    RoomService.updateLastActivity(roomId);
   }
 
   static async sendMessage(
@@ -279,5 +288,48 @@ export class RoomService {
         },
       },
     );
+
+    RoomService.updateLastActivity(roomId);
+  }
+
+  static updateLastActivity(roomId: string) {
+    redis
+      .set(
+        roomSchema.gatewayRedisKeys.lastActivity(roomId),
+        JSON.stringify(new Date()),
+      )
+      .catch(() =>
+        logger.error(`Failed to update last activity for room ${roomId}`),
+      );
+  }
+
+  static async getLastActivity(roomId: string): Promise<Date> {
+    const lastActivityRaw = await redis.get(
+      roomSchema.gatewayRedisKeys.lastActivity(roomId),
+    );
+
+    return z.coerce.date().parse(lastActivityRaw);
+  }
+
+  static async getAbandoned(olderThan: Date): Promise<string[]> {
+    const roomIds = await redis.smembers(roomSchema.gatewayRedisKeys.rooms());
+
+    if (!roomIds.length) return [];
+
+    const roomActivitiesRaw = await redis.mget(
+      roomIds.map((id) => roomSchema.gatewayRedisKeys.lastActivity(id)),
+    );
+
+    const roomActivities = roomActivitiesRaw.map((activity) =>
+      activity ? z.coerce.date().parse(JSON.parse(activity)) : null,
+    );
+
+    return roomIds.filter((_, index) => {
+      const roomActivity = roomActivities[index];
+
+      if (!roomActivity) return false;
+
+      return roomActivity.getTime() < olderThan.getTime();
+    });
   }
 }

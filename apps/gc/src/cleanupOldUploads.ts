@@ -1,8 +1,12 @@
-import logger from "@app/logger";
+import baseLogger from "@app/logger";
 import { UploadService } from "@app/services/upload";
 
 export async function cleanupOldUploads(retentionPeriodMs: number) {
   const cutoffDate = new Date(Date.now() - retentionPeriodMs);
+
+  const logger = baseLogger.child({
+    component: "cleanupOldUploads",
+  });
 
   try {
     logger.info("Starting garbage collection for old uploads", {

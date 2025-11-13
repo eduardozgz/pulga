@@ -53,6 +53,7 @@ export const roomSchema = {
     room: (roomId: string) => `room:${roomId}`,
     users: (roomId: string) => `room:${roomId}:users`,
     state: (roomId: string) => `room:${roomId}:state`,
+    lastActivity: (roomId: string) => `room:${roomId}:last-activity`,
   },
   gateway: {
     join: {
