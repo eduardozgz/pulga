@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Drawer, useMediaQuery } from "@mui/material";
 import { Outlet } from "react-router";
 
@@ -8,13 +8,8 @@ import { DrawerStateContext } from "./drawer-state";
 const drawerWidth = 299;
 
 export default function MainLayout() {
-  const isMobile = useMediaQuery((theme) => theme.breakpoints.down("md"));
+  const isMobile = useMediaQuery("@media (max-width:899.95px)");
   const [isDrawerOpen, setIsDrawerOpen] = useState(!isMobile);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setIsDrawerOpen(!isMobile);
-  }, [isMobile]);
 
   return (
     <DrawerStateContext.Provider
@@ -36,7 +31,7 @@ export default function MainLayout() {
           open={isDrawerOpen}
           onClose={() => setIsDrawerOpen(false)}
         >
-          <DrawerContent onNavigate={() => setIsDrawerOpen(false)} />
+          <DrawerContent />
         </Drawer>
 
         <div className="bg-background flex min-h-screen min-w-0 grow flex-col">

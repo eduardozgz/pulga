@@ -1,5 +1,7 @@
 // Updated types for usehooks-ts to support react 19
 
+import type { RefObject } from "react";
+
 declare module "usehooks-ts" {
   export function useEventListener<K extends keyof MediaQueryListEventMap>(
     eventName: K,

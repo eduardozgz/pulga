@@ -29,7 +29,7 @@ export const HLSVideo = forwardRef<HTMLVideoElement, HLSVideoProps>(
     // Initialize HLS
     useEffect(() => {
       const video = internalRef.current;
-      if (!video) return;
+      if (!video || !src) return;
 
       // Check if HLS is supported
       if (Hls.isSupported()) {

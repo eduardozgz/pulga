@@ -6,7 +6,6 @@ import LoadingScreen from "~/components/LoadingScreen";
 import Player from "~/components/player";
 import { api, rawApi } from "~/lib/api";
 import { useGateway } from "~/lib/gateway/gateway";
-import { showError } from "~/lib/showError";
 import { useAssertedSession } from "~/lib/useAssertedSession";
 import { routes } from "~/routes";
 
@@ -85,11 +84,6 @@ export default function PlayRoom({ className }: { className?: string }) {
     });
   }, [canModifyPlaying, roomManager]);
 
-  const handleError = useCallback((error: Error) => {
-    console.error("HLS Player error:", error);
-    showError(error);
-  }, []);
-
   // Loading states
   if (!hlsUrl) {
     return <LoadingScreen />;
@@ -107,7 +101,6 @@ export default function PlayRoom({ className }: { className?: string }) {
         onPlayingChange={handlePlayingChange}
         onTimestampChange={handleTimestampChange}
         onEnded={handleEnded}
-        onError={handleError}
       />
     </div>
   );

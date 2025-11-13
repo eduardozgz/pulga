@@ -130,7 +130,10 @@ export default function WaitingRoom({ room }: WaitingRoomProps) {
                 placeholder={t("page.rooms.room.chat.placeholder")}
               />
               <IconButton
-                onClick={handleSendMessage}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleSendMessage();
+                }}
                 aria-label={t("page.rooms.room.chat.send")}
               >
                 <Send />

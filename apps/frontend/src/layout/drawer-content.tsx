@@ -20,6 +20,7 @@ import { authClient } from "~/lib/auth";
 import { NavLinkBehavior } from "~/lib/mui-rr";
 import { routes } from "~/routes";
 import Logo from "../components/Logo";
+import { useDrawerState } from "./drawer-state";
 
 interface Item {
   label: string;
@@ -51,6 +52,7 @@ const items = (t: TFunction) =>
   ] satisfies Item[];
 
 function DrawerItem({ item }: { item: Item }) {
+  const { setIsOpen } = useDrawerState();
   const { data: session } = authClient.useSession();
 
   if (!session) {
@@ -74,6 +76,7 @@ function DrawerItem({ item }: { item: Item }) {
       className={
         "my-2 rounded-md hover:bg-primary/10 focus:bg-primary/10 focus-visible:bg-primary/10 [&.active]:bg-primary/20"
       }
+      onClick={() => setIsOpen(false)}
     >
       <ListItemIcon className="text-inherit">{item.icon}</ListItemIcon>
       <ListItemText primary={item.label} />
@@ -81,7 +84,7 @@ function DrawerItem({ item }: { item: Item }) {
   );
 }
 
-export default function DrawerContent(_: { onNavigate: () => void }) {
+export default function DrawerContent() {
   const { t } = useTranslation();
   return (
     <div className="flex h-full flex-col overflow-auto">

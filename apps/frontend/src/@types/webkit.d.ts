@@ -1,4 +1,5 @@
 // Type declarations for webkit-specific fullscreen APIs used in iOS Safari
+
 export {};
 
 declare global {
@@ -8,8 +9,12 @@ declare global {
     webkitExitFullscreen?: () => Promise<void>;
   }
 
+  interface Element {
+    requestFullscreen?: (options?: FullscreenOptions) => Promise<void>;
+  }
+
   interface HTMLElement {
-    webkitRequestFullscreen?: () => Promise<void>;
+    webkitRequestFullscreen?: (options?: FullscreenOptions) => Promise<void>;
   }
 
   interface HTMLVideoElement {
@@ -17,7 +22,7 @@ declare global {
     webkitExitFullscreen?: () => void;
     webkitSupportsFullscreen?: boolean;
     webkitDisplayingFullscreen?: boolean;
-    webkitRequestFullscreen?: () => Promise<void>;
+    webkitRequestFullscreen?: (options?: FullscreenOptions) => Promise<void>;
   }
 
   interface DocumentEventMap {
