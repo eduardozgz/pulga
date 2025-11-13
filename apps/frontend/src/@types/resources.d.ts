@@ -132,6 +132,8 @@ interface Resources {
         noRooms: "No rooms found";
         room: {
           chat: {
+            disable: "Disable chat";
+            enable: "Enable chat";
             placeholder: "Type your message...";
             send: "Send message";
           };

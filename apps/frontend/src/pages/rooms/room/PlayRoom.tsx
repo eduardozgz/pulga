@@ -1,5 +1,11 @@
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
+import {
+  Chat as ChatIcon,
+  SpeakerNotesOff as SpeakerNotesOffIcon,
+} from "@mui/icons-material";
+import { IconButton, Tooltip } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { useTypedParams } from "react-router-typesafe-routes";
 
 import LoadingScreen from "~/components/LoadingScreen";
@@ -8,6 +14,7 @@ import { api, rawApi } from "~/lib/api";
 import { useGateway } from "~/lib/gateway/gateway";
 import { useAssertedSession } from "~/lib/useAssertedSession";
 import { routes } from "~/routes";
+import PlayerChat from "./components/PlayerChat";
 
 export default function PlayRoom({
   className,
@@ -16,9 +23,11 @@ export default function PlayRoom({
   className?: string;
   topSlot?: React.ReactNode;
 }) {
+  const { t } = useTranslation();
   const { id } = useTypedParams(routes.rooms.details);
   const { roomManager } = useGateway();
   const session = useAssertedSession();
+  const [disableChat, setDisableChat] = useState(false);
 
   // Get room data
   const roomQuery = useQuery(api.rooms.get.queryOptions(id ?? ""));
@@ -108,6 +117,25 @@ export default function PlayRoom({
         onTimestampChange={handleTimestampChange}
         onEnded={handleEnded}
         topSlot={topSlot}
+        bottomRightActions={
+          <Tooltip
+            title={
+              disableChat
+                ? t("page.rooms.room.chat.enable")
+                : t("page.rooms.room.chat.disable")
+            }
+            slotProps={{
+              popper: {
+                container: () => document.fullscreenElement ?? document.body,
+              },
+            }}
+          >
+            <IconButton onClick={() => setDisableChat(!disableChat)}>
+              {disableChat ? <SpeakerNotesOffIcon /> : <ChatIcon />}
+            </IconButton>
+          </Tooltip>
+        }
+        bottomLeftSlot={<PlayerChat disable={disableChat} />}
       />
     </div>
   );

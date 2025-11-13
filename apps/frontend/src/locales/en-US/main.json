@@ -155,8 +155,10 @@
         "loading": "Loading room...",
         "roomTitle": "Room “{{name}}”",
         "chat": {
-          "placeholder": "Type your message...",
-          "send": "Send message"
+          "placeholder": "Type your message and press Enter to send",
+          "send": "Send message",
+          "enable": "Enable chat",
+          "disable": "Disable chat"
         },
         "noMovieSelected": "No movie selected",
         "session": {

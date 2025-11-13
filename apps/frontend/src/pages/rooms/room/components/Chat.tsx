@@ -1,21 +1,117 @@
 import { useEffect, useRef, useState } from "react";
 import { Avatar } from "@mui/material";
 
+import type { RoomLog } from "~/lib/gateway/use-room-manager";
 import { cn } from "~/lib/cn";
 import { useGateway } from "~/lib/gateway/gateway";
 import { getUserColor } from "~/lib/getUserColor";
+import { useSet } from "~/lib/hooks/useSet";
+
+export const ChatItem = ({
+  message,
+  compact,
+  disableColor,
+  opacity = 1,
+}: {
+  message: RoomLog;
+  compact?: boolean;
+  disableColor?: boolean;
+  opacity?: number;
+}) => (
+  <div
+    key={message.nonce}
+    className="flex flex-col gap-1 transition-opacity duration-300"
+    style={{ opacity }}
+  >
+    {message.id === "room:message" ? (
+      <div className={cn("flex gap-3", compact ? "gap-1" : "gap-3")}>
+        {!compact && (
+          <Avatar
+            src={message.payload.user.image ?? undefined}
+            alt=""
+            className="h-10 w-10"
+          >
+            {message.payload.user.name.charAt(0).toUpperCase()}
+          </Avatar>
+        )}
+        <div
+          className={cn(
+            "flex text-sm whitespace-pre-wrap",
+            compact ? "flex-row" : "flex-col",
+          )}
+        >
+          <span
+            className={cn("font-semibold", disableColor && "text-primary")}
+            style={{
+              color: disableColor
+                ? "currentColor"
+                : getUserColor(message.payload.user.id),
+            }}
+          >
+            {message.payload.user.name}
+          </span>
+          {compact && ": "}
+          <div className="text-wrap break-all text-text-primary">
+            {message.payload.content}
+          </div>
+        </div>
+      </div>
+    ) : (
+      <div className="text-xs text-text-secondary italic">
+        {message.id === "room:join"
+          ? `${message.payload.user.name} joined the room`
+          : `${message.payload.user.name} left the room`}
+      </div>
+    )}
+  </div>
+);
 
 interface ChatProps {
   className?: string;
   compact?: boolean;
   disableColor?: boolean;
+  showFullHistory?: boolean;
 }
 
-export default function Chat({ className, compact, disableColor }: ChatProps) {
+export default function Chat({
+  className,
+  compact,
+  disableColor,
+  showFullHistory = true,
+}: ChatProps) {
   const { roomManager } = useGateway();
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const messagesContainerRef = useRef<HTMLDivElement>(null);
   const [shouldAutoScroll, setShouldAutoScroll] = useState(true);
+  const [newMessageNonces, newMessageNoncesActions] = useSet<string>();
+  const previousLogsLength = useRef(roomManager.logs.length);
+
+  useEffect(() => {
+    const currentLength = roomManager.logs.length;
+
+    // Check if new messages were added
+    if (currentLength > previousLogsLength.current) {
+      const newMessages = roomManager.logs.slice(previousLogsLength.current);
+
+      newMessages.forEach((msg) => {
+        newMessageNoncesActions.add(msg.nonce);
+
+        // Calculate timeout based on message content length
+        const contentLength =
+          msg.id === "room:message" ? msg.payload.content.length : 50;
+        const timeout = Math.min(
+          Math.max(3000 + contentLength * 50, 2000),
+          10000,
+        );
+
+        setTimeout(() => {
+          newMessageNoncesActions.remove(msg.nonce);
+        }, timeout);
+      });
+    }
+
+    previousLogsLength.current = currentLength;
+  }, [newMessageNoncesActions, roomManager.logs]);
 
   // Check if user is scrolled to bottom
   const checkIfScrolledToBottom = () => {
@@ -36,6 +132,12 @@ export default function Chat({ className, compact, disableColor }: ChatProps) {
     setShouldAutoScroll(checkIfScrolledToBottom());
   };
 
+  // Calculate opacity for each message
+  const getMessageOpacity = (messageNonce: string) => {
+    if (showFullHistory) return 1;
+    return newMessageNonces.has(messageNonce) ? 1 : 0;
+  };
+
   return (
     <div
       ref={messagesContainerRef}
@@ -44,51 +146,13 @@ export default function Chat({ className, compact, disableColor }: ChatProps) {
     >
       <div className={cn("flex flex-col", compact ? "gap-1" : "gap-5")}>
         {roomManager.logs.map((message) => (
-          <div key={message.nonce} className="flex flex-col gap-1">
-            {message.id === "room:message" ? (
-              <div className={cn("flex gap-3", compact ? "gap-1" : "gap-3")}>
-                {!compact && (
-                  <Avatar
-                    src={message.payload.user.image ?? undefined}
-                    alt=""
-                    className="h-10 w-10"
-                  >
-                    {message.payload.user.name.charAt(0).toUpperCase()}
-                  </Avatar>
-                )}
-                <div
-                  className={cn(
-                    "flex text-sm whitespace-pre-wrap",
-                    compact ? "flex-row" : "flex-col",
-                  )}
-                >
-                  <span
-                    className={cn(
-                      "font-semibold",
-                      disableColor && "text-primary",
-                    )}
-                    style={{
-                      color: disableColor
-                        ? "currentColor"
-                        : getUserColor(message.payload.user.id),
-                    }}
-                  >
-                    {message.payload.user.name}
-                  </span>
-                  {compact && ": "}
-                  <div className="text-wrap break-all text-text-primary">
-                    {message.payload.content}
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div className="text-xs text-text-secondary italic">
-                {message.id === "room:join"
-                  ? `${message.payload.user.name} joined the room`
-                  : `${message.payload.user.name} left the room`}
-              </div>
-            )}
-          </div>
+          <ChatItem
+            key={message.nonce}
+            message={message}
+            compact={compact}
+            disableColor={disableColor}
+            opacity={getMessageOpacity(message.nonce)}
+          />
         ))}
         <div ref={messagesEndRef} />
       </div>

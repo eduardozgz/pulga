@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   FullscreenExit as FullscreenExitIcon,
   Fullscreen as FullscreenIcon,
@@ -21,7 +21,7 @@ import { useEventListener } from "usehooks-ts";
 
 import type { BufferedRange, PlayerProps } from "./types";
 import { HLSVideo } from "../hls-video";
-import { ShowControlsContext } from "./show-controls-context";
+import { PlayerContext } from "./player-context";
 import { useFrameRateDetection } from "./use-framerate-detection";
 import { useKeyboardShortcuts } from "./use-keyboard-shortcuts";
 import { formatTime, getBufferedRanges, toggleFullscreen } from "./utils";
@@ -269,13 +269,13 @@ export default function Player({
     void toggleFullscreen(containerRef.current, videoRef.current);
   }, []);
 
-  // Handle video click to toggle play/pause
-  const handleVideoClick = useCallback(() => {
-    togglePlayPause();
-  }, [togglePlayPause]);
+  const playerContextValue = useMemo(
+    () => ({ showControls, playing }),
+    [showControls, playing],
+  );
 
   return (
-    <ShowControlsContext.Provider value={showControls}>
+    <PlayerContext.Provider value={playerContextValue}>
       <Box
         component="figure"
         ref={containerRef}
@@ -299,13 +299,12 @@ export default function Player({
           ref={videoRef}
           src={src}
           onHlsError={onError}
-          onClick={handleVideoClick}
+          onClick={togglePlayPause}
           muted={muted}
           style={{
             width: "100%",
             height: "100%",
             display: "block",
-            cursor: "pointer",
           }}
         />
 
@@ -327,18 +326,16 @@ export default function Player({
 
         {/* Bottom Left Slot */}
         {bottomLeftSlot && (
-          <Fade in={showControls || !playing}>
-            <Box
-              sx={{
-                position: "absolute",
-                bottom: 100,
-                left: 16,
-                zIndex: 10,
-              }}
-            >
-              {bottomLeftSlot}
-            </Box>
-          </Fade>
+          <Box
+            sx={{
+              position: "absolute",
+              bottom: 100,
+              left: 16,
+              zIndex: 10,
+            }}
+          >
+            {bottomLeftSlot}
+          </Box>
         )}
 
         {/* Controls Overlay */}
@@ -531,7 +528,7 @@ export default function Player({
           </Box>
         </Fade>
       </Box>
-    </ShowControlsContext.Provider>
+    </PlayerContext.Provider>
   );
 }
 

@@ -153,8 +153,10 @@
         "loading": "Cargando sala...",
         "roomTitle": "Sala «{{name}}»",
         "chat": {
-          "placeholder": "Escribe tu mensaje...",
-          "send": "Enviar mensaje"
+          "placeholder": "Escribe tu mensaje y presiona Enter para enviar",
+          "send": "Enviar mensaje",
+          "enable": "Habilitar chat",
+          "disable": "Deshabilitar chat"
         },
         "noMovieSelected": "No se ha seleccionado ninguna película",
         "session": {
