@@ -13,12 +13,15 @@ import {
   IconButton,
   Slider,
   Stack,
+  Tooltip,
   Typography,
 } from "@mui/material";
+import { useTranslation } from "react-i18next";
 import { useEventListener } from "usehooks-ts";
 
 import type { BufferedRange, PlayerProps } from "./types";
 import { HLSVideo } from "../hls-video";
+import { ShowControlsContext } from "./show-controls-context";
 import { useFrameRateDetection } from "./use-framerate-detection";
 import { useKeyboardShortcuts } from "./use-keyboard-shortcuts";
 import { formatTime, getBufferedRanges, toggleFullscreen } from "./utils";
@@ -36,11 +39,12 @@ export default function Player({
   onError,
   bottomRightActions,
   topSlot,
+  bottomLeftSlot,
 }: PlayerProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const documentRef = useRef<Document>(document);
-
+  const { t } = useTranslation();
   const [duration, setDuration] = useState(0);
   const [currentTime, setCurrentTime] = useState(0);
   const [bufferedRanges, setBufferedRanges] = useState<BufferedRange[]>([]);
@@ -271,205 +275,263 @@ export default function Player({
   }, [togglePlayPause]);
 
   return (
-    <Box
-      component="figure"
-      ref={containerRef}
-      className={className}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={() => playing && setShowControls(false)}
-      sx={{
-        margin: 0,
-        position: "relative",
-        backgroundColor: "#000",
-        "& svg": {
-          filter: "drop-shadow(0 0px 4px rgba(0, 0, 0, 0.4))",
-        },
-        "& *": {
-          color: "white",
-          textShadow: "0 0px 4px rgba(0, 0, 0, 0.8)",
-        },
-      }}
-    >
-      <HLSVideo
-        ref={videoRef}
-        src={src}
-        onHlsError={onError}
-        onClick={handleVideoClick}
-        muted={muted}
-        style={{
-          width: "100%",
-          height: "100%",
-          display: "block",
-          cursor: "pointer",
+    <ShowControlsContext.Provider value={showControls}>
+      <Box
+        component="figure"
+        ref={containerRef}
+        className={className}
+        onMouseMove={handleMouseMove}
+        onMouseLeave={() => playing && setShowControls(false)}
+        sx={{
+          margin: 0,
+          position: "relative",
+          backgroundColor: "#000",
+          "& svg": {
+            filter: "drop-shadow(0 0px 4px rgba(0, 0, 0, 0.4))",
+          },
+          "& *": {
+            color: "white",
+            textShadow: "0 0px 4px rgba(0, 0, 0, 0.8)",
+          },
         }}
-      />
+      >
+        <HLSVideo
+          ref={videoRef}
+          src={src}
+          onHlsError={onError}
+          onClick={handleVideoClick}
+          muted={muted}
+          style={{
+            width: "100%",
+            height: "100%",
+            display: "block",
+            cursor: "pointer",
+          }}
+        />
 
-      {/* Top Slot */}
-      {topSlot && (
+        {/* Top Slot */}
+        {topSlot && (
+          <Fade in={showControls || !playing}>
+            <Box
+              sx={{
+                position: "absolute",
+                top: 0,
+                left: 0,
+                right: 0,
+              }}
+            >
+              {topSlot}
+            </Box>
+          </Fade>
+        )}
+
+        {/* Bottom Left Slot */}
+        {bottomLeftSlot && (
+          <Fade in={showControls || !playing}>
+            <Box
+              sx={{
+                position: "absolute",
+                bottom: 100,
+                left: 16,
+                zIndex: 10,
+              }}
+            >
+              {bottomLeftSlot}
+            </Box>
+          </Fade>
+        )}
+
+        {/* Controls Overlay */}
         <Fade in={showControls || !playing}>
           <Box
             sx={{
               position: "absolute",
-              top: 0,
+              bottom: 0,
               left: 0,
               right: 0,
+              background:
+                "linear-gradient(to top, rgba(0,0,0,0.5) 0%, rgba(0,0,0,0.2) 50%, transparent 100%)",
+              padding: 2,
+              paddingTop: 6,
+              zIndex: 5,
             }}
           >
-            {topSlot}
-          </Box>
-        </Fade>
-      )}
+            {/* Progress Bar with Buffer Indicator */}
+            <Box sx={{ position: "relative", marginBottom: 1 }}>
+              {/* Buffered Ranges Background */}
+              <Box
+                sx={{
+                  position: "absolute",
+                  left: 0,
+                  right: 0,
+                  top: "50%",
+                  transform: "translateY(-50%)",
+                  height: 4,
+                  pointerEvents: "none",
+                }}
+              >
+                {bufferedRanges.map((range, index) => (
+                  <Box
+                    key={index}
+                    sx={{
+                      position: "absolute",
+                      left: `${(range.start / (duration || 1)) * 100}%`,
+                      width: `${((range.end - range.start) / (duration || 1)) * 100}%`,
+                      height: "100%",
+                      backgroundColor: "rgba(255, 255, 255, 0.3)",
+                      borderRadius: 1,
+                    }}
+                  />
+                ))}
+              </Box>
 
-      {/* Controls Overlay */}
-      <Fade in={showControls || !playing}>
-        <Box
-          sx={{
-            position: "absolute",
-            bottom: 0,
-            left: 0,
-            right: 0,
-            background:
-              "linear-gradient(to top, rgba(0,0,0,0.5) 0%, rgba(0,0,0,0.2) 50%, transparent 100%)",
-            padding: 2,
-            paddingTop: 6,
-          }}
-        >
-          {/* Progress Bar with Buffer Indicator */}
-          <Box sx={{ position: "relative", marginBottom: 1 }}>
-            {/* Buffered Ranges Background */}
-            <Box
-              sx={{
-                position: "absolute",
-                left: 0,
-                right: 0,
-                top: "50%",
-                transform: "translateY(-50%)",
-                height: 4,
-                pointerEvents: "none",
-              }}
-            >
-              {bufferedRanges.map((range, index) => (
-                <Box
-                  key={index}
-                  sx={{
-                    position: "absolute",
-                    left: `${(range.start / (duration || 1)) * 100}%`,
-                    width: `${((range.end - range.start) / (duration || 1)) * 100}%`,
-                    height: "100%",
-                    backgroundColor: "rgba(255, 255, 255, 0.3)",
-                    borderRadius: 1,
-                  }}
-                />
-              ))}
+              {/* Progress Slider */}
+              <Slider
+                value={currentTime}
+                min={0}
+                max={duration || 100}
+                onChange={handleSeek}
+                onChangeCommitted={handleSeekCommitted}
+                disabled={disableTimestampChange}
+                sx={{
+                  padding: "4px 0",
+                  color: "white",
+                  "& .MuiSlider-thumb": {
+                    width: 12,
+                    height: 12,
+                    transition: "0.2s",
+                    boxShadow: "0 0px 2px rgba(0, 0, 0, 0.6)",
+                    ...(disableTimestampChange && {
+                      display: "none",
+                    }),
+
+                    "&:hover, &.Mui-focusVisible, &.Mui-active": {
+                      boxShadow: "0 0px 4px rgba(0, 0, 0, 0.7)",
+                    },
+                  },
+                  "& .MuiSlider-rail": {
+                    opacity: 0.3,
+                    boxShadow: "0 0px 3px rgba(0, 0, 0, 0.4)",
+                  },
+                  "& .MuiSlider-track": {
+                    border: "none",
+                    boxShadow: "0 0px 19px rgba(0, 0, 0, 0.5)",
+                  },
+                }}
+              />
             </Box>
 
-            {/* Progress Slider */}
-            <Slider
-              value={currentTime}
-              min={0}
-              max={duration || 100}
-              onChange={handleSeek}
-              onChangeCommitted={handleSeekCommitted}
-              disabled={disableTimestampChange}
-              sx={{
-                padding: "4px 0",
-                color: "white",
-                "& .MuiSlider-thumb": {
-                  width: 12,
-                  height: 12,
-                  transition: "0.2s",
-                  boxShadow: "0 0px 2px rgba(0, 0, 0, 0.6)",
-                  ...(disableTimestampChange && {
-                    display: "none",
-                  }),
+            {/* Control Buttons */}
+            <Stack direction="row" alignItems="center" spacing={1}>
+              {/* Play/Pause */}
+              {!disablePlayingChange && (
+                <Tooltip
+                  title={
+                    playing
+                      ? t("player.controls.pause")
+                      : t("player.controls.play")
+                  }
+                  slotProps={{
+                    popper: {
+                      container: () => containerRef.current ?? document.body,
+                    },
+                  }}
+                >
+                  <IconButton onClick={togglePlayPause}>
+                    {playing ? <PauseIcon /> : <PlayArrowIcon />}
+                  </IconButton>
+                </Tooltip>
+              )}
 
-                  "&:hover, &.Mui-focusVisible, &.Mui-active": {
-                    boxShadow: "0 0px 4px rgba(0, 0, 0, 0.7)",
+              {/* Volume */}
+              <Tooltip
+                title={
+                  muted
+                    ? t("player.controls.unmute")
+                    : t("player.controls.mute")
+                }
+                slotProps={{
+                  popper: {
+                    container: () => containerRef.current ?? document.body,
                   },
-                },
-                "& .MuiSlider-rail": {
-                  opacity: 0.3,
-                  boxShadow: "0 0px 3px rgba(0, 0, 0, 0.4)",
-                },
-                "& .MuiSlider-track": {
-                  border: "none",
-                  boxShadow: "0 0px 19px rgba(0, 0, 0, 0.5)",
-                },
-              }}
-            />
+                }}
+              >
+                <IconButton onClick={toggleMute}>
+                  {muted || volume === 0 ? <VolumeOffIcon /> : <VolumeUpIcon />}
+                </IconButton>
+              </Tooltip>
+
+              <Slider
+                value={muted ? 0 : volume}
+                min={0}
+                max={1}
+                step={0.01}
+                onChange={handleVolumeChange}
+                sx={{
+                  width: 80,
+                  color: "white",
+                  "& .MuiSlider-thumb": {
+                    width: 10,
+                    height: 10,
+                    transition: "0.2s",
+                    boxShadow: "0 0px 2px rgba(0, 0, 0, 0.6)",
+
+                    "&:hover, &.Mui-focusVisible, &.Mui-active": {
+                      boxShadow: "0 0px 4px rgba(0, 0, 0, 0.7)",
+                    },
+                  },
+                  "& .MuiSlider-rail": {
+                    opacity: 0.3,
+                    boxShadow: "0 0px 3px rgba(0, 0, 0, 0.4)",
+                  },
+                  "& .MuiSlider-track": {
+                    border: "none",
+                    boxShadow: "0 0px 19px rgba(0, 0, 0, 0.5)",
+                  },
+                }}
+              />
+
+              {/* Time Display */}
+              <Typography
+                variant="body2"
+                sx={{
+                  color: "white",
+                  minWidth: 100,
+                  pl: 2,
+                  textShadow: "0 0px 4px rgba(0, 0, 0, 0.8)",
+                }}
+              >
+                {formatTime(currentTime)} / {formatTime(duration)}
+              </Typography>
+
+              {/* Spacer */}
+              <Box sx={{ flexGrow: 1 }} />
+
+              {/* Bottom Right Actions Slot */}
+              {bottomRightActions}
+
+              {/* Fullscreen */}
+              <Tooltip
+                title={
+                  isFullscreen
+                    ? t("player.controls.exitFullscreen")
+                    : t("player.controls.enterFullscreen")
+                }
+                slotProps={{
+                  popper: {
+                    container: () => containerRef.current ?? document.body,
+                  },
+                }}
+              >
+                <IconButton onClick={handleToggleFullscreen}>
+                  {isFullscreen ? <FullscreenExitIcon /> : <FullscreenIcon />}
+                </IconButton>
+              </Tooltip>
+            </Stack>
           </Box>
-
-          {/* Control Buttons */}
-          <Stack direction="row" alignItems="center" spacing={1}>
-            {/* Play/Pause */}
-            {!disablePlayingChange && (
-              <IconButton onClick={togglePlayPause}>
-                {playing ? <PauseIcon /> : <PlayArrowIcon />}
-              </IconButton>
-            )}
-
-            {/* Volume */}
-            <IconButton onClick={toggleMute}>
-              {muted || volume === 0 ? <VolumeOffIcon /> : <VolumeUpIcon />}
-            </IconButton>
-
-            <Slider
-              value={muted ? 0 : volume}
-              min={0}
-              max={1}
-              step={0.01}
-              onChange={handleVolumeChange}
-              sx={{
-                width: 80,
-                color: "white",
-                "& .MuiSlider-thumb": {
-                  width: 10,
-                  height: 10,
-                  transition: "0.2s",
-                  boxShadow: "0 0px 2px rgba(0, 0, 0, 0.6)",
-
-                  "&:hover, &.Mui-focusVisible, &.Mui-active": {
-                    boxShadow: "0 0px 4px rgba(0, 0, 0, 0.7)",
-                  },
-                },
-                "& .MuiSlider-rail": {
-                  opacity: 0.3,
-                  boxShadow: "0 0px 3px rgba(0, 0, 0, 0.4)",
-                },
-                "& .MuiSlider-track": {
-                  border: "none",
-                  boxShadow: "0 0px 19px rgba(0, 0, 0, 0.5)",
-                },
-              }}
-            />
-
-            {/* Time Display */}
-            <Typography
-              variant="body2"
-              sx={{
-                color: "white",
-                minWidth: 100,
-                pl: 2,
-                textShadow: "0 0px 4px rgba(0, 0, 0, 0.8)",
-              }}
-            >
-              {formatTime(currentTime)} / {formatTime(duration)}
-            </Typography>
-
-            {/* Spacer */}
-            <Box sx={{ flexGrow: 1 }} />
-
-            {/* Bottom Right Actions Slot */}
-            {bottomRightActions}
-
-            {/* Fullscreen */}
-            <IconButton onClick={handleToggleFullscreen}>
-              {isFullscreen ? <FullscreenExitIcon /> : <FullscreenIcon />}
-            </IconButton>
-          </Stack>
-        </Box>
-      </Fade>
-    </Box>
+        </Fade>
+      </Box>
+    </ShowControlsContext.Provider>
   );
 }
 

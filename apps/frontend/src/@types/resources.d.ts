@@ -230,6 +230,16 @@ interface Resources {
       closeDrawer: "Close drawer";
       openDrawer: "Open drawer";
     };
+    player: {
+      controls: {
+        enterFullscreen: "Enter fullscreen";
+        exitFullscreen: "Exit fullscreen";
+        mute: "Mute";
+        pause: "Pause";
+        play: "Play";
+        unmute: "Unmute";
+      };
+    };
     serverErrors: {
       BAD_REQUEST: "Bad request";
       FORBIDDEN: "Forbidden";

@@ -11,6 +11,7 @@ export interface PlayerProps {
   onError?: (error: Error) => void;
   bottomRightActions?: React.ReactNode;
   topSlot?: React.ReactNode;
+  bottomLeftSlot?: React.ReactNode;
 }
 
 export interface BufferedRange {

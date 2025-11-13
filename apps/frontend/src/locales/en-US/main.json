@@ -21,6 +21,16 @@
   "languageSelector": {
     "label": "Change language"
   },
+  "player": {
+    "controls": {
+      "pause": "Pause",
+      "play": "Play",
+      "mute": "Mute",
+      "unmute": "Unmute",
+      "enterFullscreen": "Enter fullscreen",
+      "exitFullscreen": "Exit fullscreen"
+    }
+  },
   "page": {
     "authentication": {
       "login": {
