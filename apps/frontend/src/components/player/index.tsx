@@ -34,6 +34,8 @@ export default function Player({
   className,
   onEnded,
   onError,
+  bottomRightActions,
+  topSlot,
 }: PlayerProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -269,12 +271,24 @@ export default function Player({
   }, [togglePlayPause]);
 
   return (
-    <figure
+    <Box
+      component="figure"
       ref={containerRef}
       className={className}
       onMouseMove={handleMouseMove}
       onMouseLeave={() => playing && setShowControls(false)}
-      style={{ margin: 0, position: "relative", backgroundColor: "#000" }}
+      sx={{
+        margin: 0,
+        position: "relative",
+        backgroundColor: "#000",
+        "& svg": {
+          filter: "drop-shadow(0 0px 4px rgba(0, 0, 0, 0.4))",
+        },
+        "& *": {
+          color: "white",
+          textShadow: "0 0px 4px rgba(0, 0, 0, 0.8)",
+        },
+      }}
     >
       <HLSVideo
         ref={videoRef}
@@ -289,6 +303,22 @@ export default function Player({
           cursor: "pointer",
         }}
       />
+
+      {/* Top Slot */}
+      {topSlot && (
+        <Fade in={showControls || !playing}>
+          <Box
+            sx={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              right: 0,
+            }}
+          >
+            {topSlot}
+          </Box>
+        </Fade>
+      )}
 
       {/* Controls Overlay */}
       <Fade in={showControls || !playing}>
@@ -373,27 +403,13 @@ export default function Player({
           <Stack direction="row" alignItems="center" spacing={1}>
             {/* Play/Pause */}
             {!disablePlayingChange && (
-              <IconButton
-                onClick={togglePlayPause}
-                sx={{
-                  "& svg": {
-                    filter: "drop-shadow(0 0px 4px rgba(0, 0, 0, 0.8))",
-                  },
-                }}
-              >
+              <IconButton onClick={togglePlayPause}>
                 {playing ? <PauseIcon /> : <PlayArrowIcon />}
               </IconButton>
             )}
 
             {/* Volume */}
-            <IconButton
-              onClick={toggleMute}
-              sx={{
-                "& svg": {
-                  filter: "drop-shadow(0 0px 4px rgba(0, 0, 0, 0.8))",
-                },
-              }}
-            >
+            <IconButton onClick={toggleMute}>
               {muted || volume === 0 ? <VolumeOffIcon /> : <VolumeUpIcon />}
             </IconButton>
 
@@ -443,21 +459,17 @@ export default function Player({
             {/* Spacer */}
             <Box sx={{ flexGrow: 1 }} />
 
+            {/* Bottom Right Actions Slot */}
+            {bottomRightActions}
+
             {/* Fullscreen */}
-            <IconButton
-              onClick={handleToggleFullscreen}
-              sx={{
-                "& svg": {
-                  filter: "drop-shadow(0 0px 4px rgba(0, 0, 0, 0.8))",
-                },
-              }}
-            >
+            <IconButton onClick={handleToggleFullscreen}>
               {isFullscreen ? <FullscreenExitIcon /> : <FullscreenIcon />}
             </IconButton>
           </Stack>
         </Box>
       </Fade>
-    </figure>
+    </Box>
   );
 }
 

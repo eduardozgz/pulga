@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Settings as SettingsIcon } from "@mui/icons-material";
 import { IconButton } from "@mui/material";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -13,20 +13,34 @@ import { api } from "~/lib/api";
 import { useGateway } from "~/lib/gateway/gateway";
 import { useAssertedSession } from "~/lib/useAssertedSession";
 import { routes } from "~/routes";
+import PlayerPageBar from "./components/PlayerPageBar";
 import RoomSettingsDialog from "./components/RoomSettingsDialog";
 import SessionControlButton from "./components/SessionControlButton";
-import WaitingRoom from "./components/WaitingRoom";
 import PlayRoom from "./PlayRoom";
+import WaitingRoom from "./WaitingRoom";
 
 export default function Room() {
   const { id } = useTypedParams(routes.rooms.details);
+  const { i18n } = useTranslation();
   const queryClient = useQueryClient();
   const { roomManager, readyState } = useGateway();
   const navigate = useNavigate();
   const { t } = useTranslation();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const fullScreenContainerRef = useRef<HTMLDivElement>(null);
   const room = useQuery(api.rooms.get.queryOptions(id ?? ""));
   const session = useAssertedSession();
+  const movieQuery = useQuery({
+    ...api.movies.get.queryOptions(room.data?.movieId ?? ""),
+    enabled: !!room.data?.movieId,
+  });
+  const tmdbMovieQuery = useQuery({
+    ...api.tmdb.getMovieDetails.queryOptions(
+      movieQuery.data?.tmdbId ?? 0,
+      i18n.language,
+    ),
+    enabled: !!movieQuery.data?.tmdbId,
+  });
 
   useEffect(() => {
     if (!id || readyState !== ReadyState.OPEN) return;
@@ -66,37 +80,49 @@ export default function Room() {
 
   const isOwner = session.user.id === room.data.ownerId;
 
-  return (
-    <>
-      <PageBar
-        title={t("page.rooms.room.roomTitle", {
-          name: room.data.name,
-          interpolation: { escapeValue: false },
-        })}
+  const roomName = [
+    t("page.rooms.room.roomTitle", {
+      name: room.data.name,
+      interpolation: { escapeValue: false },
+    }),
+    tmdbMovieQuery.data?.title ?? movieQuery.data?.altTitle,
+  ]
+    .filter(Boolean)
+    .join(" • ");
+
+  const ownerActions = isOwner ? (
+    <div className="ml-auto flex items-center gap-2">
+      <SessionControlButton roomId={room.data.id} />
+      <IconButton
+        color="inherit"
+        onClick={() => setSettingsOpen(true)}
+        aria-label={t("page.rooms.room.settings.open")}
       >
-        {isOwner && (
-          <div className="ml-auto flex items-center gap-2">
-            <SessionControlButton roomId={room.data.id} />
-            <IconButton
-              color="inherit"
-              onClick={() => setSettingsOpen(true)}
-              aria-label={t("page.rooms.room.settings.open")}
-            >
-              <SettingsIcon />
-            </IconButton>
-          </div>
-        )}
-      </PageBar>
+        <SettingsIcon />
+      </IconButton>
+    </div>
+  ) : null;
+
+  return (
+    <div className="flex grow flex-col" ref={fullScreenContainerRef}>
       {roomManager.state.onWaitingRoom ? (
-        <WaitingRoom room={room.data} />
+        <>
+          <PageBar title={roomName}>{ownerActions}</PageBar>
+          <WaitingRoom room={room.data} />
+        </>
       ) : (
-        <PlayRoom className="flex max-h-[calc(100vh-96px)] grow" />
+        <PlayRoom
+          className="flex max-h-screen grow"
+          topSlot={
+            <PlayerPageBar title={roomName}>{ownerActions}</PlayerPageBar>
+          }
+        />
       )}
       <RoomSettingsDialog
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
         room={room.data}
       />
-    </>
+    </div>
   );
 }

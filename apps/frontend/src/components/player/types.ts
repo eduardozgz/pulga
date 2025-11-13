@@ -9,6 +9,8 @@ export interface PlayerProps {
   className?: string;
   onEnded?: () => void;
   onError?: (error: Error) => void;
+  bottomRightActions?: React.ReactNode;
+  topSlot?: React.ReactNode;
 }
 
 export interface BufferedRange {

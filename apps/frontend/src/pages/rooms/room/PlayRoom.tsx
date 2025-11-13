@@ -9,7 +9,13 @@ import { useGateway } from "~/lib/gateway/gateway";
 import { useAssertedSession } from "~/lib/useAssertedSession";
 import { routes } from "~/routes";
 
-export default function PlayRoom({ className }: { className?: string }) {
+export default function PlayRoom({
+  className,
+  topSlot,
+}: {
+  className?: string;
+  topSlot?: React.ReactNode;
+}) {
   const { id } = useTypedParams(routes.rooms.details);
   const { roomManager } = useGateway();
   const session = useAssertedSession();
@@ -101,6 +107,7 @@ export default function PlayRoom({ className }: { className?: string }) {
         onPlayingChange={handlePlayingChange}
         onTimestampChange={handleTimestampChange}
         onEnded={handleEnded}
+        topSlot={topSlot}
       />
     </div>
   );

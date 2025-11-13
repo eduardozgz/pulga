@@ -10,7 +10,7 @@ import { api } from "~/lib/api";
 import { useGateway } from "~/lib/gateway/gateway";
 import { randomGradient as randomGradientFn } from "~/lib/randomGradient";
 import Poster from "~/pages/movies/components/Poster";
-import Chat from "./Chat";
+import Chat from "./components/Chat";
 
 interface WaitingRoomProps {
   room: Room;
@@ -22,7 +22,6 @@ export default function WaitingRoom({ room }: WaitingRoomProps) {
   const { roomManager } = useGateway();
   const messageInputRef = useRef<HTMLInputElement>(null);
   const randomGradient = useMemo(() => randomGradientFn(), []);
-
   const movieQuery = useQuery({
     ...api.movies.get.queryOptions(room.movieId ?? ""),
     enabled: !!room.movieId,
