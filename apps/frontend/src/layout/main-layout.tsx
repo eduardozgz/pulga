@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Drawer, useMediaQuery } from "@mui/material";
 import { Outlet } from "react-router";
 
@@ -11,10 +11,22 @@ export default function MainLayout() {
   const isMobile = useMediaQuery("@media (max-width:899.95px)");
   const [isDrawerOpen, setIsDrawerOpen] = useState(!isMobile);
 
+  const onNavigate = useCallback(() => {
+    if (isMobile) {
+      setIsDrawerOpen(false);
+    }
+  }, [isMobile]);
+
+  const drawerState = useMemo(
+    () => ({
+      isOpen: isDrawerOpen,
+      setIsOpen: setIsDrawerOpen,
+      onNavigate: onNavigate,
+    }),
+    [isDrawerOpen, setIsDrawerOpen, onNavigate],
+  );
   return (
-    <DrawerStateContext.Provider
-      value={{ isOpen: isDrawerOpen, setIsOpen: setIsDrawerOpen }}
-    >
+    <DrawerStateContext.Provider value={drawerState}>
       <div className="flex">
         <Drawer
           sx={{

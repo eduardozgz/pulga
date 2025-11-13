@@ -52,7 +52,7 @@ const items = (t: TFunction) =>
   ] satisfies Item[];
 
 function DrawerItem({ item }: { item: Item }) {
-  const { setIsOpen } = useDrawerState();
+  const { onNavigate } = useDrawerState();
   const { data: session } = authClient.useSession();
 
   if (!session) {
@@ -76,7 +76,7 @@ function DrawerItem({ item }: { item: Item }) {
       className={
         "my-2 rounded-md hover:bg-primary/10 focus:bg-primary/10 focus-visible:bg-primary/10 [&.active]:bg-primary/20"
       }
-      onClick={() => setIsOpen(false)}
+      onClick={onNavigate}
     >
       <ListItemIcon className="text-inherit">{item.icon}</ListItemIcon>
       <ListItemText primary={item.label} />
