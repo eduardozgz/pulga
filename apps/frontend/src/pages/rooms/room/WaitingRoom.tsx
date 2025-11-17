@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Send } from "@mui/icons-material";
 import { Divider, IconButton, Typography } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
@@ -8,7 +8,7 @@ import type { Room } from "@app/common/schemas/room";
 
 import { api } from "~/lib/api";
 import { useGateway } from "~/lib/gateway/gateway";
-import { randomGradient as randomGradientFn } from "~/lib/randomGradient";
+import { useRandomGradient } from "~/lib/randomGradient";
 import Poster from "~/pages/movies/components/Poster";
 import Chat from "./components/Chat";
 
@@ -21,7 +21,7 @@ export default function WaitingRoom({ room }: WaitingRoomProps) {
   const [message, setMessage] = useState("");
   const { roomManager } = useGateway();
   const messageInputRef = useRef<HTMLInputElement>(null);
-  const randomGradient = useMemo(() => randomGradientFn(), []);
+  const randomGradient = useRandomGradient(room.id);
   const movieQuery = useQuery({
     ...api.movies.get.queryOptions(room.movieId ?? ""),
     enabled: !!room.movieId,
@@ -81,6 +81,7 @@ export default function WaitingRoom({ room }: WaitingRoomProps) {
             movie={movieQuery.data}
             tmdbMovie={tmdbMovieQuery.data}
             className="hidden shadow-lg sm:block"
+            gradientSeed={room.id}
           />
           <div className="flex flex-col gap-3">
             <Typography variant="h4" component="h1" className="font-bold">

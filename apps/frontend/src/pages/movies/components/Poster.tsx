@@ -1,10 +1,8 @@
-import { useMemo } from "react";
-
 import type { Movie } from "@app/common/schemas/movie";
 import type { TmdbMovieDetails } from "@app/common/schemas/tmdb";
 
 import { cn } from "~/lib/cn";
-import { randomGradient as randomGradientFn } from "~/lib/randomGradient";
+import { useRandomGradient } from "~/lib/randomGradient";
 import { useIntersectionObserver } from "~/lib/useIntersectionObserver";
 
 export default function Poster({
@@ -13,6 +11,7 @@ export default function Poster({
   className,
   children,
   disableGradient,
+  gradientSeed,
   onClick,
 }: {
   movie?: Movie;
@@ -20,6 +19,7 @@ export default function Poster({
   className?: string;
   children?: React.ReactNode;
   disableGradient?: boolean;
+  gradientSeed?: string | number;
   onClick?: () => void;
 }) {
   const { isIntersecting, ref } = useIntersectionObserver({
@@ -29,10 +29,7 @@ export default function Poster({
     scrollMargin: "700px",
   });
 
-  const randomGradient = useMemo(
-    () => (disableGradient ? undefined : randomGradientFn()),
-    [disableGradient],
-  );
+  const randomGradient = useRandomGradient(gradientSeed);
 
   return (
     <div
@@ -47,7 +44,7 @@ export default function Poster({
               backgroundImage: `url(${tmdbMovie.posterUrl})`,
             }
           : {
-              backgroundImage: randomGradient,
+              backgroundImage: disableGradient ? undefined : randomGradient,
               backgroundBlendMode: "screen",
             }
       }

@@ -1,12 +1,32 @@
-export const randomGradient = () => {
-  const randomHexColor = (disabledChannel: number) =>
-    `#${Math.floor((Math.random() * 0xffffff) & ~disabledChannel)
+import { useMemo } from "react";
+
+export const randomGradient = (seed?: number | string) => {
+  const seedNumber =
+    typeof seed === "string"
+      ? seed.split("").reduce((acc, char) => acc + char.charCodeAt(0), 0)
+      : seed;
+
+  let seedCounter = 0;
+
+  const randomNumber = () => {
+    if (!seedNumber) return Math.random();
+
+    return Math.floor(Math.sin(seedNumber * ++seedCounter));
+  };
+
+  const randomHexColor = (disabledChannel: number) => {
+    return `#${Math.floor((randomNumber() * 0xffffff) & ~disabledChannel)
       .toString(16)
       .padStart(6, "0")}`;
+  };
 
-  const randomAngle = () => Math.floor(Math.random() * 360);
+  const randomAngle = () => Math.floor(randomNumber() * 360);
 
   return `linear-gradient(${randomAngle()}deg, ${randomHexColor(0xff0000)}, ${randomHexColor(0x00ff00)}),
   linear-gradient(${randomAngle()}deg, ${randomHexColor(0x0000ff)}, ${randomHexColor(0x0000ff)}),
   linear-gradient(${randomAngle()}deg, ${randomHexColor(0xff0000)}, ${randomHexColor(0x0000ff)})`;
+};
+
+export const useRandomGradient = (seed?: number | string) => {
+  return useMemo(() => randomGradient(seed), [seed]);
 };
