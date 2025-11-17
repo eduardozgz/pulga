@@ -11,7 +11,8 @@ export const randomGradient = (seed?: number | string) => {
   const randomNumber = () => {
     if (!seedNumber) return Math.random();
 
-    return Math.floor(Math.sin(seedNumber * ++seedCounter));
+    const x = Math.sin(seedNumber * ++seedCounter);
+    return x - Math.floor(x);
   };
 
   const randomHexColor = (disabledChannel: number) => {
