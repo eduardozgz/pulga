@@ -32,6 +32,9 @@ const ffprobeOutputSchema = z.object({
       index: z.number(),
       codec_type: z.string(),
       codec_name: z.string().optional(),
+      bit_rate: z.coerce.number().optional(),
+      width: z.number().optional(),
+      height: z.number().optional(),
       tags: z.object({
         language: z.string().default("eng"),
         title: z.string().optional(),
@@ -71,6 +74,9 @@ export class FfmpegService {
         const codecType = s.codec_type;
         const codecName = s.codec_name;
         const language = s.tags.language;
+        const bitrate = s.bit_rate ?? null;
+        const width = s.width ?? null;
+        const height = s.height ?? null;
 
         if (codecType === "video")
           return {
@@ -80,6 +86,10 @@ export class FfmpegService {
             name:
               s.tags.title ??
               `Video ${codecName ? `(${codecName})` : `Track ${index}`}`,
+            codec: codecName ?? null,
+            bitrate,
+            width,
+            height,
           };
         if (codecType === "audio")
           return {
@@ -89,6 +99,10 @@ export class FfmpegService {
             name:
               s.tags.title ??
               `Audio ${language !== "eng" ? `- ${language}` : ""} ${codecName ? `(${codecName})` : `Track ${index}`}`.trim(),
+            codec: codecName ?? null,
+            bitrate,
+            width,
+            height,
           };
         if (codecType === "subtitle") {
           if (!codecName || !TEXT_SUBTITLE_CODECS.has(codecName)) {
@@ -102,6 +116,10 @@ export class FfmpegService {
             type: MediaType.SUBTITLES,
             language,
             name: s.tags.title ?? `Subtitles - ${language}`,
+            codec: codecName,
+            bitrate,
+            width,
+            height,
           };
         }
 

@@ -159,6 +159,10 @@ type UploadStream {
   name     String
   type     MediaType
   language String
+  codec    String?
+  bitrate  Int?
+  width    Int?
+  height   Int?
 }
 
 model Upload {
