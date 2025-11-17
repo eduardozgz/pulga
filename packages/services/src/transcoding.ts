@@ -60,7 +60,6 @@ export class TranscodingService {
         width: incoming.settings.width ?? null,
         height: incoming.settings.height ?? null,
         codec: incoming.settings.codec ?? null,
-        preset: incoming.settings.preset ?? null,
       };
 
       // Check if settings have changed using deep equality

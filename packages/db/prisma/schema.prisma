@@ -146,7 +146,6 @@ type TranscodingSettings {
   width   Int?
   height  Int?
   codec   String?
-  preset  String?
 }
 
 enum MediaType {
@@ -187,12 +186,4 @@ model Upload {
   @@index([uploaderId])
   @@index([completed])
   @@map("upload")
-}
-
-model TranscodingPreset {
-  id       String              @id @default(auto()) @map("_id") @db.ObjectId
-  name     String
-  settings TranscodingSettings
-
-  @@map("transcoding_preset")
 }

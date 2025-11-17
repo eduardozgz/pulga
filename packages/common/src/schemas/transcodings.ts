@@ -13,7 +13,6 @@ export const transcodingSettingsSchema = z.object({
   width: z.number().nullable(),
   height: z.number().nullable(),
   codec: z.string().nullable(),
-  preset: z.string().nullable(),
 });
 
 export const transcodingObjectSchema = z.object({
