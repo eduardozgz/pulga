@@ -67,6 +67,26 @@ export const deleteRoom = async (req: Request, res: Response) => {
   return res.sendStatus(204);
 };
 
+export const getRoomUsers = async (req: Request, res: Response) => {
+  const roomId = roomSchema.api.getUsers.input.params.parse(req.params).id;
+
+  const users = await RoomService.getUsers(roomId);
+
+  return res.json(
+    users satisfies z.infer<typeof roomSchema.api.getUsers.output>,
+  );
+};
+
+export const getRoomState = async (req: Request, res: Response) => {
+  const roomId = roomSchema.api.getState.input.params.parse(req.params).id;
+
+  const state = await RoomService.getState(roomId);
+
+  return res.json(
+    state satisfies z.infer<typeof roomSchema.api.getState.output>,
+  );
+};
+
 const socketsRoom = new Map<WebSocket, string>();
 export const handleRoomGatewayEvent: GatewayHandler = {
   incomingMessage: async (socket, { id, payload }, userId) => {

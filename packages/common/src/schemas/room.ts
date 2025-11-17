@@ -40,6 +40,10 @@ export const stateObjectSchema = z.object({
   timestampIssueDate: z.coerce.date(),
 });
 
+export const usersObjectSchema = z.array(
+  z.object({ id: z.string(), name: z.string() }),
+);
+
 const GATEWAY_EVENT_ID_PREFIX = "room:" as const;
 
 export const roomSchema = {
@@ -111,7 +115,7 @@ export const roomSchema = {
     users: {
       sub: z.object({
         id: z.literal(`${GATEWAY_EVENT_ID_PREFIX}users`),
-        payload: z.array(z.object({ id: z.string(), name: z.string() })),
+        payload: usersObjectSchema,
       }),
     },
     staleData: {
@@ -173,6 +177,24 @@ export const roomSchema = {
           id: z.string(),
         }),
       },
+    },
+
+    getUsers: {
+      input: {
+        params: z.object({
+          id: z.string(),
+        }),
+      },
+      output: usersObjectSchema,
+    },
+
+    getState: {
+      input: {
+        params: z.object({
+          id: z.string(),
+        }),
+      },
+      output: stateObjectSchema,
     },
   },
 };

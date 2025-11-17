@@ -338,6 +338,18 @@ const rawApi = {
     delete: async (id: string) => {
       await request("DELETE", `rooms/${id}`);
     },
+
+    getUsers: async (id: string) => {
+      return await request("GET", `rooms/${id}/users`).then((data) =>
+        roomSchema.api.getUsers.output.parse(data),
+      );
+    },
+
+    getState: async (id: string) => {
+      return await request("GET", `rooms/${id}/state`).then((data) =>
+        roomSchema.api.getState.output.parse(data),
+      );
+    },
   },
 };
 
@@ -433,5 +445,7 @@ export const api = {
     create: createMutationBuilder(["rooms", "create"], rawApi.rooms.create),
     update: createMutationBuilder(["rooms", "update"], rawApi.rooms.update),
     delete: createMutationBuilder(["rooms", "delete"], rawApi.rooms.delete),
+    getUsers: createQueryBuilder(["rooms", "getUsers"], rawApi.rooms.getUsers),
+    getState: createQueryBuilder(["rooms", "getState"], rawApi.rooms.getState),
   },
 };
