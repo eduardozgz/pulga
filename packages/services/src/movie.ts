@@ -3,6 +3,7 @@ import type z4 from "zod/v4";
 import type { movieSchema, MovieUpdate } from "@app/common/schemas/movie";
 import type { TranscodingUpdate } from "@app/common/schemas/transcodings";
 import type { Prisma, Upload } from "@app/db";
+import { KnownError } from "@app/common/errors";
 import { db, MediaType } from "@app/db";
 
 import { TmdbService } from "./tmdb";
@@ -264,6 +265,20 @@ export class MovieService {
     }
 
     if (!movie.published && userUpdateData.published) {
+      // Check if there's at least one ready transcoding before publishing
+      const movieTranscodings = await db.movieTranscodings.findUnique({
+        where: { movieId: id },
+      });
+
+      const hasReadyTranscoding =
+        movieTranscodings?.transcodings.some(
+          (transcoding) => transcoding.ready,
+        ) ?? false;
+
+      if (!hasReadyTranscoding) {
+        throw new KnownError("NO_READY_TRANSCODING");
+      }
+
       updateData.publishedAt = new Date();
     }
 

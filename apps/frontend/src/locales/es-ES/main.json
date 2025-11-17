@@ -4,7 +4,8 @@
     "NOT_FOUND": "No encontrado",
     "UNAUTHORIZED": "No autorizado",
     "FORBIDDEN": "Prohibido",
-    "BAD_REQUEST": "Solicitud incorrecta"
+    "BAD_REQUEST": "Solicitud incorrecta",
+    "NO_READY_TRANSCODING": "No es posible publicar si no hay al menos una transcodificación completada"
   },
   "main-layout": {
     "drawer": {

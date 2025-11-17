@@ -5,6 +5,7 @@ export const KnownErrorNames = [
   "FORBIDDEN",
   "BAD_REQUEST",
   "INTERNAL_SERVER_ERROR",
+  "NO_READY_TRANSCODING",
 ] as const;
 export type KnownErrorNames = (typeof KnownErrorNames)[number];
 

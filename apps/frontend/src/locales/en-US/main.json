@@ -4,7 +4,8 @@
     "NOT_FOUND": "Not found",
     "UNAUTHORIZED": "Not authorized",
     "FORBIDDEN": "Forbidden",
-    "BAD_REQUEST": "Bad request"
+    "BAD_REQUEST": "Bad request",
+    "NO_READY_TRANSCODING": "Unable to publish without at least one transcoding finished"
   },
   "main-layout": {
     "drawer": {

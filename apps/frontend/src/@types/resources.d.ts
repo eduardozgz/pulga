@@ -134,7 +134,7 @@ interface Resources {
           chat: {
             disable: "Disable chat";
             enable: "Enable chat";
-            placeholder: "Type your message...";
+            placeholder: "Type your message and press Enter to send";
             send: "Send message";
           };
           loading: "Loading room...";
@@ -246,6 +246,7 @@ interface Resources {
       BAD_REQUEST: "Bad request";
       FORBIDDEN: "Forbidden";
       NOT_FOUND: "Not found";
+      NO_READY_TRANSCODING: "Unable to publish without at least one transcoding finished";
       UNAUTHORIZED: "Not authorized";
       UNKNOWN_ERROR: "Unknown error";
     };
