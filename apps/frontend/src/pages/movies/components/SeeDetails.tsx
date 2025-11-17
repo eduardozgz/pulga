@@ -17,9 +17,12 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { useTypedParams } from "react-router-typesafe-routes";
 
+import { hasPermission, Permission } from "@app/common/permissions";
+
 import { api } from "~/lib/api";
 import { cn } from "~/lib/cn";
 import { LinkBehavior } from "~/lib/mui-rr";
+import { useAssertedSession } from "~/lib/useAssertedSession";
 import { routes } from "~/routes";
 import Poster from "./Poster";
 
@@ -29,6 +32,7 @@ export default function SeeDetails() {
   const navigate = useNavigate();
   const { i18n } = useTranslation();
   const { id } = useTypedParams(routes.movies.details);
+  const session = useAssertedSession();
 
   const { data: tmdbGenres } = useQuery({
     ...api.tmdb.getGenres.queryOptions(i18n.language),
@@ -88,15 +92,17 @@ export default function SeeDetails() {
               <CloseIcon />
             </IconButton>
           </Tooltip>
-          <LinkBehavior
-            href={routes.movies.edit.$buildPath({ params: { id: id ?? "" } })}
-          >
-            <Tooltip title={t("page.movies.details.editMovie")}>
-              <IconButton>
-                <TuneIcon />
-              </IconButton>
-            </Tooltip>
-          </LinkBehavior>
+          {hasPermission(session.user.permissions, Permission.PROCESSOR) && (
+            <LinkBehavior
+              href={routes.movies.edit.$buildPath({ params: { id: id ?? "" } })}
+            >
+              <Tooltip title={t("page.movies.details.editMovie")}>
+                <IconButton>
+                  <TuneIcon />
+                </IconButton>
+              </Tooltip>
+            </LinkBehavior>
+          )}
         </div>
         <div
           className={cn(
