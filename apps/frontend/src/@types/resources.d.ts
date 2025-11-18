@@ -152,6 +152,7 @@ interface Resources {
               message: "Are you sure you want to stop the session? Everyone will be sent back to the waiting room.";
               title: "Stop session";
             };
+            noMovieSelected: "Cannot start session: No movie selected";
             start: "Start session";
             stop: "Stop session";
           };

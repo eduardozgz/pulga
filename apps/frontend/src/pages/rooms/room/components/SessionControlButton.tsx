@@ -8,6 +8,7 @@ import {
   DialogContentText,
   DialogTitle,
   IconButton,
+  Tooltip,
 } from "@mui/material";
 import { useTranslation } from "react-i18next";
 
@@ -15,11 +16,13 @@ import { useGateway } from "~/lib/gateway/gateway";
 
 interface SessionControlButtonProps {
   roomId: string;
+  movieId: string | null;
   className?: string;
 }
 
 export default function SessionControlButton({
   roomId: _roomId,
+  movieId,
   className,
 }: SessionControlButtonProps) {
   const { t } = useTranslation();
@@ -41,23 +44,38 @@ export default function SessionControlButton({
   };
 
   const handleButtonClick = () => {
+    // Prevent starting if no movie is selected
+    if (state.onWaitingRoom && !movieId) {
+      return;
+    }
     setConfirmDialogOpen(state.onWaitingRoom ? "start" : "stop");
   };
 
+  const isStartDisabled = state.onWaitingRoom && !movieId;
+
   return (
     <>
-      <IconButton
-        className={className}
-        color="inherit"
-        onClick={handleButtonClick}
-        aria-label={
-          state.onWaitingRoom
-            ? t("page.rooms.room.session.start")
-            : t("page.rooms.room.session.stop")
+      <Tooltip
+        title={
+          isStartDisabled ? t("page.rooms.room.session.noMovieSelected") : ""
         }
       >
-        {state.onWaitingRoom ? <PlayIcon /> : <StopIcon />}
-      </IconButton>
+        <span>
+          <IconButton
+            className={className}
+            color="inherit"
+            onClick={handleButtonClick}
+            disabled={isStartDisabled}
+            aria-label={
+              state.onWaitingRoom
+                ? t("page.rooms.room.session.start")
+                : t("page.rooms.room.session.stop")
+            }
+          >
+            {state.onWaitingRoom ? <PlayIcon /> : <StopIcon />}
+          </IconButton>
+        </span>
+      </Tooltip>
 
       <Dialog
         open={confirmDialogOpen !== null}

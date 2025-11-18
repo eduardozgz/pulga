@@ -164,6 +164,7 @@
           "start": "Iniciar sesión",
           "stop": "Detener sesión",
           "cancel": "Cancelar",
+          "noMovieSelected": "No se puede iniciar la sesión: No se ha seleccionado ninguna película",
           "confirmStart": {
             "title": "Iniciar sesión",
             "message": "¿Estás seguro de que quieres iniciar la sesión? La película comenzará a reproducirse para todos.",

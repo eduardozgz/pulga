@@ -93,7 +93,7 @@ export default function Room() {
 
   const ownerActions = isOwner ? (
     <div className="ml-auto flex items-center gap-2">
-      <SessionControlButton roomId={room.data.id} />
+      <SessionControlButton roomId={room.data.id} movieId={room.data.movieId} />
       <IconButton
         color="inherit"
         onClick={() => setSettingsOpen(true)}

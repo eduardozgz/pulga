@@ -166,6 +166,7 @@
           "start": "Start session",
           "stop": "Stop session",
           "cancel": "Cancel",
+          "noMovieSelected": "Cannot start session: No movie selected",
           "confirmStart": {
             "title": "Start session",
             "message": "Are you sure you want to start the session? The movie will start playing for everyone.",
