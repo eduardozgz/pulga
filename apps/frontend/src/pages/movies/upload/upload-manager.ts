@@ -1,4 +1,5 @@
 import { createContext, useContext } from "react";
+import { v4 as uuidv4 } from "uuid";
 
 export interface UploadStatus {
   cancelRequested: boolean;
@@ -46,7 +47,7 @@ export const createInitialStatus = (): UploadStatus => ({
 });
 
 export const createNewUpload = (file: File): Upload => ({
-  localId: crypto.randomUUID(),
+  localId: uuidv4(),
   filename: file.name,
   id: "",
   needsResume: false,

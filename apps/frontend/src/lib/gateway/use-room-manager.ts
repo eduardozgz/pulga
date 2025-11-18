@@ -1,6 +1,7 @@
 import type { z } from "zod/v4";
 import { useCallback, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { v4 as uuidv4 } from "uuid";
 
 import type {
   gatewayEventSchemaPub,
@@ -39,7 +40,7 @@ export const useRoomManager = () => {
 
   const _handleMessage = useCallback(
     (data: GatewayEventSub) => {
-      const eventNonce = crypto.randomUUID();
+      const eventNonce = uuidv4();
       if (data.id.startsWith("room:")) {
         switch (data.id) {
           case "room:state":
@@ -113,7 +114,7 @@ export const useRoomManager = () => {
         throw new Error("Unexpectedly missing session");
       }
 
-      const nonce = crypto.randomUUID();
+      const nonce = Math.random().toString(36).substring(2, 15);
       setLogs((prev) => [
         ...prev,
         {
