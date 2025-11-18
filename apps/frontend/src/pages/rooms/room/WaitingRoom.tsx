@@ -48,7 +48,7 @@ export default function WaitingRoom({ room }: WaitingRoomProps) {
     .join(" • ");
 
   return (
-    <div className="flex max-h-[calc(100vh-88px)] grow flex-col">
+    <div className="flex h-[calc(100dvh-88px)] grow flex-col">
       <div
         className="relative -mt-24 max-h-[300px] min-h-[300px] grow"
         style={
