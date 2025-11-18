@@ -29,7 +29,7 @@ export default function Poster({
     scrollMargin: "700px",
   });
 
-  const randomGradient = useRandomGradient(gradientSeed);
+  const randomGradient = useRandomGradient(gradientSeed ?? movie?.id);
 
   return (
     <div
