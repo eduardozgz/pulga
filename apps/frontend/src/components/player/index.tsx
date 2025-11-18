@@ -131,20 +131,29 @@ export default function Player({
           setMuted(true);
           try {
             await video.play();
+            console.log("Autoplay succeeded with muted audio");
+            // Video is now playing muted, no need to call onPlayingChange
+            // as the parent already thinks it's playing
           } catch (retryError) {
             console.error("Failed to play even with muted audio:", retryError);
+            // Autoplay failed completely, notify parent to update state
+            onPlayingChange?.(false);
             if (onError && retryError instanceof Error) {
               onError(retryError);
             }
           }
         } else if (onError && error instanceof Error) {
+          // For other types of errors during play attempt, also notify parent
+          if (playing) {
+            onPlayingChange?.(false);
+          }
           onError(error);
         }
       }
     };
 
     void playOrPause();
-  }, [playing, onError]);
+  }, [playing, onPlayingChange, onError]);
 
   // Update current time for display only (not for syncing)
   useEventListener(
@@ -301,6 +310,7 @@ export default function Player({
           onHlsError={onError}
           onClick={togglePlayPause}
           muted={muted}
+          disablePictureInPicture={disablePlayingChange}
           style={{
             width: "100%",
             height: "100%",
