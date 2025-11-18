@@ -46,7 +46,7 @@ export default function MainLayout() {
           <DrawerContent />
         </Drawer>
 
-        <div className="bg-background flex min-h-screen min-w-0 grow flex-col">
+        <div className="bg-background flex min-w-0 grow flex-col">
           <Outlet />
         </div>
       </div>

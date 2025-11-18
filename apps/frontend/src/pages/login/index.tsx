@@ -26,7 +26,7 @@ export default function Login() {
   };
 
   return (
-    <div className="h-screen w-screen">
+    <div className="h-lvh w-screen">
       <LanguageSelector className="absolute top-0 right-0 z-10 p-3 text-white" />
       <div className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden bg-cover bg-center">
         <div className="absolute h-full w-full bg-[url('/img/chay-garcia-877205-291002.webp')] bg-center bg-repeat-x"></div>

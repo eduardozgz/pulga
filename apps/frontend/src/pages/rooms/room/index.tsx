@@ -114,7 +114,7 @@ export default function Room() {
           </>
         ) : (
           <PlayRoom
-            className="flex max-h-screen grow"
+            className="flex h-dvh grow"
             topSlot={
               <PlayerPageBar title={roomName}>{ownerActions}</PlayerPageBar>
             }
