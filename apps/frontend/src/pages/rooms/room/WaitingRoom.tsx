@@ -1,4 +1,3 @@
-import { useRef, useState } from "react";
 import { Send } from "@mui/icons-material";
 import { Divider, IconButton, Typography } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
@@ -7,10 +6,10 @@ import { useTranslation } from "react-i18next";
 import type { Room } from "@app/common/schemas/room";
 
 import { api } from "~/lib/api";
-import { useGateway } from "~/lib/gateway/gateway";
 import { useRandomGradient } from "~/lib/randomGradient";
 import Poster from "~/pages/movies/components/Poster";
 import Chat from "./components/Chat";
+import { useChatInputState } from "./lib/chat-input-state";
 
 interface WaitingRoomProps {
   room: Room;
@@ -18,9 +17,7 @@ interface WaitingRoomProps {
 
 export default function WaitingRoom({ room }: WaitingRoomProps) {
   const { i18n, t } = useTranslation();
-  const [message, setMessage] = useState("");
-  const { roomManager } = useGateway();
-  const messageInputRef = useRef<HTMLInputElement>(null);
+  const { setInputRef, inputRef, submitMessage } = useChatInputState();
   const randomGradient = useRandomGradient(room.id);
   const movieQuery = useQuery({
     ...api.movies.get.queryOptions(room.movieId ?? ""),
@@ -50,15 +47,8 @@ export default function WaitingRoom({ room }: WaitingRoomProps) {
     .filter((tag) => tag !== null)
     .join(" • ");
 
-  const handleSendMessage = () => {
-    if (message.trim()) {
-      roomManager.sendMessage(message);
-      setMessage("");
-    }
-  };
-
   return (
-    <div className="flex max-h-[calc(100vh-96px)] grow flex-col">
+    <div className="flex max-h-[calc(100vh-88px)] grow flex-col">
       <div
         className="relative -mt-24 max-h-[300px] min-h-[300px] grow"
         style={
@@ -113,26 +103,18 @@ export default function WaitingRoom({ room }: WaitingRoomProps) {
             <Divider />
             <div
               className="flex cursor-text items-center gap-2 bg-white/5 p-4 focus-within:bg-white/10 hover:bg-white/10"
-              onClick={() => messageInputRef.current?.focus()}
+              onClick={() => inputRef.current?.focus()}
             >
               <input
-                ref={messageInputRef}
+                ref={setInputRef}
                 type="text"
                 className="w-full border-none p-2 outline-none placeholder:text-text-secondary"
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    handleSendMessage();
-                  }
-                }}
                 placeholder={t("page.rooms.room.chat.placeholder")}
               />
               <IconButton
                 onClick={(e) => {
                   e.stopPropagation();
-                  handleSendMessage();
+                  submitMessage();
                 }}
                 aria-label={t("page.rooms.room.chat.send")}
               >

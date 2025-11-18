@@ -16,6 +16,7 @@ import { routes } from "~/routes";
 import PlayerPageBar from "./components/PlayerPageBar";
 import RoomSettingsDialog from "./components/RoomSettingsDialog";
 import SessionControlButton from "./components/SessionControlButton";
+import { ChatInputStateProvider } from "./lib/chat-state-provider";
 import PlayRoom from "./PlayRoom";
 import WaitingRoom from "./WaitingRoom";
 
@@ -104,25 +105,27 @@ export default function Room() {
   ) : null;
 
   return (
-    <div className="flex grow flex-col" ref={fullScreenContainerRef}>
-      {roomManager.state.onWaitingRoom ? (
-        <>
-          <PageBar title={roomName}>{ownerActions}</PageBar>
-          <WaitingRoom room={room.data} />
-        </>
-      ) : (
-        <PlayRoom
-          className="flex max-h-screen grow"
-          topSlot={
-            <PlayerPageBar title={roomName}>{ownerActions}</PlayerPageBar>
-          }
+    <ChatInputStateProvider>
+      <div className="flex grow flex-col" ref={fullScreenContainerRef}>
+        {roomManager.state.onWaitingRoom ? (
+          <>
+            <PageBar title={roomName}>{ownerActions}</PageBar>
+            <WaitingRoom room={room.data} />
+          </>
+        ) : (
+          <PlayRoom
+            className="flex max-h-screen grow"
+            topSlot={
+              <PlayerPageBar title={roomName}>{ownerActions}</PlayerPageBar>
+            }
+          />
+        )}
+        <RoomSettingsDialog
+          open={settingsOpen}
+          onClose={() => setSettingsOpen(false)}
+          room={room.data}
         />
-      )}
-      <RoomSettingsDialog
-        open={settingsOpen}
-        onClose={() => setSettingsOpen(false)}
-        room={room.data}
-      />
-    </div>
+      </div>
+    </ChatInputStateProvider>
   );
 }
