@@ -8,7 +8,7 @@ export default function NotFound() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   return (
-    <div className="flex grow flex-col items-center justify-center">
+    <div className="flex h-dvh grow flex-col items-center justify-center">
       <h1 className="mb-4 text-4xl font-bold">{t("page.notFound.title")}</h1>
       <p className="text-center text-lg">{t("page.notFound.description")}</p>
       <div className="mt-4 flex gap-2">
