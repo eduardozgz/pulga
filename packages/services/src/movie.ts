@@ -109,9 +109,6 @@ export class MovieService {
           inputIndex: stream.index,
           settings: {
             codec: "h264",
-            bitrate: 15000000,
-            width: 1280,
-            height: 720,
           },
         };
       } else if (stream.type === MediaType.AUDIO) {
@@ -121,7 +118,6 @@ export class MovieService {
           inputIndex: stream.index,
           settings: {
             codec: "aac",
-            bitrate: 128000,
           },
         };
       } else {

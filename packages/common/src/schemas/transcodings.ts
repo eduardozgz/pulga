@@ -13,6 +13,9 @@ export const transcodingSettingsSchema = z.object({
   width: z.number().nullable(),
   height: z.number().nullable(),
   codec: z.string().nullable(),
+  hdrToSdr: z.boolean().nullable(),
+  audioChannels: z.number().nullable(),
+  audioNormalize: z.boolean().nullable(),
 });
 
 export const transcodingObjectSchema = z.object({

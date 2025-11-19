@@ -35,6 +35,10 @@ const ffprobeOutputSchema = z.object({
       bit_rate: z.coerce.number().optional(),
       width: z.number().optional(),
       height: z.number().optional(),
+      channels: z.number().optional(),
+      color_space: z.string().optional(),
+      color_transfer: z.string().optional(),
+      color_primaries: z.string().optional(),
       tags: z.object({
         language: z.string().default("eng"),
         title: z.string().optional(),
@@ -77,6 +81,14 @@ export class FfmpegService {
         const bitrate = s.bit_rate ?? null;
         const width = s.width ?? null;
         const height = s.height ?? null;
+        const channels = s.channels ?? null;
+
+        // Detect HDR based on color transfer and primaries
+        // HDR indicators: bt2020/smpte2084 (HDR10), arib-std-b67 (HLG)
+        const isHdr =
+          s.color_transfer === "smpte2084" || // HDR10
+          s.color_transfer === "arib-std-b67" || // HLG
+          s.color_primaries === "bt2020"; // Wide color gamut
 
         if (codecType === "video")
           return {
@@ -85,11 +97,13 @@ export class FfmpegService {
             language,
             name:
               s.tags.title ??
-              `Video ${codecName ? `(${codecName})` : `Track ${index}`}`,
+              `Video ${codecName ? `(${codecName})` : `Track ${index}`}${isHdr ? " [HDR]" : ""}`,
             codec: codecName ?? null,
             bitrate,
             width,
             height,
+            isHdr: isHdr || null,
+            channels: null,
           };
         if (codecType === "audio")
           return {
@@ -98,11 +112,13 @@ export class FfmpegService {
             language,
             name:
               s.tags.title ??
-              `Audio ${language !== "eng" ? `- ${language}` : ""} ${codecName ? `(${codecName})` : `Track ${index}`}`.trim(),
+              `Audio ${language !== "eng" ? `- ${language}` : ""} ${codecName ? `(${codecName})` : `Track ${index}`}${channels ? ` ${channels}ch` : ""}`.trim(),
             codec: codecName ?? null,
             bitrate,
-            width,
-            height,
+            width: null,
+            height: null,
+            isHdr: null,
+            channels,
           };
         if (codecType === "subtitle") {
           if (!codecName || !TEXT_SUBTITLE_CODECS.has(codecName)) {
@@ -117,9 +133,11 @@ export class FfmpegService {
             language,
             name: s.tags.title ?? `Subtitles - ${language}`,
             codec: codecName,
-            bitrate,
-            width,
-            height,
+            bitrate: null,
+            width: null,
+            height: null,
+            isHdr: null,
+            channels: null,
           };
         }
 
@@ -147,14 +165,58 @@ export class FfmpegService {
     ];
 
     if (uploadStream.type === MediaType.VIDEO) {
-      parameters.push(
-        "-c",
-        "h264_videotoolbox", // TODO support other video codecs, detect best encoder available
-      );
-      parameters.push("-b", `${transcodingSettings.bitrate ?? 15000000}`);
+      parameters.push("-c", "libx264"); // TODO support other video codecs
+      parameters.push("-preset", "medium"); // Encoding speed: ultrafast, fast, medium, slow, veryslow
+      parameters.push("-crf", "23"); // Quality: 18-28 (lower = better quality, 23 is default)
+
+      // Build video filter chain
+      const filters: string[] = [];
+
+      // Add scaling if width/height are specified
+      if (transcodingSettings.width && transcodingSettings.height) {
+        filters.push(
+          `scale=${transcodingSettings.width}:${transcodingSettings.height}:flags=lanczos`,
+        );
+      }
+
+      // Add HDR to SDR tone mapping if requested
+      if (transcodingSettings.hdrToSdr) {
+        // Proper HDR→SDR tone mapping filter chain
+        filters.push(
+          "zscale=t=linear:npl=100", // Convert to linear light
+          "format=gbrpf32le", // Convert to floating point
+          "zscale=p=bt709", // Convert to bt709 color primaries
+          "tonemap=tonemap=hable:desat=0", // Apply Hable tone mapping
+          "zscale=t=bt709:m=bt709:r=tv", // Set bt709 transfer/matrix
+          "format=yuv420p", // Final format
+        );
+      } else {
+        // Keep HDR, just ensure yuv420p for browser compatibility
+        filters.push("format=yuv420p");
+      }
+
+      parameters.push("-vf", filters.join(","));
+
+      // H.264 profile settings for better compatibility
+      parameters.push("-profile:v", "high");
+      parameters.push("-level", "4.1");
+      parameters.push("-pix_fmt", "yuv420p");
     } else if (uploadStream.type === MediaType.AUDIO) {
       parameters.push("-c", "aac"); // TODO support other audio codecs
-      parameters.push("-b", `${transcodingSettings.bitrate ?? 128000}`);
+      parameters.push("-b", `${transcodingSettings.bitrate ?? 192000}`);
+
+      // Audio channel configuration
+      if (transcodingSettings.audioChannels) {
+        parameters.push("-ac", `${transcodingSettings.audioChannels}`);
+      } else {
+        // Default to stereo for browser compatibility
+        parameters.push("-ac", "2");
+      }
+
+      // Audio normalization (loudnorm filter for EBU R128 standard)
+      if (transcodingSettings.audioNormalize) {
+        parameters.push("-af", "loudnorm=I=-16:TP=-1.5:LRA=11");
+      }
     }
 
     // Output parameters
@@ -237,8 +299,11 @@ export class FfmpegService {
       });
     }
 
+    // Capture stderr for debugging
+    let stderrOutput = "";
+
     ffmpeg.on("error", (error) => {
-      logger.error(error);
+      logger.error("FFmpeg process error:", error);
     });
 
     ffmpeg.on("close", (code, signal) => {
@@ -247,51 +312,72 @@ export class FfmpegService {
         code?.toString() ?? "unknown code",
         signal?.toString() ?? "unknown signal",
       );
+      if (code !== 0 && code !== null) {
+        logger.error("FFmpeg stderr output:", stderrOutput);
+      }
     });
 
-    data.pipe(ffmpeg.stdin);
+    // Handle stdin errors (e.g., broken pipe)
+    ffmpeg.stdin.on("error", (error) => {
+      if ("code" in error && error.code === "EPIPE") {
+        logger.warn("FFmpeg stdin closed early (EPIPE)");
+      } else {
+        logger.error("FFmpeg stdin error:", error);
+      }
+    });
+
+    data.pipe(ffmpeg.stdin).on("error", (error) => {
+      logger.error("Error piping data to FFmpeg:", error);
+    });
 
     // Parse progress from stderr
-    if (onProgress) {
-      let progressData: Record<string, string> = {};
-      let lastProgressReport = Date.now();
-      const progressThrottleMs = 1000; // Report progress max once per second
+    let progressData: Record<string, string> = {};
+    let lastProgressReport = Date.now();
+    const progressThrottleMs = 1000; // Report progress max once per second
 
-      ffmpeg.stderr.on("data", (chunk: Buffer) => {
-        const text = chunk.toString();
-        const lines = text.split("\n");
+    ffmpeg.stderr.on("data", (chunk: Buffer) => {
+      const text = chunk.toString();
+      stderrOutput += text; // Capture for debugging
+      const lines = text.split("\n");
 
-        for (const line of lines) {
-          // ffmpeg progress format: key=value
-          const trimmedLine = line.trim();
-          if (!trimmedLine) continue;
+      for (const line of lines) {
+        // ffmpeg progress format: key=value
+        const trimmedLine = line.trim();
+        if (!trimmedLine) continue;
 
-          const [key, ...valueParts] = trimmedLine.split("=");
-          if (key && valueParts.length > 0) {
-            const value = valueParts.join("="); // Handle cases where value contains '='
-            progressData[key.trim()] = value.trim();
+        // Log FFmpeg errors
+        if (trimmedLine.toLowerCase().includes("error")) {
+          logger.error("FFmpeg error:", trimmedLine);
+        }
+
+        const [key, ...valueParts] = trimmedLine.split("=");
+        if (key && valueParts.length > 0) {
+          const value = valueParts.join("="); // Handle cases where value contains '='
+          progressData[key.trim()] = value.trim();
+        }
+
+        // Check if we have a progress update (either continue or end)
+        if (trimmedLine.startsWith("progress=")) {
+          const now = Date.now();
+          if (now - lastProgressReport < progressThrottleMs) continue;
+          lastProgressReport = now;
+
+          const progress = FfmpegService.parseProgressStats(
+            progressData,
+            duration,
+          );
+
+          if (onProgress) {
+            onProgress(progress);
           }
 
-          // Check if we have a progress update (either continue or end)
-          if (trimmedLine.startsWith("progress=")) {
-            const now = Date.now();
-            if (now - lastProgressReport < progressThrottleMs) continue;
-            lastProgressReport = now;
-
-            const progress = FfmpegService.parseProgressStats(
-              progressData,
-              duration,
-            );
-            onProgress(progress);
-
-            // Check if progress is complete
-            if (progressData.progress === "end") {
-              progressData = {}; // Reset for next run
-            }
+          // Check if progress is complete
+          if (progressData.progress === "end") {
+            progressData = {}; // Reset for next run
           }
         }
-      });
-    }
+      }
+    });
 
     if (uploadStream.type === MediaType.SUBTITLES) {
       await new Promise<void>((resolve, reject) => {

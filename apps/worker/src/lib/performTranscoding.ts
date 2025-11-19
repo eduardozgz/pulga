@@ -1,10 +1,14 @@
 import assert from "node:assert";
+import fs from "node:fs";
+import fsp from "node:fs/promises";
+import os from "node:os";
 import { PassThrough } from "node:stream";
+import { pipeline as pipelinePromise } from "node:stream/promises";
 import type { z } from "zod/v4";
 
 import type { transcodingPerformPayloadSchema } from "@app/common/schemas/transcodings";
 import { transcodingCancelPayloadSchema } from "@app/common/schemas/transcodings";
-import logger from "@app/logger";
+import baseLogger from "@app/logger";
 import { redis } from "@app/redis";
 import { FfmpegService } from "@app/services/ffmpeg";
 import { MovieService } from "@app/services/movie";
@@ -15,6 +19,12 @@ async function performTranscodingAsync({
   movieId,
   transcodingId,
 }: z.infer<typeof transcodingPerformPayloadSchema>): Promise<void> {
+  const logger = baseLogger.child({
+    movieId,
+    transcodingId,
+    component: "performTransocingAsync",
+  });
+
   const movie = await MovieService.getMovie(movieId);
   const transcodings = await TranscodingService.get(movieId);
 
@@ -53,39 +63,95 @@ async function performTranscodingAsync({
     );
     assert(uploadStream);
 
-    // Create a combined stream from all parts
+    // Download parts on-demand with prefetching to avoid S3 timeout issues
+    // SeaweedFS closes idle connections, so we download parts and prefetch the next one
+    const sortedParts = [...upload.uploadedParts].sort((a, b) => a - b);
+    const tmpDir = `${os.tmpdir()}/pulga-parts-${movie.uploadId}-${crypto.randomUUID()}`;
+    await fsp.mkdir(tmpDir, { recursive: true });
+
+    logger.info(`Downloading ${sortedParts.length} parts to: ${tmpDir}`);
+
+    // Create a PassThrough stream that will be fed by parts as they're downloaded
     const combinedStream = new PassThrough();
 
-    // Pipe all parts sequentially into the combined stream
+    // Download and pipe parts with prefetching in the background
     void (async () => {
       try {
-        // Sort parts to ensure correct order
-        const sortedParts = [...upload.uploadedParts].sort((a, b) => a - b);
+        // Helper function to download a part
+        const downloadPart = async (partIndex: number): Promise<string> => {
+          const partFile = `${tmpDir}/part_${partIndex}.tmp`;
+          logger.info(`Downloading part ${partIndex}/${sortedParts.length}`);
 
-        for (const partIndex of sortedParts) {
           const partStream = await UploadService.getPart(
             movie.uploadId,
             partIndex,
           );
+          const writeStream = fs.createWriteStream(partFile);
 
-          // Wait for this part to finish before moving to the next
-          await new Promise<void>((resolve, reject) => {
-            partStream.pipe(combinedStream, { end: false });
-            partStream.on("end", resolve);
-            partStream.on("error", reject);
+          await pipelinePromise(partStream, writeStream);
+
+          logger.info(
+            `Part ${partIndex} downloaded (${fs.statSync(partFile).size} bytes)`,
+          );
+          return partFile;
+        };
+
+        // Download first part
+        assert(sortedParts[0] !== undefined);
+        let currentPartFile = await downloadPart(sortedParts[0]);
+
+        for (let i = 0; i < sortedParts.length; i++) {
+          const partIndex = sortedParts[i];
+          const nextPartIndex = sortedParts[i + 1];
+
+          let nextPartPromise: Promise<string> | null = null;
+          if (nextPartIndex !== undefined) {
+            nextPartPromise = downloadPart(nextPartIndex);
+          }
+
+          // Stream current part to FFmpeg
+          logger.info(`Streaming part ${partIndex} to FFmpeg`);
+          const readStream = fs.createReadStream(currentPartFile);
+
+          // Keep combinedStream open by passing { end: false }
+          await pipelinePromise(readStream, combinedStream, { end: false });
+
+          logger.info(`Part ${partIndex} consumed by FFmpeg`);
+
+          // Delete this part file after it's been consumed
+          await fsp.unlink(currentPartFile).catch((err) => {
+            logger.warn(`Failed to delete part ${partIndex}:`, err);
           });
+
+          // Wait for next part to finish downloading (if it was prefetched)
+          if (nextPartPromise) {
+            currentPartFile = await nextPartPromise;
+          }
         }
 
-        // All parts have been piped, end the combined stream
+        logger.info("All parts downloaded and piped, ending stream");
         combinedStream.end();
+
+        // Clean up temp directory
+        await fsp.rmdir(tmpDir).catch((err) => {
+          logger.warn("Failed to delete temp directory:", err);
+        });
       } catch (error) {
+        logger.error("Error in part download pipeline:", error);
         combinedStream.destroy(
           error instanceof Error ? error : new Error(String(error)),
         );
+        // Clean up on error
+        await fsp.rm(tmpDir, { recursive: true, force: true }).catch(() => {
+          // Ignore cleanup errors
+        });
       }
     })();
 
     // Transcode the combined stream
+    logger.info(
+      `Starting FFmpeg transcoding for movie ${movieId}, transcoding ${transcodingId}`,
+    );
     const generator = FfmpegService.transcode(
       combinedStream,
       uploadStream,
@@ -93,33 +159,52 @@ async function performTranscodingAsync({
       transcoding.settings,
       abortController.signal,
       (progress) => {
+        logger.info(
+          `Transcoding progress: ${progress.percent.toFixed(2)}% (${progress.fps} fps, ${progress.speed}x speed)`,
+        );
         // Store progress in Redis periodically
         void TranscodingService.updateProgress(
           movieId,
           transcoding.id,
           progress,
-        ).catch(() => {
-          // Ignore errors updating progress
+        ).catch((error) => {
+          logger.warn("Failed to update progress in Redis:", error);
         });
       },
     );
 
     // Save each output segment to S3
-    for await (const { filename, body } of generator) {
-      // Check if aborted
-      if (abortController.signal.aborted) {
-        throw new Error("Transcoding cancelled");
+    try {
+      for await (const { filename, body } of generator) {
+        // Check if aborted
+        if (abortController.signal.aborted) {
+          throw new Error("Transcoding cancelled");
+        }
+
+        logger.info(`Saving segment: ${filename}`);
+
+        try {
+          await TranscodingService.saveSegment(
+            movieId,
+            transcoding.id,
+            filename,
+            body,
+            abortController.signal,
+          );
+          logger.info(`Successfully saved segment: ${filename}`);
+        } catch (error) {
+          logger.error(`Failed to save segment (${filename}):`, error);
+          throw error;
+        }
       }
 
-      await TranscodingService.saveSegment(
-        movieId,
-        transcoding.id,
-        filename,
-        body,
-        abortController.signal,
-      );
+      logger.info(`Transcoding complete!`);
+    } catch (error) {
+      logger.error("Error during transcoding/upload loop:", error);
+      throw error;
     }
 
+    logger.info(`Marking transcoding as ready: ${transcodingId}`);
     await TranscodingService.markAsReady(movieId, transcoding.id);
   } finally {
     await TranscodingService.clearProgress(movieId, transcodingId);
@@ -134,6 +219,11 @@ export async function performTranscoding({
   transcodingId,
 }: z.infer<typeof transcodingPerformPayloadSchema>): Promise<void> {
   await TranscodingService.checkNotFrozen(movieId);
+  const logger = baseLogger.child({
+    movieId,
+    transcodingId,
+    component: "performTransocing",
+  });
   void performTranscodingAsync({ movieId, transcodingId }).catch((error) => {
     logger.error(error);
   });

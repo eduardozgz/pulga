@@ -60,6 +60,9 @@ export class TranscodingService {
         width: incoming.settings.width ?? null,
         height: incoming.settings.height ?? null,
         codec: incoming.settings.codec ?? null,
+        hdrToSdr: incoming.settings.hdrToSdr ?? null,
+        audioChannels: incoming.settings.audioChannels ?? null,
+        audioNormalize: incoming.settings.audioNormalize ?? null,
       };
 
       // Check if settings have changed using deep equality
