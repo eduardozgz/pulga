@@ -101,7 +101,7 @@ export default function WatchMovie() {
   return (
     <>
       <PageBar title={displayTitle} />
-      <div className="flex max-h-[calc(100vh-96px)] grow">
+      <div className="flex h-[calc(100dvh-88px)] grow">
         <Player
           className="grow"
           src={hlsUrl}
