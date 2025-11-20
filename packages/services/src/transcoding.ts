@@ -285,7 +285,21 @@ export class TranscodingService {
     const streamInfos = await Promise.all(
       readyTranscodings.map(async (transcoding) => {
         try {
-          // Fetch the master.m3u8 file for this transcoding
+          // Get the stream type from the upload streams
+          const uploadStream = upload.streams.find(
+            (s) => s.index === transcoding.inputIndex,
+          );
+
+          // Subtitles don't have master.m3u8, so we handle them separately
+          if (uploadStream?.type === MediaType.SUBTITLES) {
+            return {
+              transcoding,
+              streamInfo: null,
+              streamType: uploadStream.type,
+            };
+          }
+
+          // Fetch the master.m3u8 file for video and audio transcodings
           const response = await s3.send(
             new GetObjectCommand({
               Bucket: Buckets.HLS,
@@ -305,11 +319,6 @@ export class TranscodingService {
           const streamInfoRegex = /#EXT-X-STREAM-INF:(.+)/;
           const streamInfoMatch = streamInfoRegex.exec(body);
           if (!streamInfoMatch) return null;
-
-          // Get the stream type from the upload streams
-          const uploadStream = upload.streams.find(
-            (s) => s.index === transcoding.inputIndex,
-          );
 
           return {
             transcoding,
@@ -364,7 +373,7 @@ export class TranscodingService {
     if (subtitleStreams.length > 0) {
       for (let i = 0; i < subtitleStreams.length; i++) {
         const info = subtitleStreams[i];
-        if (!info?.streamInfo) continue;
+        if (!info) continue;
 
         // Get language and name from upload stream
         const uploadStream = upload.streams.find(
