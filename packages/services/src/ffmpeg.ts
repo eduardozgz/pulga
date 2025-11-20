@@ -313,7 +313,7 @@ export class FfmpegService {
         signal?.toString() ?? "unknown signal",
       );
       if (code !== 0 && code !== null) {
-        logger.error("FFmpeg stderr output:", stderrOutput);
+        logger.error("FFmpeg stderr output: " + stderrOutput);
       }
     });
 
