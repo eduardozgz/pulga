@@ -206,11 +206,9 @@ export class FfmpegService {
       parameters.push("-b", `${transcodingSettings.bitrate ?? 192000}`);
 
       // Audio channel configuration
-      if (transcodingSettings.audioChannels) {
+      // Only specify -ac if explicitly set, otherwise keep original channel count
+      if (transcodingSettings.audioChannels !== null) {
         parameters.push("-ac", `${transcodingSettings.audioChannels}`);
-      } else {
-        // Default to stereo for browser compatibility
-        parameters.push("-ac", "2");
       }
 
       // Audio normalization (loudnorm filter for EBU R128 standard)

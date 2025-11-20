@@ -358,14 +358,12 @@ export class TranscodingService {
 
         assert(uploadStream);
 
-        const { name, language } = uploadStream;
-
         const uri = TranscodingService.getS3PublicUrl(
           movieId,
           info.transcoding.id,
           "index.m3u8",
         );
-        playlist += `#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="audio",NAME="${name}",LANGUAGE="${language}",DEFAULT=${i === 0 ? "YES" : "NO"},AUTOSELECT=${i === 0 ? "YES" : "NO"},URI="${uri}"\n`;
+        playlist += `#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="audio",NAME="${info.transcoding.name}",LANGUAGE="${uploadStream.language}",DEFAULT=${i === 0 ? "YES" : "NO"},AUTOSELECT=${i === 0 ? "YES" : "NO"},URI="${uri}"\n`;
       }
     }
 
@@ -382,14 +380,12 @@ export class TranscodingService {
 
         assert(uploadStream);
 
-        const { name, language } = uploadStream;
-
         const uri = TranscodingService.getS3PublicUrl(
           movieId,
           info.transcoding.id,
           "subtitles.vtt",
         );
-        playlist += `#EXT-X-MEDIA:TYPE=SUBTITLES,GROUP-ID="subs",NAME="${name}",LANGUAGE="${language}",DEFAULT=${i === 0 ? "YES" : "NO"},AUTOSELECT=${i === 0 ? "YES" : "NO"},URI="${uri}"\n`;
+        playlist += `#EXT-X-MEDIA:TYPE=SUBTITLES,GROUP-ID="subs",LANGUAGE="${uploadStream.language}",DEFAULT=${i === 0 ? "YES" : "NO"},AUTOSELECT=${i === 0 ? "YES" : "NO"},URI="${uri}"\n`;
       }
     }
 
@@ -405,6 +401,8 @@ export class TranscodingService {
       if (subtitleStreams.length > 0) {
         attributes.push('SUBTITLES="subs"');
       }
+
+      attributes.push(`NAME="${info.transcoding.name}"`);
 
       playlist += `#EXT-X-STREAM-INF:${attributes.join(",")}\n`;
       playlist += `${TranscodingService.getS3PublicUrl(movieId, info.transcoding.id, "index.m3u8")}\n`;

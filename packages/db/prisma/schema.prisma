@@ -142,10 +142,13 @@ type Transcoding {
 }
 
 type TranscodingSettings {
-  bitrate Int?
-  width   Int?
-  height  Int?
-  codec   String?
+  bitrate        Int?
+  width          Int?
+  height         Int?
+  codec          String?
+  hdrToSdr       Boolean?
+  audioChannels  Int?
+  audioNormalize Boolean?
 }
 
 enum MediaType {
@@ -163,6 +166,8 @@ type UploadStream {
   bitrate  Int?
   width    Int?
   height   Int?
+  isHdr    Boolean?
+  channels Int?
 }
 
 model Upload {
