@@ -16,17 +16,17 @@ import {
 } from "@mui/material";
 import { useTranslation } from "react-i18next";
 
-import { useCaptionSettings } from "../caption-settings-context";
 import { usePlayerContext } from "../player-context";
+import { useSubtitleSettings } from "../subtitle-settings-context";
 
-export function CaptionSettings() {
+export function SubtitleSettings() {
   const { t } = useTranslation();
   const { subtitleTracks, activeSubtitleTrack, setActiveSubtitleTrack } =
     usePlayerContext();
   const { settings, updateSetting, resetSettings, setShowPreview } =
-    useCaptionSettings();
+    useSubtitleSettings();
 
-  // Show preview when caption settings page is visible
+  // Show preview when subtitle settings page is visible
   useEffect(() => {
     setShowPreview(true);
     return () => setShowPreview(false);
@@ -90,7 +90,7 @@ export function CaptionSettings() {
       {/* Customization Section */}
       <Box sx={{ px: 2, py: 1 }}>
         <Typography variant="subtitle2" gutterBottom fontWeight="bold">
-          {t("player.settings.captionCustomization")}
+          {t("player.settings.subtitleCustomization")}
         </Typography>
 
         {/* Background Color */}

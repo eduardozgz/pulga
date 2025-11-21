@@ -6,21 +6,21 @@ import {
   calculateVolumeChange,
   isInputElement,
   toggleFullscreen,
-} from "./utils";
+} from "../utils";
 
 export interface KeyboardShortcutsHandlers {
   onPlayingChange?: (playing: boolean) => void;
   onTimestampChange?: (timestamp: number) => void;
   onVolumeChange: (volume: number) => void;
   onMutedChange: (muted: boolean) => void;
-  onCaptionsChange?: (captions: boolean) => void;
+  onSubtitlesChange?: (subtitles: boolean) => void;
 }
 
 export interface KeyboardShortcutsState {
   playing: boolean;
   volume: number;
   muted: boolean;
-  captions: boolean;
+  subtitles: boolean;
 }
 
 export interface KeyboardShortcutsPermissions {
@@ -39,14 +39,14 @@ export function useKeyboardShortcuts(
     canChangePlaying: true,
   },
 ): void {
-  const { playing, volume, muted, captions } = state;
+  const { playing, volume, muted, subtitles } = state;
   const { canChangeTimestamp, canChangePlaying } = permissions;
   const {
     onPlayingChange,
     onTimestampChange,
     onVolumeChange,
     onMutedChange,
-    onCaptionsChange,
+    onSubtitlesChange,
   } = handlers;
 
   useEffect(() => {
@@ -160,9 +160,9 @@ export function useKeyboardShortcuts(
         }
 
         case "c": {
-          if (onCaptionsChange) {
+          if (onSubtitlesChange) {
             event.preventDefault();
-            onCaptionsChange(!captions);
+            onSubtitlesChange(!subtitles);
           }
           break;
         }
@@ -184,10 +184,10 @@ export function useKeyboardShortcuts(
     playing,
     volume,
     muted,
-    captions,
+    subtitles,
     onPlayingChange,
     onTimestampChange,
-    onCaptionsChange,
+    onSubtitlesChange,
     onVolumeChange,
     onMutedChange,
     canChangeTimestamp,

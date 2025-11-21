@@ -1,6 +1,6 @@
 import { createContext, useContext } from "react";
 
-export interface CaptionSettings {
+export interface SubtitleSettings {
   // Background
   backgroundColor: string;
   backgroundOpacity: number;
@@ -20,18 +20,18 @@ export interface CaptionSettings {
   borderWidth: number; // in px
 }
 
-export interface CaptionSettingsContextValue {
-  settings: CaptionSettings;
-  updateSetting: <K extends keyof CaptionSettings>(
+export interface SubtitleSettingsContextValue {
+  settings: SubtitleSettings;
+  updateSetting: <K extends keyof SubtitleSettings>(
     key: K,
-    value: CaptionSettings[K],
+    value: SubtitleSettings[K],
   ) => void;
   resetSettings: () => void;
   showPreview: boolean;
   setShowPreview: (show: boolean) => void;
 }
 
-export const defaultSettings: CaptionSettings = {
+export const defaultSettings: SubtitleSettings = {
   backgroundColor: "#000000",
   backgroundOpacity: 0.8,
   textColor: "#ffffff",
@@ -44,14 +44,14 @@ export const defaultSettings: CaptionSettings = {
   borderWidth: 0,
 };
 
-export const CaptionSettingsContext =
-  createContext<CaptionSettingsContextValue | null>(null);
+export const SubtitleSettingsContext =
+  createContext<SubtitleSettingsContextValue | null>(null);
 
-export const useCaptionSettings = () => {
-  const context = useContext(CaptionSettingsContext);
+export const useSubtitleSettings = () => {
+  const context = useContext(SubtitleSettingsContext);
   if (!context) {
     throw new Error(
-      "useCaptionSettings must be used within a CaptionSettingsProvider",
+      "useSubtitleSettings must be used within a SubtitleSettingsProvider",
     );
   }
   return context;

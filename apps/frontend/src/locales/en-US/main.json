@@ -41,14 +41,14 @@
       "enterFullscreen": "Enter fullscreen",
       "exitFullscreen": "Exit fullscreen",
       "settings": "Settings",
-      "enableCaptions": "Enable captions",
-      "disableCaptions": "Disable captions"
+      "enableSubtitles": "Enable subtitles",
+      "disableSubtitles": "Disable subtitles"
     },
     "settings": {
-      "captions": "Captions",
+      "subtitles": "Subtitles",
       "audioTrack": "Audio Track",
       "videoQuality": "Video Quality",
-      "captionsOff": "Off",
+      "subtitlesOff": "Off",
       "noAudioTracksAvailable": "No audio tracks available",
       "noQualityOptionsAvailable": "No quality options available",
       "noSubtitlesAvailable": "No subtitles available",
@@ -56,7 +56,7 @@
       "opacity": "Opacity",
       "font": "Font",
       "style": "Style",
-      "captionCustomization": "Customize Appearance",
+      "subtitleCustomization": "Customize Appearance",
       "backgroundOpacity": "Background Opacity",
       "backgroundColor": "Background Color",
       "textColor": "Text Color",
@@ -66,7 +66,7 @@
       "borderColor": "Border Color",
       "borderWidth": "Border Width",
       "resetToDefaults": "Reset to Defaults",
-      "previewCaption": "This is how subtitles will look like",
+      "previewSubtitle": "This is how subtitles will look like",
       "fonts": {
         "inherit": "Default",
         "arial": "Arial",

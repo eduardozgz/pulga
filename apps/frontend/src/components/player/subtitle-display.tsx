@@ -4,7 +4,8 @@ import { Box, Typography } from "@mui/material";
 import Hls from "hls.js";
 import { useTranslation } from "react-i18next";
 
-import { useCaptionSettings } from "./caption-settings-context";
+import { useSubtitleSettings } from "./subtitle-settings-context";
+import { hexToRgba } from "./utils";
 
 interface SubtitleDisplayProps {
   videoRef: React.RefObject<HTMLVideoElement | null>;
@@ -18,7 +19,7 @@ export function SubtitleDisplay({
   visible,
 }: SubtitleDisplayProps) {
   const { t } = useTranslation();
-  const { settings, showPreview } = useCaptionSettings();
+  const { settings, showPreview } = useSubtitleSettings();
   const [activeCues, setActiveCues] = useState<string[]>([]);
   const [allCues, setAllCues] = useState<VTTCue[]>([]);
 
@@ -73,14 +74,6 @@ export function SubtitleDisplay({
     };
   }, [videoRef, visible, allCues, activeCues.length]);
 
-  // Helper to convert hex to rgba
-  const hexToRgba = (hex: string, alpha: number) => {
-    const r = parseInt(hex.slice(1, 3), 16);
-    const g = parseInt(hex.slice(3, 5), 16);
-    const b = parseInt(hex.slice(5, 7), 16);
-    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-  };
-
   // Generate the text shadow style
   const getTextShadow = () => {
     if (!settings.textShadow) return "none";
@@ -98,7 +91,7 @@ export function SubtitleDisplay({
   };
 
   const displayCues = showPreview
-    ? [t("player.settings.previewCaption")]
+    ? [t("player.settings.previewSubtitle")]
     : activeCues;
 
   const shouldShow = showPreview || (visible && displayCues.length > 0);

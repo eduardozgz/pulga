@@ -18,8 +18,8 @@ import {
 import { useTranslation } from "react-i18next";
 
 import { AudioTrackSettings } from "./AudioTrackSettings";
-import { CaptionSettings } from "./CaptionSettings";
 import { SettingsHeader } from "./SettingsHeader";
+import { SubtitleSettings } from "./SubtitleSettings";
 import { settingsTheme } from "./theme";
 import { VideoQualitySettings } from "./VideoQualitySettings";
 
@@ -56,10 +56,10 @@ export function PlayerSettings({
   const defaultMenuItems: SettingsMenuItem[] = useMemo(
     () => [
       {
-        id: "caption",
+        id: "subtitle",
         icon: <SubtitlesIcon />,
-        label: t("player.settings.captions"),
-        slot: () => <CaptionSettings />,
+        label: t("player.settings.subtitles"),
+        slot: () => <SubtitleSettings />,
       },
       {
         id: "audioTrack",

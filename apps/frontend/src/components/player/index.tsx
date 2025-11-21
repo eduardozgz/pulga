@@ -25,13 +25,13 @@ import { useEventListener } from "usehooks-ts";
 
 import type { BufferedRange, PlayerProps } from "./types";
 import { HLSVideo } from "../hls-video";
-import { CaptionSettingsProvider } from "./caption-settings-provider";
+import { useFrameRateDetection } from "./hooks/use-framerate-detection";
+import { useHLSTracks } from "./hooks/use-hls-tracks";
+import { useKeyboardShortcuts } from "./hooks/use-keyboard-shortcuts";
 import { PlayerContext } from "./player-context";
 import { PlayerSettings } from "./settings/index";
 import { SubtitleDisplay } from "./subtitle-display";
-import { useFrameRateDetection } from "./use-framerate-detection";
-import { useHLSTracks } from "./use-hls-tracks";
-import { useKeyboardShortcuts } from "./use-keyboard-shortcuts";
+import { SubtitleSettingsProvider } from "./subtitle-settings-provider";
 import { formatTime, getBufferedRanges, toggleFullscreen } from "./utils";
 
 export type { SettingsMenuItem } from "./settings/index";
@@ -81,7 +81,7 @@ export default function Player({
     setActiveAudioTrack: handleSetActiveAudioTrack,
     setActiveVideoQuality: handleSetActiveVideoQuality,
     setActiveSubtitleTrack: handleSetActiveSubtitleTrack,
-    toggleCaptions: handleToggleCaptions,
+    toggleSubtitles: handleToggleSubtitles,
     setupTracks,
     clearTracks,
   } = useHLSTracks(hlsRef, src);
@@ -93,13 +93,13 @@ export default function Player({
     videoRef,
     containerRef,
     frameRateRef,
-    { playing, volume, muted, captions: activeSubtitleTrack !== -1 },
+    { playing, volume, muted, subtitles: activeSubtitleTrack !== -1 },
     {
       onPlayingChange: disablePlayingChange ? undefined : onPlayingChange,
       onTimestampChange: disableTimestampChange ? undefined : onTimestampChange,
       onVolumeChange: setVolume,
       onMutedChange: setMuted,
-      onCaptionsChange: handleToggleCaptions,
+      onSubtitlesChange: handleToggleSubtitles,
     },
     {
       canChangeTimestamp: !disableTimestampChange,
@@ -370,7 +370,7 @@ export default function Player({
   );
 
   return (
-    <CaptionSettingsProvider>
+    <SubtitleSettingsProvider>
       <PlayerContext.Provider value={playerContextValue}>
         <Box
           component="figure"
@@ -616,13 +616,13 @@ export default function Player({
                 {/* Bottom Right Actions Slot */}
                 {bottomRightActions}
 
-                {/* Captions Toggle - only show if subtitles are available */}
+                {/* Subtitles Toggle - only show if subtitles are available */}
                 {subtitleTracks.length > 1 && (
                   <Tooltip
                     title={
                       activeSubtitleTrack === -1
-                        ? t("player.controls.enableCaptions")
-                        : t("player.controls.disableCaptions")
+                        ? t("player.controls.enableSubtitles")
+                        : t("player.controls.disableSubtitles")
                     }
                     slotProps={{
                       popper: {
@@ -630,7 +630,7 @@ export default function Player({
                       },
                     }}
                   >
-                    <IconButton onClick={handleToggleCaptions}>
+                    <IconButton onClick={handleToggleSubtitles}>
                       {activeSubtitleTrack === -1 ? (
                         <SubtitlesOffIcon />
                       ) : (
@@ -685,7 +685,7 @@ export default function Player({
           />
         </Box>
       </PlayerContext.Provider>
-    </CaptionSettingsProvider>
+    </SubtitleSettingsProvider>
   );
 }
 

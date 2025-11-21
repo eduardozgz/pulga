@@ -2,7 +2,11 @@ import { useCallback, useEffect, useState } from "react";
 import Hls from "hls.js";
 import { useTranslation } from "react-i18next";
 
-import type { AudioTrack, SubtitleTrack, VideoQuality } from "./player-context";
+import type {
+  AudioTrack,
+  SubtitleTrack,
+  VideoQuality,
+} from "../player-context";
 
 export interface HLSTracksState {
   audioTracks: AudioTrack[];
@@ -17,7 +21,7 @@ export interface HLSTracksHandlers {
   setActiveAudioTrack: (trackId: number) => void;
   setActiveVideoQuality: (qualityId: number) => void;
   setActiveSubtitleTrack: (trackId: number) => void;
-  toggleCaptions: () => void;
+  toggleSubtitles: () => void;
   setupTracks: (hls: Hls) => void;
   clearTracks: () => void;
 }
@@ -228,10 +232,10 @@ export function useHLSTracks(
     [hlsRef],
   );
 
-  // Toggle captions on/off
-  const toggleCaptions = useCallback(() => {
+  // Toggle subtitles on/off
+  const toggleSubtitles = useCallback(() => {
     if (activeSubtitleTrack === -1) {
-      // Enable captions - try to find track matching user's language
+      // Enable subtitles - try to find track matching user's language
       const userTrackLangCode = String(t("_trackLangCode")); // e.g., "eng", "spa"
       const userLang = i18n.language.split("-")[0]?.toLowerCase() ?? "en"; // e.g., "en", "es"
 
@@ -275,7 +279,7 @@ export function useHLSTracks(
         setActiveSubtitleTrack(hlsTrackId);
       }
     } else {
-      // Disable captions
+      // Disable subtitles
       setActiveSubtitleTrack(-1);
     }
   }, [
@@ -298,7 +302,7 @@ export function useHLSTracks(
     setActiveAudioTrack,
     setActiveVideoQuality,
     setActiveSubtitleTrack,
-    toggleCaptions,
+    toggleSubtitles,
     setupTracks,
     clearTracks,
   };

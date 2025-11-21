@@ -236,8 +236,8 @@ interface Resources {
     };
     player: {
       controls: {
-        disableCaptions: "Disable captions";
-        enableCaptions: "Enable captions";
+        disableSubtitles: "Disable subtitles";
+        enableSubtitles: "Enable subtitles";
         enterFullscreen: "Enter fullscreen";
         exitFullscreen: "Exit fullscreen";
         mute: "Mute";
@@ -253,9 +253,9 @@ interface Resources {
         backgroundOpacity: "Background Opacity";
         borderColor: "Border Color";
         borderWidth: "Border Width";
-        captionCustomization: "Customize Appearance";
-        captions: "Captions";
-        captionsOff: "Off";
+        subtitleCustomization: "Customize Appearance";
+        subtitles: "Subtitles";
+        subtitlesOff: "Off";
         font: "Font";
         fonts: {
           arial: "Arial";
@@ -273,7 +273,7 @@ interface Resources {
         noQualityOptionsAvailable: "No quality options available";
         noSubtitlesAvailable: "No subtitles available";
         opacity: "Opacity";
-        previewCaption: "This is how subtitles will look like";
+        previewSubtitle: "This is how subtitles will look like";
         resetToDefaults: "Reset to Defaults";
         style: "Style";
         textColor: "Text Color";
