@@ -345,48 +345,39 @@ export class TranscodingService {
       (info) => info?.streamType === MediaType.VIDEO,
     );
 
-    // Add audio renditions first (if any)
-    if (audioStreams.length > 0) {
-      for (let i = 0; i < audioStreams.length; i++) {
-        const info = audioStreams[i];
-        if (!info?.streamInfo) continue;
+    // Add audio renditions first
+    for (const info of audioStreams) {
+      if (!info) continue;
+      // Get language and name from upload stream
+      const uploadStream = upload.streams.find(
+        (s) => s.index === info.transcoding.inputIndex,
+      );
 
-        // Get language and name from upload stream
-        const uploadStream = upload.streams.find(
-          (s) => s.index === info.transcoding.inputIndex,
-        );
+      assert(uploadStream);
 
-        assert(uploadStream);
-
-        const uri = TranscodingService.getS3PublicUrl(
-          movieId,
-          info.transcoding.id,
-          "index.m3u8",
-        );
-        playlist += `#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="audio",NAME="${info.transcoding.name}",LANGUAGE="${uploadStream.language}",DEFAULT=${i === 0 ? "YES" : "NO"},AUTOSELECT=${i === 0 ? "YES" : "NO"},URI="${uri}"\n`;
-      }
+      const uri = TranscodingService.getS3PublicUrl(
+        movieId,
+        info.transcoding.id,
+        "index.m3u8",
+      );
+      playlist += `#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="audio",NAME="${info.transcoding.name}",LANGUAGE="${uploadStream.language}",DEFAULT=NO,AUTOSELECT=NO,URI="${uri}"\n`;
     }
 
-    // Add subtitle renditions (if any)
-    if (subtitleStreams.length > 0) {
-      for (let i = 0; i < subtitleStreams.length; i++) {
-        const info = subtitleStreams[i];
-        if (!info) continue;
+    // Add subtitle renditions
+    for (const info of subtitleStreams) {
+      // Get language and name from upload stream
+      const uploadStream = upload.streams.find(
+        (s) => s.index === info.transcoding.inputIndex,
+      );
 
-        // Get language and name from upload stream
-        const uploadStream = upload.streams.find(
-          (s) => s.index === info.transcoding.inputIndex,
-        );
+      assert(uploadStream);
 
-        assert(uploadStream);
-
-        const uri = TranscodingService.getS3PublicUrl(
-          movieId,
-          info.transcoding.id,
-          "subtitles.vtt",
-        );
-        playlist += `#EXT-X-MEDIA:TYPE=SUBTITLES,GROUP-ID="subs",LANGUAGE="${uploadStream.language}",DEFAULT=${i === 0 ? "YES" : "NO"},AUTOSELECT=${i === 0 ? "YES" : "NO"},URI="${uri}"\n`;
-      }
+      const uri = TranscodingService.getS3PublicUrl(
+        movieId,
+        info.transcoding.id,
+        "index.m3u8",
+      );
+      playlist += `#EXT-X-MEDIA:TYPE=SUBTITLES,GROUP-ID="subs",NAME="${info.transcoding.name}",LANGUAGE="${uploadStream.language}",DEFAULT=NO,AUTOSELECT=NO,URI="${uri}"\n`;
     }
 
     // Add video streams with references to audio and subtitle groups

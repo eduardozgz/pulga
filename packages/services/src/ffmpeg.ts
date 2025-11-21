@@ -218,7 +218,13 @@ export class FfmpegService {
     }
 
     // Output parameters
-    if (!(uploadStream.type === MediaType.SUBTITLES)) {
+    if (uploadStream.type === MediaType.SUBTITLES) {
+      // For subtitles, output a single WebVTT file
+      // We'll manually create the index.m3u8 that references it
+      parameters.push("-f", "webvtt");
+      parameters.push(`${tmpDir}/subtitles.vtt`);
+    } else {
+      // For video/audio, use HLS format with MPEG-TS segments
       parameters.push("-f", "hls");
       parameters.push("-hls_time", "4");
       parameters.push("-hls_playlist_type", "vod");
@@ -231,9 +237,6 @@ export class FfmpegService {
       parameters.push("-var_stream_map", `${streamTypePrefix}:0`);
       parameters.push("-master_pl_name", "master.m3u8");
       parameters.push(`${tmpDir}/index.m3u8`);
-    } else {
-      parameters.push("-f", "webvtt");
-      parameters.push(`${tmpDir}/subtitles.vtt`);
     }
 
     return parameters;
@@ -378,6 +381,7 @@ export class FfmpegService {
     });
 
     if (uploadStream.type === MediaType.SUBTITLES) {
+      // For subtitles, wait for FFmpeg to complete and create the m3u8 manually
       await new Promise<void>((resolve, reject) => {
         ffmpeg.on("exit", (code) => {
           if (code !== 0) {
@@ -388,22 +392,45 @@ export class FfmpegService {
         });
       });
 
-      const filePath = path.join(tmpDir, "subtitles.vtt");
-      const body = fs.createReadStream(filePath);
-      FfmpegService.removeFileAfterConsumed(body, filePath);
+      // Create a simple HLS playlist that references the VTT file
+      const playlistContent = `#EXTM3U
+#EXT-X-VERSION:3
+#EXT-X-TARGETDURATION:${Math.ceil(duration)}
+#EXT-X-PLAYLIST-TYPE:VOD
+#EXTINF:${duration.toFixed(6)},
+subtitles.vtt
+#EXT-X-ENDLIST
+`;
 
+      // Write the playlist
+      const playlistPath = path.join(tmpDir, "index.m3u8");
+      await fsp.writeFile(playlistPath, playlistContent);
+
+      // Yield the playlist
+      const playlistBody = fs.createReadStream(playlistPath);
+      FfmpegService.removeFileAfterConsumed(playlistBody, playlistPath);
+      yield {
+        filename: "index.m3u8",
+        body: playlistBody,
+      };
+
+      // Yield the VTT file
+      const vttPath = path.join(tmpDir, "subtitles.vtt");
+      const vttBody = fs.createReadStream(vttPath);
+      FfmpegService.removeFileAfterConsumed(vttBody, vttPath);
       yield {
         filename: "subtitles.vtt",
-        body,
+        body: vttBody,
       };
     } else {
+      // For video/audio, use the file watcher approach
       const segmentQueue = new AsyncQueue<string>();
       const processedFiles = new Set<string>();
 
       // Track completion state
       let ffmpegExited = false;
 
-      // Determine expected files based on stream type
+      // Video/audio have both index.m3u8 and master.m3u8
       const expectedFiles = new Set(["index.m3u8", "master.m3u8"]);
 
       const checkCompletion = () => {
@@ -415,6 +442,7 @@ export class FfmpegService {
       const watcher = watch(tmpDir, (event, filename) => {
         if (event === "rename") {
           if (filename === null) return;
+          // Accept .m3u8 and .ts (video/audio segments)
           if (![".m3u8", ".ts"].some((ext) => filename.endsWith(ext))) return;
           if (processedFiles.has(filename)) return;
 

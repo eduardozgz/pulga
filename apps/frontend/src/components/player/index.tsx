@@ -1,9 +1,13 @@
+import type Hls from "hls.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   FullscreenExit as FullscreenExitIcon,
   Fullscreen as FullscreenIcon,
   Pause as PauseIcon,
   PlayArrow as PlayArrowIcon,
+  Settings as SettingsIcon,
+  Subtitles as SubtitlesIcon,
+  SubtitlesOff as SubtitlesOffIcon,
   VolumeOff as VolumeOffIcon,
   VolumeUp as VolumeUpIcon,
 } from "@mui/icons-material";
@@ -22,9 +26,15 @@ import { useEventListener } from "usehooks-ts";
 import type { BufferedRange, PlayerProps } from "./types";
 import { HLSVideo } from "../hls-video";
 import { PlayerContext } from "./player-context";
+import { PlayerSettings } from "./settings/index";
+import { SubtitleDisplay } from "./subtitle-display";
 import { useFrameRateDetection } from "./use-framerate-detection";
+import { useHLSTracks } from "./use-hls-tracks";
 import { useKeyboardShortcuts } from "./use-keyboard-shortcuts";
 import { formatTime, getBufferedRanges, toggleFullscreen } from "./utils";
+
+export type { SettingsMenuItem } from "./settings/index";
+export { SettingsHeader } from "./settings/SettingsHeader";
 
 export default function Player({
   src,
@@ -40,6 +50,7 @@ export default function Player({
   bottomRightActions,
   topSlot,
   bottomLeftSlot,
+  settingsMenuItems,
 }: PlayerProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -53,7 +64,26 @@ export default function Player({
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showControls, setShowControls] = useState(true);
   const [isSeeking, setIsSeeking] = useState(false);
+  const [settingsAnchorEl, setSettingsAnchorEl] =
+    useState<HTMLButtonElement | null>(null);
   const frameRateRef = useFrameRateDetection(videoRef);
+  const hlsRef = useRef<Hls | null>(null);
+
+  // HLS tracks management
+  const {
+    audioTracks,
+    activeAudioTrack,
+    videoQualities,
+    activeVideoQuality,
+    subtitleTracks,
+    activeSubtitleTrack,
+    setActiveAudioTrack: handleSetActiveAudioTrack,
+    setActiveVideoQuality: handleSetActiveVideoQuality,
+    setActiveSubtitleTrack: handleSetActiveSubtitleTrack,
+    toggleCaptions: handleToggleCaptions,
+    setupTracks,
+    clearTracks,
+  } = useHLSTracks(hlsRef, src);
 
   const hideControlsTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -62,12 +92,13 @@ export default function Player({
     videoRef,
     containerRef,
     frameRateRef,
-    { playing, volume, muted },
+    { playing, volume, muted, captions: activeSubtitleTrack !== -1 },
     {
       onPlayingChange: disablePlayingChange ? undefined : onPlayingChange,
       onTimestampChange: disableTimestampChange ? undefined : onTimestampChange,
       onVolumeChange: setVolume,
       onMutedChange: setMuted,
+      onCaptionsChange: handleToggleCaptions,
     },
     {
       canChangeTimestamp: !disableTimestampChange,
@@ -222,6 +253,22 @@ export default function Player({
     videoRef,
   );
 
+  // Callback to receive HLS instance from HLSVideo
+  const handleHlsInstance = useCallback(
+    (hls: Hls | null) => {
+      hlsRef.current = hls;
+
+      if (hls) {
+        // Setup all track handlers when HLS is ready
+        setupTracks(hls);
+      } else {
+        // Clear tracks when HLS is destroyed
+        clearTracks();
+      }
+    },
+    [setupTracks, clearTracks],
+  );
+
   // Toggle play/pause
   const togglePlayPause = useCallback(() => {
     if (onPlayingChange) {
@@ -278,9 +325,47 @@ export default function Player({
     void toggleFullscreen(containerRef.current, videoRef.current);
   }, []);
 
+  // Settings popover handlers
+  const handleSettingsClick = useCallback(
+    (event: React.MouseEvent<HTMLButtonElement>) => {
+      setSettingsAnchorEl(event.currentTarget);
+    },
+    [],
+  );
+
+  const handleSettingsClose = useCallback(() => {
+    setSettingsAnchorEl(null);
+  }, []);
+
+  const settingsOpen = Boolean(settingsAnchorEl);
+
   const playerContextValue = useMemo(
-    () => ({ showControls, playing }),
-    [showControls, playing],
+    () => ({
+      showControls,
+      playing,
+      audioTracks,
+      activeAudioTrack,
+      setActiveAudioTrack: handleSetActiveAudioTrack,
+      videoQualities,
+      activeVideoQuality,
+      setActiveVideoQuality: handleSetActiveVideoQuality,
+      subtitleTracks,
+      activeSubtitleTrack,
+      setActiveSubtitleTrack: handleSetActiveSubtitleTrack,
+    }),
+    [
+      showControls,
+      playing,
+      audioTracks,
+      activeAudioTrack,
+      handleSetActiveAudioTrack,
+      videoQualities,
+      activeVideoQuality,
+      handleSetActiveVideoQuality,
+      subtitleTracks,
+      activeSubtitleTrack,
+      handleSetActiveSubtitleTrack,
+    ],
   );
 
   return (
@@ -308,6 +393,7 @@ export default function Player({
           ref={videoRef}
           src={src}
           onHlsError={onError}
+          onHlsInstance={handleHlsInstance}
           onClick={togglePlayPause}
           muted={muted}
           disablePictureInPicture={disablePlayingChange}
@@ -316,6 +402,13 @@ export default function Player({
             height: "100%",
             display: "block",
           }}
+        />
+
+        {/* Custom Subtitle Display */}
+        <SubtitleDisplay
+          videoRef={videoRef}
+          hlsRef={hlsRef}
+          visible={activeSubtitleTrack !== -1}
         />
 
         {/* Top Slot */}
@@ -517,6 +610,44 @@ export default function Player({
               {/* Bottom Right Actions Slot */}
               {bottomRightActions}
 
+              {/* Captions Toggle - only show if subtitles are available */}
+              {subtitleTracks.length > 1 && (
+                <Tooltip
+                  title={
+                    activeSubtitleTrack === -1
+                      ? t("player.controls.enableCaptions")
+                      : t("player.controls.disableCaptions")
+                  }
+                  slotProps={{
+                    popper: {
+                      container: () => containerRef.current ?? document.body,
+                    },
+                  }}
+                >
+                  <IconButton onClick={handleToggleCaptions}>
+                    {activeSubtitleTrack === -1 ? (
+                      <SubtitlesOffIcon />
+                    ) : (
+                      <SubtitlesIcon />
+                    )}
+                  </IconButton>
+                </Tooltip>
+              )}
+
+              {/* Settings */}
+              <Tooltip
+                title={t("player.controls.settings")}
+                slotProps={{
+                  popper: {
+                    container: () => containerRef.current ?? document.body,
+                  },
+                }}
+              >
+                <IconButton onClick={handleSettingsClick}>
+                  <SettingsIcon />
+                </IconButton>
+              </Tooltip>
+
               {/* Fullscreen */}
               <Tooltip
                 title={
@@ -537,6 +668,15 @@ export default function Player({
             </Stack>
           </Box>
         </Fade>
+
+        {/* Settings Popover */}
+        <PlayerSettings
+          open={settingsOpen}
+          anchorEl={settingsAnchorEl}
+          onClose={handleSettingsClose}
+          containerRef={containerRef}
+          menuItems={settingsMenuItems}
+        />
       </Box>
     </PlayerContext.Provider>
   );

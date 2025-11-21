@@ -68,6 +68,27 @@ function TranscodingTestComponent({ movieId }: { movieId: string }) {
     refetchInterval: 5000, // Refresh every 5 seconds
   });
 
+  // Enable polling for transcodings that are in progress (not ready)
+  useEffect(() => {
+    if (transcodings) {
+      const updatedPolling: Record<string, boolean> = {};
+      transcodings.forEach((transcoding) => {
+        // Enable polling for transcodings that are not ready
+        if (!transcoding.ready) {
+          updatedPolling[transcoding.id] = true;
+        }
+      });
+
+      // Only update if there are changes
+      if (Object.keys(updatedPolling).length > 0) {
+        setPollingEnabled((prev) => ({
+          ...prev,
+          ...updatedPolling,
+        }));
+      }
+    }
+  }, [transcodings]);
+
   // Freeze mutation
   const freezeMutation = useMutation(
     api.transcoding.freeze.mutationOptions()({

@@ -1,5 +1,6 @@
 interface Resources {
   main: {
+    _trackLangCode: "eng";
     languageSelector: {
       label: "Change language";
     };
@@ -235,12 +236,28 @@ interface Resources {
     };
     player: {
       controls: {
+        disableCaptions: "Disable captions";
+        enableCaptions: "Enable captions";
         enterFullscreen: "Enter fullscreen";
         exitFullscreen: "Exit fullscreen";
         mute: "Mute";
         pause: "Pause";
         play: "Play";
+        settings: "Settings";
         unmute: "Unmute";
+      };
+      settings: {
+        audioTrack: "Audio Track";
+        auto: "Auto";
+        captions: "Captions";
+        captionsOff: "Off";
+        font: "Font";
+        noAudioTracksAvailable: "No audio tracks available";
+        noQualityOptionsAvailable: "No quality options available";
+        noSubtitlesAvailable: "No subtitles available";
+        opacity: "Opacity";
+        style: "Style";
+        videoQuality: "Video Quality";
       };
     };
     serverErrors: {
@@ -250,6 +267,15 @@ interface Resources {
       NO_READY_TRANSCODING: "Unable to publish without at least one transcoding finished";
       UNAUTHORIZED: "Not authorized";
       UNKNOWN_ERROR: "Unknown error";
+    };
+    trackLangCodes: {
+      deu: "German";
+      eng: "English";
+      fra: "French";
+      ita: "Italian";
+      por: "Portuguese";
+      rus: "Russian";
+      spa: "Spanish";
     };
   };
 }

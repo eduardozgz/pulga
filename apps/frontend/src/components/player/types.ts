@@ -1,3 +1,5 @@
+import type { SettingsMenuItem } from "./settings";
+
 export interface PlayerProps {
   src: string;
   playing?: boolean;
@@ -12,6 +14,7 @@ export interface PlayerProps {
   bottomRightActions?: React.ReactNode;
   topSlot?: React.ReactNode;
   bottomLeftSlot?: React.ReactNode;
+  settingsMenuItems?: SettingsMenuItem[];
 }
 
 export interface BufferedRange {

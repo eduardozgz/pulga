@@ -5,15 +5,22 @@ export interface HLSVideoProps
   extends React.VideoHTMLAttributes<HTMLVideoElement> {
   src: string;
   onHlsError?: (error: Error) => void;
+  onHlsInstance?: (hls: Hls | null) => void;
 }
 
 export const HLSVideo = forwardRef<HTMLVideoElement, HLSVideoProps>(
-  ({ src, onHlsError, controls = false, ...videoProps }, ref) => {
+  (
+    { src, onHlsError, onHlsInstance, controls = false, ...videoProps },
+    ref,
+  ) => {
     const internalRef = useRef<HTMLVideoElement>(null);
     const hlsRef = useRef<Hls | null>(null);
     const onErrorRef = useRef<((error: Error) => void) | undefined>(undefined);
+    const onHlsInstanceRef = useRef<((hls: Hls | null) => void) | undefined>(
+      undefined,
+    );
 
-    // Merge refs
+    // Merge refs - expose video element
     useEffect(() => {
       if (typeof ref === "function") {
         ref(internalRef.current);
@@ -25,6 +32,10 @@ export const HLSVideo = forwardRef<HTMLVideoElement, HLSVideoProps>(
     useEffect(() => {
       onErrorRef.current = onHlsError;
     }, [onHlsError]);
+
+    useEffect(() => {
+      onHlsInstanceRef.current = onHlsInstance;
+    }, [onHlsInstance]);
 
     // Initialize HLS
     useEffect(() => {
@@ -53,9 +64,14 @@ export const HLSVideo = forwardRef<HTMLVideoElement, HLSVideoProps>(
 
           // Codec preferences - prefer more efficient codecs
           preferManagedMediaSource: true,
+
+          // Enable subtitle support
+          enableWebVTT: true,
+          renderTextTracksNatively: false,
         });
 
         hlsRef.current = hls;
+        onHlsInstanceRef.current?.(hls);
 
         // Load the source
         hls.loadSource(src);
@@ -68,6 +84,7 @@ export const HLSVideo = forwardRef<HTMLVideoElement, HLSVideoProps>(
               case Hls.ErrorTypes.NETWORK_ERROR:
                 console.error(
                   "Fatal network error encountered, trying to recover",
+                  data,
                 );
                 hls.startLoad();
                 break;
@@ -90,10 +107,9 @@ export const HLSVideo = forwardRef<HTMLVideoElement, HLSVideoProps>(
 
         return () => {
           hls.destroy();
+          hlsRef.current = null;
+          onHlsInstanceRef.current?.(null);
         };
-      } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
-        // Native HLS support (Safari)
-        video.src = src;
       } else {
         console.error("HLS is not supported in this browser");
         onErrorRef.current?.(new Error("HLS is not supported in this browser"));

@@ -1,5 +1,8 @@
 import { forwardRef } from "react";
-import { Card, CardContent, Typography } from "@mui/material";
+import HourglassEmptyIcon from "@mui/icons-material/HourglassEmpty";
+import PeopleIcon from "@mui/icons-material/People";
+import PlayCircleIcon from "@mui/icons-material/PlayCircle";
+import { Box, Card, CardContent, Chip, Typography } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
@@ -13,7 +16,6 @@ interface RoomCardProps {
   onFocus?: () => void;
   onMouseEnter?: () => void;
 }
-// TODO show properly the room data and state
 
 const RoomCard = forwardRef<HTMLDivElement, RoomCardProps>(
   ({ room, onFocus, onMouseEnter }, forwardedRef) => {
@@ -32,6 +34,28 @@ const RoomCard = forwardRef<HTMLDivElement, RoomCardProps>(
       enabled: !!movie?.tmdbId,
     });
 
+    const { data: genres = [] } = useQuery({
+      ...api.tmdb.getGenres.queryOptions(i18n.language),
+    });
+
+    const { data: users = [] } = useQuery(
+      api.rooms.getUsers.queryOptions(room.id),
+    );
+
+    const { data: state } = useQuery(api.rooms.getState.queryOptions(room.id));
+
+    // Get genre names from IDs
+    const movieGenres = genres.filter((genre) =>
+      (tmdbMovie?.genresIds ?? movie?.tmdbGenresIds ?? []).includes(genre.id),
+    );
+
+    const title = tmdbMovie?.title ?? movie?.altTitle;
+    const year = tmdbMovie?.year ?? movie?.year;
+    const overview = tmdbMovie?.overview;
+
+    const userCount = users.length;
+    const isPlaying = state && !state.onWaitingRoom;
+
     return (
       <Card
         className="flex gap-4"
@@ -39,11 +63,73 @@ const RoomCard = forwardRef<HTMLDivElement, RoomCardProps>(
         onFocus={onFocus}
         onMouseEnter={onMouseEnter}
       >
-        <Poster movie={movie} tmdbMovie={tmdbMovie} className="rounded-none" />
-        <CardContent>
-          <Typography variant="h6">
-            {tmdbMovie?.title ?? movie?.altTitle ?? room.name}
-          </Typography>
+        <Poster
+          movie={movie}
+          tmdbMovie={tmdbMovie}
+          className="rounded-none"
+          gradientSeed={room.id}
+        />
+
+        <CardContent className="flex flex-1 flex-col gap-2">
+          {/* Title + Room Name */}
+          <div>
+            <Typography variant="h6" component="div">
+              {title && room.name
+                ? `${title} - ${room.name}`
+                : (title ?? room.name)}
+            </Typography>
+          </div>
+
+          {/* Year + Genres */}
+          <Box className="flex flex-wrap items-center gap-2">
+            {year && (
+              <Typography variant="body2" color="text.secondary">
+                {year}
+              </Typography>
+            )}
+            {movieGenres.map((genre) => (
+              <Chip
+                key={genre.id}
+                label={genre.name}
+                size="small"
+                variant="outlined"
+              />
+            ))}
+          </Box>
+
+          {/* Movie Description */}
+          {overview && (
+            <Typography
+              variant="body2"
+              color="text.secondary"
+              className="line-clamp-3"
+            >
+              {overview}
+            </Typography>
+          )}
+        </CardContent>
+
+        {/* User Count and Status */}
+        <CardContent className="flex min-w-[120px] flex-col items-center justify-center gap-3">
+          <Box className="flex flex-col items-center gap-1">
+            <PeopleIcon fontSize="large" color="action" />
+            <Typography variant="h6" component="div">
+              {userCount}
+            </Typography>
+            <Typography variant="caption" color="text.secondary">
+              {userCount === 1 ? "viewer" : "viewers"}
+            </Typography>
+          </Box>
+
+          {state && (
+            <Chip
+              icon={isPlaying ? <PlayCircleIcon /> : <HourglassEmptyIcon />}
+              label={isPlaying ? "Playing" : "Waiting"}
+              color={isPlaying ? "success" : "default"}
+              size="small"
+              variant="outlined"
+            />
+          )}
         </CardContent>
       </Card>
     );

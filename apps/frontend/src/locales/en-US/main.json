@@ -1,4 +1,14 @@
 {
+  "_trackLangCode": "eng",
+  "trackLangCodes": {
+    "eng": "English",
+    "spa": "Spanish",
+    "fra": "French",
+    "deu": "German",
+    "ita": "Italian",
+    "por": "Portuguese",
+    "rus": "Russian"
+  },
   "serverErrors": {
     "UNKNOWN_ERROR": "Unknown error",
     "NOT_FOUND": "Not found",
@@ -29,7 +39,23 @@
       "mute": "Mute",
       "unmute": "Unmute",
       "enterFullscreen": "Enter fullscreen",
-      "exitFullscreen": "Exit fullscreen"
+      "exitFullscreen": "Exit fullscreen",
+      "settings": "Settings",
+      "enableCaptions": "Enable captions",
+      "disableCaptions": "Disable captions"
+    },
+    "settings": {
+      "captions": "Captions",
+      "audioTrack": "Audio Track",
+      "videoQuality": "Video Quality",
+      "captionsOff": "Off",
+      "noAudioTracksAvailable": "No audio tracks available",
+      "noQualityOptionsAvailable": "No quality options available",
+      "noSubtitlesAvailable": "No subtitles available",
+      "auto": "Auto",
+      "opacity": "Opacity",
+      "font": "Font",
+      "style": "Style"
     }
   },
   "page": {

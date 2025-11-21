@@ -1,4 +1,14 @@
 {
+  "_trackLangCode": "spa",
+  "trackLangCodes": {
+    "eng": "Inglés",
+    "spa": "Español",
+    "fra": "Francés",
+    "deu": "Alemán",
+    "ita": "Italiano",
+    "por": "Portugués",
+    "rus": "Ruso"
+  },
   "serverErrors": {
     "UNKNOWN_ERROR": "Error desconocido",
     "NOT_FOUND": "No encontrado",
@@ -29,7 +39,23 @@
       "mute": "Silenciar",
       "unmute": "Desilenciar",
       "enterFullscreen": "Entrar en pantalla completa",
-      "exitFullscreen": "Salir de pantalla completa"
+      "exitFullscreen": "Salir de pantalla completa",
+      "settings": "Configuración",
+      "enableCaptions": "Activar subtítulos",
+      "disableCaptions": "Desactivar subtítulos"
+    },
+    "settings": {
+      "captions": "Subtítulos",
+      "audioTrack": "Pista de Audio",
+      "videoQuality": "Calidad de Video",
+      "captionsOff": "Desactivado",
+      "noAudioTracksAvailable": "No hay pistas de audio disponibles",
+      "noQualityOptionsAvailable": "No hay opciones de calidad disponibles",
+      "noSubtitlesAvailable": "No hay subtítulos disponibles",
+      "auto": "Automático",
+      "opacity": "Opacidad",
+      "font": "Fuente",
+      "style": "Estilo"
     }
   },
   "page": {

@@ -13,12 +13,14 @@ export interface KeyboardShortcutsHandlers {
   onTimestampChange?: (timestamp: number) => void;
   onVolumeChange: (volume: number) => void;
   onMutedChange: (muted: boolean) => void;
+  onCaptionsChange?: (captions: boolean) => void;
 }
 
 export interface KeyboardShortcutsState {
   playing: boolean;
   volume: number;
   muted: boolean;
+  captions: boolean;
 }
 
 export interface KeyboardShortcutsPermissions {
@@ -37,10 +39,15 @@ export function useKeyboardShortcuts(
     canChangePlaying: true,
   },
 ): void {
-  const { playing, volume, muted } = state;
+  const { playing, volume, muted, captions } = state;
   const { canChangeTimestamp, canChangePlaying } = permissions;
-  const { onPlayingChange, onTimestampChange, onVolumeChange, onMutedChange } =
-    handlers;
+  const {
+    onPlayingChange,
+    onTimestampChange,
+    onVolumeChange,
+    onMutedChange,
+    onCaptionsChange,
+  } = handlers;
 
   useEffect(() => {
     const video = videoRef.current;
@@ -152,6 +159,14 @@ export function useKeyboardShortcuts(
           break;
         }
 
+        case "c": {
+          if (onCaptionsChange) {
+            event.preventDefault();
+            onCaptionsChange(!captions);
+          }
+          break;
+        }
+
         default:
           break;
       }
@@ -169,8 +184,10 @@ export function useKeyboardShortcuts(
     playing,
     volume,
     muted,
+    captions,
     onPlayingChange,
     onTimestampChange,
+    onCaptionsChange,
     onVolumeChange,
     onMutedChange,
     canChangeTimestamp,
