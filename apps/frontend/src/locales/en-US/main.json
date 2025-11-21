@@ -55,7 +55,30 @@
       "auto": "Auto",
       "opacity": "Opacity",
       "font": "Font",
-      "style": "Style"
+      "style": "Style",
+      "captionCustomization": "Customize Appearance",
+      "backgroundOpacity": "Background Opacity",
+      "backgroundColor": "Background Color",
+      "textColor": "Text Color",
+      "textSize": "Text Size",
+      "textFont": "Font Family",
+      "textShadow": "Text Shadow",
+      "borderColor": "Border Color",
+      "borderWidth": "Border Width",
+      "resetToDefaults": "Reset to Defaults",
+      "previewCaption": "This is how subtitles will look like",
+      "fonts": {
+        "inherit": "Default",
+        "arial": "Arial",
+        "helvetica": "Helvetica",
+        "timesNewRoman": "Times New Roman",
+        "courier": "Courier",
+        "verdana": "Verdana",
+        "georgia": "Georgia",
+        "comicSans": "Comic Sans",
+        "impact": "Impact",
+        "monoSpace": "Monospace"
+      }
     }
   },
   "page": {

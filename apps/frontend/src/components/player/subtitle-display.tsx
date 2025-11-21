@@ -2,6 +2,9 @@ import type { Events } from "hls.js";
 import { useEffect, useState } from "react";
 import { Box, Typography } from "@mui/material";
 import Hls from "hls.js";
+import { useTranslation } from "react-i18next";
+
+import { useCaptionSettings } from "./caption-settings-context";
 
 interface SubtitleDisplayProps {
   videoRef: React.RefObject<HTMLVideoElement | null>;
@@ -14,6 +17,8 @@ export function SubtitleDisplay({
   hlsRef,
   visible,
 }: SubtitleDisplayProps) {
+  const { t } = useTranslation();
+  const { settings, showPreview } = useCaptionSettings();
   const [activeCues, setActiveCues] = useState<string[]>([]);
   const [allCues, setAllCues] = useState<VTTCue[]>([]);
 
@@ -68,7 +73,37 @@ export function SubtitleDisplay({
     };
   }, [videoRef, visible, allCues, activeCues.length]);
 
-  if (!visible || activeCues.length === 0) {
+  // Helper to convert hex to rgba
+  const hexToRgba = (hex: string, alpha: number) => {
+    const r = parseInt(hex.slice(1, 3), 16);
+    const g = parseInt(hex.slice(3, 5), 16);
+    const b = parseInt(hex.slice(5, 7), 16);
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  };
+
+  // Generate the text shadow style
+  const getTextShadow = () => {
+    if (!settings.textShadow) return "none";
+    return `${settings.shadowBlur}px ${settings.shadowBlur}px ${settings.shadowBlur * 2}px ${settings.shadowColor}`;
+  };
+
+  // Generate the text stroke style
+  const getTextStroke = () => {
+    if (settings.borderWidth === 0) return {};
+    return {
+      WebkitTextStroke: `${settings.borderWidth}px ${settings.borderColor}`,
+      WebkitTextFillColor: settings.textColor,
+      paintOrder: "stroke fill",
+    };
+  };
+
+  const displayCues = showPreview
+    ? [t("player.settings.previewCaption")]
+    : activeCues;
+
+  const shouldShow = showPreview || (visible && displayCues.length > 0);
+
+  if (!shouldShow) {
     return null;
   }
 
@@ -89,23 +124,28 @@ export function SubtitleDisplay({
     >
       <Box
         sx={{
-          backgroundColor: "rgba(0, 0, 0, 0.8)",
+          backgroundColor: hexToRgba(
+            settings.backgroundColor,
+            settings.backgroundOpacity,
+          ),
           padding: "8px 16px",
           borderRadius: 1,
           maxWidth: "80%",
           textAlign: "center",
         }}
       >
-        {activeCues.map((cueText, index) => (
+        {displayCues.map((cueText, index) => (
           <Typography
             key={index}
             variant="body1"
             sx={{
-              color: "white",
-              fontSize: "1.2rem",
+              color: settings.textColor,
+              fontSize: `${settings.textSize}rem`,
+              fontFamily: settings.textFont,
               lineHeight: 1.4,
-              textShadow: "2px 2px 4px rgba(0, 0, 0, 0.9)",
+              textShadow: getTextShadow(),
               fontWeight: 500,
+              ...getTextStroke(),
             }}
             dangerouslySetInnerHTML={{ __html: cueText }}
           />

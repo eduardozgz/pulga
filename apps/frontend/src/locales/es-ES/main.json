@@ -55,7 +55,30 @@
       "auto": "Automático",
       "opacity": "Opacidad",
       "font": "Fuente",
-      "style": "Estilo"
+      "style": "Estilo",
+      "captionCustomization": "Personalizar Apariencia",
+      "backgroundOpacity": "Opacidad del Fondo",
+      "backgroundColor": "Color de Fondo",
+      "textColor": "Color del Texto",
+      "textSize": "Tamaño del Texto",
+      "textFont": "Familia de Fuente",
+      "textShadow": "Sombra del Texto",
+      "borderColor": "Color del Borde",
+      "borderWidth": "Grosor del Borde",
+      "resetToDefaults": "Restablecer Valores",
+      "previewCaption": "Así se verán los subtítulos",
+      "fonts": {
+        "inherit": "Predeterminada",
+        "arial": "Arial",
+        "helvetica": "Helvetica",
+        "timesNewRoman": "Times New Roman",
+        "courier": "Courier",
+        "verdana": "Verdana",
+        "georgia": "Georgia",
+        "comicSans": "Comic Sans",
+        "impact": "Impact",
+        "monoSpace": "Monoespaciada"
+      }
     }
   },
   "page": {

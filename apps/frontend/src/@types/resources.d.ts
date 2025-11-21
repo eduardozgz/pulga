@@ -249,14 +249,37 @@ interface Resources {
       settings: {
         audioTrack: "Audio Track";
         auto: "Auto";
+        backgroundColor: "Background Color";
+        backgroundOpacity: "Background Opacity";
+        borderColor: "Border Color";
+        borderWidth: "Border Width";
+        captionCustomization: "Customize Appearance";
         captions: "Captions";
         captionsOff: "Off";
         font: "Font";
+        fonts: {
+          arial: "Arial";
+          comicSans: "Comic Sans";
+          courier: "Courier";
+          georgia: "Georgia";
+          helvetica: "Helvetica";
+          impact: "Impact";
+          inherit: "Default";
+          monoSpace: "Monospace";
+          timesNewRoman: "Times New Roman";
+          verdana: "Verdana";
+        };
         noAudioTracksAvailable: "No audio tracks available";
         noQualityOptionsAvailable: "No quality options available";
         noSubtitlesAvailable: "No subtitles available";
         opacity: "Opacity";
+        previewCaption: "This is how subtitles will look like";
+        resetToDefaults: "Reset to Defaults";
         style: "Style";
+        textColor: "Text Color";
+        textFont: "Font Family";
+        textShadow: "Text Shadow";
+        textSize: "Text Size";
         videoQuality: "Video Quality";
       };
     };
