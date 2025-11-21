@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import {
+  ChatBubbleOutline as ChatBubbleOutlineIcon,
   Chat as ChatIcon,
   SpeakerNotesOff as SpeakerNotesOffIcon,
 } from "@mui/icons-material";
@@ -8,12 +9,15 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useTypedParams } from "react-router-typesafe-routes";
 
+import type { SettingsMenuItem } from "~/components/player";
 import LoadingScreen from "~/components/LoadingScreen";
 import Player from "~/components/player";
 import { api, rawApi } from "~/lib/api";
 import { useGateway } from "~/lib/gateway/gateway";
 import { useAssertedSession } from "~/lib/useAssertedSession";
 import { routes } from "~/routes";
+import { ChatSettingsProvider } from "./components/chat-settings-provider";
+import { ChatSettings } from "./components/ChatSettings";
 import PlayerChat from "./components/PlayerChat";
 
 export default function PlayRoom({
@@ -99,44 +103,58 @@ export default function PlayRoom({
     });
   }, [canModifyPlaying, roomManager]);
 
+  // Define chat settings menu item
+  const chatSettingsMenuItem: SettingsMenuItem = useMemo(
+    () => ({
+      id: "chat",
+      icon: <ChatBubbleOutlineIcon />,
+      label: t("page.rooms.room.chat.settings.title"),
+      slot: () => <ChatSettings />,
+    }),
+    [t],
+  );
+
   // Loading states
   if (!hlsUrl) {
     return <LoadingScreen />;
   }
 
   return (
-    <div className={className}>
-      <Player
-        className="grow"
-        src={hlsUrl}
-        timestamp={actualTimestamp}
-        playing={roomManager.state.playing}
-        disablePlayingChange={!canModifyPlaying}
-        disableTimestampChange={!canModifyTimestamp}
-        onPlayingChange={handlePlayingChange}
-        onTimestampChange={handleTimestampChange}
-        onEnded={handleEnded}
-        topSlot={topSlot}
-        bottomRightActions={
-          <Tooltip
-            title={
-              disableChat
-                ? t("page.rooms.room.chat.enable")
-                : t("page.rooms.room.chat.disable")
-            }
-            slotProps={{
-              popper: {
-                container: () => document.fullscreenElement ?? document.body,
-              },
-            }}
-          >
-            <IconButton onClick={() => setDisableChat(!disableChat)}>
-              {disableChat ? <SpeakerNotesOffIcon /> : <ChatIcon />}
-            </IconButton>
-          </Tooltip>
-        }
-        bottomLeftSlot={<PlayerChat disable={disableChat} />}
-      />
-    </div>
+    <ChatSettingsProvider>
+      <div className={className}>
+        <Player
+          className="grow"
+          src={hlsUrl}
+          timestamp={actualTimestamp}
+          playing={roomManager.state.playing}
+          disablePlayingChange={!canModifyPlaying}
+          disableTimestampChange={!canModifyTimestamp}
+          onPlayingChange={handlePlayingChange}
+          onTimestampChange={handleTimestampChange}
+          onEnded={handleEnded}
+          topSlot={topSlot}
+          bottomRightActions={
+            <Tooltip
+              title={
+                disableChat
+                  ? t("page.rooms.room.chat.enable")
+                  : t("page.rooms.room.chat.disable")
+              }
+              slotProps={{
+                popper: {
+                  container: () => document.fullscreenElement ?? document.body,
+                },
+              }}
+            >
+              <IconButton onClick={() => setDisableChat(!disableChat)}>
+                {disableChat ? <SpeakerNotesOffIcon /> : <ChatIcon />}
+              </IconButton>
+            </Tooltip>
+          }
+          bottomLeftSlot={<PlayerChat disable={disableChat} />}
+          settingsMenuItems={[chatSettingsMenuItem]}
+        />
+      </div>
+    </ChatSettingsProvider>
   );
 }

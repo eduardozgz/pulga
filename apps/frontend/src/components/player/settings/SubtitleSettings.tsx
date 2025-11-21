@@ -98,7 +98,7 @@ export function SubtitleSettings() {
           <Typography variant="caption" gutterBottom>
             {t("player.settings.backgroundColor")}
           </Typography>
-          <Box sx={{ display: "flex", gap: 1, alignItems: "center" }}>
+          <Box sx={{ display: "flex", gap: 1, alignItems: "center", mt: 1 }}>
             <input
               type="color"
               value={settings.backgroundColor}
@@ -122,16 +122,18 @@ export function SubtitleSettings() {
           <Typography variant="caption" gutterBottom>
             {t("player.settings.backgroundOpacity")}
           </Typography>
-          <Slider
-            value={settings.backgroundOpacity}
-            onChange={(_, value) => updateSetting("backgroundOpacity", value)}
-            min={0}
-            max={1}
-            step={0.1}
-            valueLabelDisplay="auto"
-            valueLabelFormat={(value) => `${Math.round(value * 100)}%`}
-            size="small"
-          />
+          <Box sx={{ px: 1, mt: 1 }}>
+            <Slider
+              value={settings.backgroundOpacity}
+              onChange={(_, value) => updateSetting("backgroundOpacity", value)}
+              min={0}
+              max={1}
+              step={0.1}
+              valueLabelDisplay="auto"
+              valueLabelFormat={(value) => `${Math.round(value * 100)}%`}
+              size="small"
+            />
+          </Box>
         </Box>
 
         {/* Text Color */}
@@ -139,7 +141,7 @@ export function SubtitleSettings() {
           <Typography variant="caption" gutterBottom>
             {t("player.settings.textColor")}
           </Typography>
-          <Box sx={{ display: "flex", gap: 1, alignItems: "center" }}>
+          <Box sx={{ display: "flex", gap: 1, alignItems: "center", mt: 1 }}>
             <input
               type="color"
               value={settings.textColor}
@@ -163,16 +165,18 @@ export function SubtitleSettings() {
           <Typography variant="caption" gutterBottom>
             {t("player.settings.textSize")}
           </Typography>
-          <Slider
-            value={settings.textSize}
-            onChange={(_, value) => updateSetting("textSize", value)}
-            min={0.8}
-            max={3}
-            step={0.1}
-            valueLabelDisplay="auto"
-            valueLabelFormat={(value) => `${value.toFixed(1)}rem`}
-            size="small"
-          />
+          <Box sx={{ px: 1, mt: 1 }}>
+            <Slider
+              value={settings.textSize}
+              onChange={(_, value) => updateSetting("textSize", value)}
+              min={0.8}
+              max={3}
+              step={0.1}
+              valueLabelDisplay="auto"
+              valueLabelFormat={(value) => `${value.toFixed(1)}rem`}
+              size="small"
+            />
+          </Box>
         </Box>
 
         {/* Font Family */}
@@ -180,7 +184,7 @@ export function SubtitleSettings() {
           <Typography variant="caption" gutterBottom>
             {t("player.settings.textFont")}
           </Typography>
-          <FormControl fullWidth size="small">
+          <FormControl fullWidth size="small" sx={{ mt: 1 }}>
             <Select
               value={settings.textFont}
               onChange={(e) => updateSetting("textFont", e.target.value)}
@@ -222,7 +226,7 @@ export function SubtitleSettings() {
           <Typography variant="caption" gutterBottom>
             {t("player.settings.borderColor")}
           </Typography>
-          <Box sx={{ display: "flex", gap: 1, alignItems: "center" }}>
+          <Box sx={{ display: "flex", gap: 1, alignItems: "center", mt: 1 }}>
             <input
               type="color"
               value={settings.borderColor}
@@ -246,16 +250,18 @@ export function SubtitleSettings() {
           <Typography variant="caption" gutterBottom>
             {t("player.settings.borderWidth")}
           </Typography>
-          <Slider
-            value={settings.borderWidth}
-            onChange={(_, value) => updateSetting("borderWidth", value)}
-            min={0}
-            max={4}
-            step={0.5}
-            valueLabelDisplay="auto"
-            valueLabelFormat={(value) => `${value}px`}
-            size="small"
-          />
+          <Box sx={{ px: 1, mt: 1 }}>
+            <Slider
+              value={settings.borderWidth}
+              onChange={(_, value) => updateSetting("borderWidth", value)}
+              min={0}
+              max={4}
+              step={0.5}
+              valueLabelDisplay="auto"
+              valueLabelFormat={(value) => `${value}px`}
+              size="small"
+            />
+          </Box>
         </Box>
 
         {/* Reset Button */}

@@ -208,7 +208,11 @@
           "placeholder": "Type your message and press Enter to send",
           "send": "Send message",
           "enable": "Enable chat",
-          "disable": "Disable chat"
+          "disable": "Disable chat",
+          "settings": {
+            "title": "Chat",
+            "messageGap": "Message Gap"
+          }
         },
         "noMovieSelected": "No movie selected",
         "session": {

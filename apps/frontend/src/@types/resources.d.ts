@@ -137,6 +137,10 @@ interface Resources {
             enable: "Enable chat";
             placeholder: "Type your message and press Enter to send";
             send: "Send message";
+            settings: {
+              messageGap: "Message Gap";
+              title: "Chat";
+            };
           };
           loading: "Loading room...";
           noMovieSelected: "No movie selected";
@@ -253,9 +257,6 @@ interface Resources {
         backgroundOpacity: "Background Opacity";
         borderColor: "Border Color";
         borderWidth: "Border Width";
-        subtitleCustomization: "Customize Appearance";
-        subtitles: "Subtitles";
-        subtitlesOff: "Off";
         font: "Font";
         fonts: {
           arial: "Arial";
@@ -276,6 +277,9 @@ interface Resources {
         previewSubtitle: "This is how subtitles will look like";
         resetToDefaults: "Reset to Defaults";
         style: "Style";
+        subtitleCustomization: "Customize Appearance";
+        subtitles: "Subtitles";
+        subtitlesOff: "Off";
         textColor: "Text Color";
         textFont: "Font Family";
         textShadow: "Text Shadow";

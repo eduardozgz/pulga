@@ -206,7 +206,11 @@
           "placeholder": "Escribe tu mensaje y presiona Enter para enviar",
           "send": "Enviar mensaje",
           "enable": "Habilitar chat",
-          "disable": "Deshabilitar chat"
+          "disable": "Deshabilitar chat",
+          "settings": {
+            "title": "Chat",
+            "messageGap": "Espacio entre Mensajes"
+          }
         },
         "noMovieSelected": "No se ha seleccionado ninguna película",
         "session": {

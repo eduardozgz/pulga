@@ -12,16 +12,25 @@ export const ChatItem = ({
   compact,
   disableColor,
   opacity = 1,
+  backgroundColor,
+  fontSize,
 }: {
   message: RoomLog;
   compact?: boolean;
   disableColor?: boolean;
   opacity?: number;
+  backgroundColor?: string;
+  fontSize?: number;
 }) => (
   <div
     key={message.nonce}
     className="flex flex-col gap-1 transition-opacity duration-300"
-    style={{ opacity }}
+    style={{
+      opacity,
+      backgroundColor:
+        backgroundColor && opacity > 0 ? backgroundColor : undefined,
+      fontSize: fontSize ? `${fontSize}rem` : undefined,
+    }}
   >
     {message.id === "room:message" ? (
       <div className={cn("flex gap-3", compact ? "gap-1" : "gap-3")}>
@@ -36,7 +45,7 @@ export const ChatItem = ({
         )}
         <div
           className={cn(
-            "flex text-sm whitespace-pre-wrap",
+            "flex whitespace-pre-wrap",
             compact ? "flex-row" : "flex-col",
           )}
         >
@@ -46,18 +55,22 @@ export const ChatItem = ({
               color: disableColor
                 ? "currentColor"
                 : getUserColor(message.payload.user.id),
+              fontSize: "inherit",
             }}
           >
             {message.payload.user.name}
           </span>
           {compact && ": "}
-          <div className="text-wrap break-all text-text-primary">
+          <div
+            className="text-wrap break-all text-text-primary"
+            style={{ fontSize: "inherit" }}
+          >
             {message.payload.content}
           </div>
         </div>
       </div>
     ) : (
-      <div className="text-xs text-text-secondary italic">
+      <div className="text-text-secondary italic">
         {message.id === "room:join"
           ? `${message.payload.user.name} joined the room`
           : `${message.payload.user.name} left the room`}
@@ -71,6 +84,9 @@ interface ChatProps {
   compact?: boolean;
   disableColor?: boolean;
   showFullHistory?: boolean;
+  messageBackgroundColor?: string;
+  messageGap?: number;
+  fontSize?: number;
 }
 
 export default function Chat({
@@ -78,6 +94,9 @@ export default function Chat({
   compact,
   disableColor,
   showFullHistory = true,
+  messageBackgroundColor,
+  messageGap,
+  fontSize,
 }: ChatProps) {
   const { roomManager } = useGateway();
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -144,7 +163,17 @@ export default function Chat({
       onScroll={handleScroll}
       className={cn("max-w-full flex-1 overflow-y-auto px-4 py-3", className)}
     >
-      <div className={cn("flex flex-col", compact ? "gap-1" : "gap-5")}>
+      <div
+        className="flex flex-col"
+        style={{
+          gap:
+            messageGap !== undefined
+              ? `${messageGap}px`
+              : compact
+                ? "4px"
+                : "20px",
+        }}
+      >
         {roomManager.logs.map((message) => (
           <ChatItem
             key={message.nonce}
@@ -152,6 +181,8 @@ export default function Chat({
             compact={compact}
             disableColor={disableColor}
             opacity={getMessageOpacity(message.nonce)}
+            backgroundColor={messageBackgroundColor}
+            fontSize={fontSize}
           />
         ))}
         <div ref={messagesEndRef} />
