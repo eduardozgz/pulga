@@ -414,11 +414,6 @@ export default function MovieEdit() {
           variant: "success",
         });
       },
-      onError: (error) => {
-        enqueueSnackbar(t("page.movies.edit.error", { error: error.message }), {
-          variant: "error",
-        });
-      },
     }),
   );
 
