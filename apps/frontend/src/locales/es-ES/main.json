@@ -115,7 +115,33 @@
         "watchNow": "Ver ahora",
         "createRoom": "Crear sala",
         "close": "Cerrar",
-        "editMovie": "Editar película"
+        "editMovie": "Editar película",
+        "playLink": {
+          "button": "Crear Enlace de Reproducción",
+          "title": "Crear Enlace de Reproducción",
+          "description": "Selecciona qué pistas incluir en el enlace de reproducción. La URL generada se actualizará a medida que realices selecciones.",
+          "videoStreams": "Pistas de Video",
+          "audioStreams": "Pistas de Audio",
+          "subtitleStreams": "Pistas de Subtítulos",
+          "selectAll": "Seleccionar Todo",
+          "deselectAll": "Deseleccionar Todo",
+          "generatedLink": "Enlace Generado",
+          "noStreamsSelected": "Por favor selecciona al menos una pista",
+          "noStreamsAvailable": "No hay pistas disponibles para esta película",
+          "linkCopied": "Enlace copiado al portapapeles",
+          "error": "Error al cargar las pistas",
+          "close": "Cerrar",
+          "generate": "Generar Enlace",
+          "cancel": "Cancelar",
+          "table": {
+            "name": "Nombre",
+            "resolution": "Resolución",
+            "bitrate": "Bitrate",
+            "channels": "Canales",
+            "normalized": "Normalizado",
+            "language": "Idioma"
+          }
+        }
       },
       "watch": {
         "title": "Ver Película",

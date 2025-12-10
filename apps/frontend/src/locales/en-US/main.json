@@ -116,7 +116,33 @@
         "watchNow": "Watch now",
         "createRoom": "Create room",
         "close": "Close",
-        "editMovie": "Edit movie"
+        "editMovie": "Edit movie",
+        "playLink": {
+          "button": "Create Play Link",
+          "title": "Create Play Link",
+          "description": "Select which streams to include in the play link. The generated URL will update as you make selections.",
+          "videoStreams": "Video Streams",
+          "audioStreams": "Audio Streams",
+          "subtitleStreams": "Subtitle Streams",
+          "selectAll": "Select All",
+          "deselectAll": "Deselect All",
+          "generatedLink": "Generated Link",
+          "noStreamsSelected": "Please select at least one stream",
+          "noStreamsAvailable": "No ready streams available for this movie",
+          "linkCopied": "Link copied to clipboard",
+          "error": "Failed to load streams",
+          "close": "Close",
+          "generate": "Generate Link",
+          "cancel": "Cancel",
+          "table": {
+            "name": "Name",
+            "resolution": "Resolution",
+            "bitrate": "Bitrate",
+            "channels": "Channels",
+            "normalized": "Normalized",
+            "language": "Language"
+          }
+        }
       },
       "watch": {
         "title": "Watch Movie",

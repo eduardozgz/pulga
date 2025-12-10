@@ -41,6 +41,32 @@ interface Resources {
           close: "Close";
           createRoom: "Create room";
           editMovie: "Edit movie";
+          playLink: {
+            audioStreams: "Audio Streams";
+            button: "Create Play Link";
+            cancel: "Cancel";
+            close: "Close";
+            description: "Select which streams to include in the play link. The generated URL will update as you make selections.";
+            deselectAll: "Deselect All";
+            error: "Failed to load streams";
+            generate: "Generate Link";
+            generatedLink: "Generated Link";
+            linkCopied: "Link copied to clipboard";
+            noStreamsAvailable: "No ready streams available for this movie";
+            noStreamsSelected: "Please select at least one stream";
+            selectAll: "Select All";
+            subtitleStreams: "Subtitle Streams";
+            table: {
+              bitrate: "Bitrate";
+              channels: "Channels";
+              language: "Language";
+              name: "Name";
+              normalized: "Normalized";
+              resolution: "Resolution";
+            };
+            title: "Create Play Link";
+            videoStreams: "Video Streams";
+          };
           watchNow: "Watch now";
         };
         edit: {

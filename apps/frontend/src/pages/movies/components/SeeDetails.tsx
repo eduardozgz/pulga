@@ -24,6 +24,7 @@ import { cn } from "~/lib/cn";
 import { LinkBehavior } from "~/lib/mui-rr";
 import { useAssertedSession } from "~/lib/useAssertedSession";
 import { routes } from "~/routes";
+import { GeneratePlayLinkButton } from "./GeneratePlayLinkButton";
 import Poster from "./Poster";
 
 export default function SeeDetails() {
@@ -92,17 +93,22 @@ export default function SeeDetails() {
               <CloseIcon />
             </IconButton>
           </Tooltip>
-          {hasPermission(session.user.permissions, Permission.PROCESSOR) && (
-            <LinkBehavior
-              href={routes.movies.edit.$buildPath({ params: { id: id ?? "" } })}
-            >
-              <Tooltip title={t("page.movies.details.editMovie")}>
-                <IconButton>
-                  <TuneIcon />
-                </IconButton>
-              </Tooltip>
-            </LinkBehavior>
-          )}
+          <div className="flex gap-1">
+            {id && <GeneratePlayLinkButton movieId={id} />}
+            {hasPermission(session.user.permissions, Permission.PROCESSOR) && (
+              <LinkBehavior
+                href={routes.movies.edit.$buildPath({
+                  params: { id: id ?? "" },
+                })}
+              >
+                <Tooltip title={t("page.movies.details.editMovie")}>
+                  <IconButton>
+                    <TuneIcon />
+                  </IconButton>
+                </Tooltip>
+              </LinkBehavior>
+            )}
+          </div>
         </div>
         <div
           className={cn(
