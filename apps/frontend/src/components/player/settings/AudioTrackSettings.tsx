@@ -1,28 +1,14 @@
-import { useCallback } from "react";
 import { List, ListItemButton, ListItemText, Radio } from "@mui/material";
 import { useTranslation } from "react-i18next";
 
+import { useTranslatedTrackLanguage } from "../hooks/use-translated-track-language";
 import { usePlayerContext } from "../player-context";
 
 export function AudioTrackSettings() {
   const { t } = useTranslation();
   const { audioTracks, activeAudioTrack, setActiveAudioTrack } =
     usePlayerContext();
-
-  const getTranslatedTrackLanguage = useCallback(
-    (language: string) => {
-      const trackLangCodes = t("trackLangCodes", { returnObjects: true });
-
-      for (const [key, value] of Object.entries(trackLangCodes)) {
-        if (key.toLowerCase() === language.toLowerCase()) {
-          return value;
-        }
-      }
-
-      return language;
-    },
-    [t],
-  );
+  const getTranslatedTrackLanguage = useTranslatedTrackLanguage();
 
   if (audioTracks.length === 0) {
     return (

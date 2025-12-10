@@ -19,7 +19,7 @@ export function VideoQualitySettings() {
       </List>
     );
   }
-  console.log(videoQualities);
+
   return (
     <List sx={{ py: 1 }}>
       {videoQualities.map((quality) => (
