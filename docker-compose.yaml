@@ -210,16 +210,6 @@ configs:
             ]
           },
           {
-            "name": "admin",
-            "credentials": [
-              {
-                "accessKey": "${SEAWEEDFS_S3_ADMIN_ACCESS_KEY}",
-                "secretKey": "${SEAWEEDFS_S3_ADMIN_SECRET_KEY}"
-              }
-            ],
-            "actions": ["Admin", "Read", "Write"]
-          },
-          {
             "name": "app",
             "credentials": [
               {
@@ -227,7 +217,7 @@ configs:
                 "secretKey": "${SEAWEEDFS_S3_SECRET_KEY}"
               }
             ],
-            "actions": ["Read", "List", "Write"]
+            "actions": ["Admin", "Read", "List", "Write"]
           }
         ]
       }
