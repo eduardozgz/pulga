@@ -16,6 +16,7 @@ import {
 } from "@mui/material";
 import { useTranslation } from "react-i18next";
 
+import { useTranslatedTrackLanguage } from "../hooks/use-translated-track-language";
 import { usePlayerContext } from "../player-context";
 import { useSubtitleSettings } from "../subtitle-settings-context";
 
@@ -25,6 +26,7 @@ export function SubtitleSettings() {
     usePlayerContext();
   const { settings, updateSetting, resetSettings, setShowPreview } =
     useSubtitleSettings();
+  const getTranslatedTrackLanguage = useTranslatedTrackLanguage();
 
   // Show preview when subtitle settings page is visible
   useEffect(() => {
@@ -79,7 +81,11 @@ export function SubtitleSettings() {
         >
           <ListItemText
             primary={track.name}
-            secondary={track.language !== "none" ? track.language : undefined}
+            secondary={
+              track.language !== "none"
+                ? getTranslatedTrackLanguage(track.language)
+                : undefined
+            }
           />
           <Radio checked={activeSubtitleTrack === track.id} edge="end" />
         </ListItemButton>
