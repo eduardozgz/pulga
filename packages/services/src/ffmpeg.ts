@@ -31,7 +31,7 @@ const ffprobeOutputSchema = z.object({
     z.object({
       index: z.number(),
       codec_type: z.string(),
-      codec_name: z.string().optional(),
+      codec_name: z.string(),
       bit_rate: z.coerce.number().optional(),
       width: z.number().optional(),
       height: z.number().optional(),
@@ -98,7 +98,7 @@ export class FfmpegService {
             name:
               s.tags.title ??
               `Video ${codecName ? `(${codecName})` : `Track ${index}`}${isHdr ? " [HDR]" : ""}`,
-            codec: codecName ?? null,
+            codec: codecName,
             bitrate,
             width,
             height,
@@ -113,7 +113,7 @@ export class FfmpegService {
             name:
               s.tags.title ??
               `Audio ${language !== "eng" ? `- ${language}` : ""} ${codecName ? `(${codecName})` : `Track ${index}`}${channels ? ` ${channels}ch` : ""}`.trim(),
-            codec: codecName ?? null,
+            codec: codecName,
             bitrate,
             width: null,
             height: null,

@@ -59,7 +59,7 @@ export class TranscodingService {
         bitrate: incoming.settings.bitrate ?? null,
         width: incoming.settings.width ?? null,
         height: incoming.settings.height ?? null,
-        codec: incoming.settings.codec ?? null,
+        codec: incoming.settings.codec,
         hdrToSdr: incoming.settings.hdrToSdr ?? null,
         audioChannels: incoming.settings.audioChannels ?? null,
         audioNormalize: incoming.settings.audioNormalize ?? null,

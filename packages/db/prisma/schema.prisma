@@ -136,6 +136,8 @@ type Transcoding {
   name        String
   description String              @default("")
   inputIndex  Int
+  type        MediaType
+  language    String
   settings    TranscodingSettings
   ready       Boolean             @default(false)
   readyAt     DateTime?
@@ -145,7 +147,7 @@ type TranscodingSettings {
   bitrate        Int?
   width          Int?
   height         Int?
-  codec          String?
+  codec          String
   hdrToSdr       Boolean?
   audioChannels  Int?
   audioNormalize Boolean?
@@ -162,7 +164,7 @@ type UploadStream {
   name     String
   type     MediaType
   language String
-  codec    String?
+  codec    String
   bitrate  Int?
   width    Int?
   height   Int?

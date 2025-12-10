@@ -232,6 +232,8 @@ export class MovieService {
             id: crypto.randomUUID(),
             name: getVideoQualityLabel(preset.height, false),
             inputIndex: stream.index,
+            type: stream.type,
+            language: stream.language,
             settings: {
               codec: "h264",
               width: preset.width,
@@ -249,6 +251,8 @@ export class MovieService {
               id: crypto.randomUUID(),
               name: getVideoQualityLabel(preset.height, true),
               inputIndex: stream.index,
+              type: stream.type,
+              language: stream.language,
               settings: {
                 codec: "h264",
                 width: preset.width,
@@ -291,6 +295,8 @@ export class MovieService {
           id: crypto.randomUUID(),
           name: getAudioQualityLabel(stream.name, stream.channels ?? 0, false),
           inputIndex: stream.index,
+          type: stream.type,
+          language: stream.language,
           settings: {
             codec: "aac",
             audioChannels: stream.channels,
@@ -303,6 +309,8 @@ export class MovieService {
           id: crypto.randomUUID(),
           name: getAudioQualityLabel(stream.name, stream.channels ?? 0, true),
           inputIndex: stream.index,
+          type: stream.type,
+          language: stream.language,
           settings: {
             codec: "aac",
             audioChannels: stream.channels,
@@ -318,6 +326,8 @@ export class MovieService {
             id: crypto.randomUUID(),
             name: getAudioQualityLabel(stream.name, 2, false),
             inputIndex: stream.index,
+            type: stream.type,
+            language: stream.language,
             settings: {
               codec: "aac",
               audioChannels: 2,
@@ -330,6 +340,8 @@ export class MovieService {
             id: crypto.randomUUID(),
             name: getAudioQualityLabel(stream.name, 2, true),
             inputIndex: stream.index,
+            type: stream.type,
+            language: stream.language,
             settings: {
               codec: "aac",
               audioChannels: 2,
@@ -369,7 +381,11 @@ export class MovieService {
         id: crypto.randomUUID(),
         name: stream.name,
         inputIndex: stream.index,
-        settings: {},
+        type: stream.type,
+        language: stream.language,
+        settings: {
+          codec: stream.codec,
+        },
       }),
     );
 
