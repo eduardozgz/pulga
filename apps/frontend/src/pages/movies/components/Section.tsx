@@ -107,7 +107,7 @@ const Section = forwardRef<
         </Typography>
         <div
           ref={setRefs}
-          className="flex scrollbar-hide gap-4 overflow-auto overflow-x-auto px-6"
+          className="scrollbar-hide flex gap-4 overflow-auto overflow-x-auto px-6"
           style={{
             scrollbarWidth: "none",
             msOverflowStyle: "none",
