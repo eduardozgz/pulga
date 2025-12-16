@@ -56,11 +56,13 @@ uploadRouter.put(
 uploadRouter.patch(
   "/:id/complete",
   requireAuth(["UPLOADER"]),
+  requireOwnerShip,
   uploadController.completeUpload,
 );
 
 uploadRouter.delete(
   "/:id",
   requireAuth(["UPLOADER"]),
+  requireOwnerShip,
   uploadController.deleteUpload,
 );

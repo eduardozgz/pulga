@@ -5,13 +5,23 @@ import { requireAuth } from "../middlewares/requireAuth";
 
 export const moviesRouter = Router();
 
-moviesRouter.get("/", requireAuth(), moviesController.getMovies);
+moviesRouter.get("/", requireAuth(["BASIC"]), moviesController.getMovies);
 moviesRouter.get(
   "/displayable-sections",
-  requireAuth(),
+  requireAuth(["BASIC"]),
   moviesController.getDisplayableSections,
 );
-moviesRouter.get("/:id", requireAuth(), moviesController.getMovie);
+moviesRouter.get(
+  "/available-years",
+  requireAuth(["BASIC"]),
+  moviesController.getAvailableYears,
+);
+moviesRouter.get(
+  "/available-genres",
+  requireAuth(["BASIC"]),
+  moviesController.getAvailableGenres,
+);
+moviesRouter.get("/:id", requireAuth(["BASIC"]), moviesController.getMovie);
 moviesRouter.get("/:id/playlist", moviesController.generatePlaylist);
 
 moviesRouter.patch(

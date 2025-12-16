@@ -103,6 +103,13 @@
     },
     "movies": {
       "title": "Películas",
+      "search": {
+        "searchLabel": "Buscar películas",
+        "genresLabel": "Géneros",
+        "yearsLabel": "Años",
+        "noMoviesFound": "No se encontraron películas",
+        "noMoviesFoundDescription": "No se encontraron películas que coincidan con tus criterios de búsqueda."
+      },
       "uploadButtonLabel": "Subir",
       "cancelUploadButtonLabel": "Cancelar",
       "sections": {

@@ -24,6 +24,20 @@ export const getDisplayableSections = async (_req: Request, res: Response) => {
   );
 };
 
+export const getAvailableYears = async (_req: Request, res: Response) => {
+  const years = await MovieService.getAvailableYears();
+  return res.json(
+    years satisfies z.infer<typeof movieSchema.api.getAvailableYears.output>,
+  );
+};
+
+export const getAvailableGenres = async (_req: Request, res: Response) => {
+  const genres = await MovieService.getAvailableGenres();
+  return res.json(
+    genres satisfies z.infer<typeof movieSchema.api.getAvailableGenres.output>,
+  );
+};
+
 export const getMovie = async (req: Request, res: Response) => {
   const { id } = movieSchema.api.get.input.params.parse(req.params);
   const movie = await MovieService.getMovie(id);

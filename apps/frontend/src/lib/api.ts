@@ -227,6 +227,17 @@ const rawApi = {
       );
     },
 
+    getAvailableYears: async () => {
+      return await request("GET", "movies/available-years").then((data) =>
+        movieSchema.api.getAvailableYears.output.parse(data),
+      );
+    },
+    getAvailableGenres: async () => {
+      return await request("GET", "movies/available-genres").then((data) =>
+        movieSchema.api.getAvailableGenres.output.parse(data),
+      );
+    },
+
     update: async (id: string, data: MovieUpdate) => {
       return await request("PATCH", `movies/${id}`, undefined, data).then(
         (data) => movieSchema.api.update.output.parse(data),
@@ -390,6 +401,14 @@ export const api = {
     getDisplayableSections: createQueryBuilder(
       ["movies", "getDisplayableSections"],
       rawApi.movies.getDisplayableSections,
+    ),
+    getAvailableYears: createQueryBuilder(
+      ["movies", "getAvailableYears"],
+      rawApi.movies.getAvailableYears,
+    ),
+    getAvailableGenres: createQueryBuilder(
+      ["movies", "getAvailableGenres"],
+      rawApi.movies.getAvailableGenres,
     ),
     update: createMutationBuilder(["movies", "update"], rawApi.movies.update),
     delete: createMutationBuilder(["movies", "delete"], rawApi.movies.delete),

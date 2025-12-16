@@ -104,6 +104,13 @@
     },
     "movies": {
       "title": "Movies",
+      "search": {
+        "searchLabel": "Search movies",
+        "genresLabel": "Genres",
+        "yearsLabel": "Years",
+        "noMoviesFound": "No movies found",
+        "noMoviesFoundDescription": "No movies found matching your search criteria."
+      },
       "uploadButtonLabel": "Upload",
       "cancelUploadButtonLabel": "Cancel",
       "sections": {

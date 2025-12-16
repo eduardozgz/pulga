@@ -13,6 +13,11 @@ export const routes = route({
     }),
     movies: route({
       path: "movies",
+      searchParams: {
+        year: zod(z.coerce.number().optional()),
+        genre: zod(z.array(z.coerce.number()).optional()),
+        search: zod(z.string().optional()),
+      },
       children: {
         details: route({
           path: ":id",

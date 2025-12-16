@@ -93,6 +93,13 @@ interface Resources {
           };
           yearLabel: "Year";
         };
+        search: {
+          genresLabel: "Genres";
+          noMoviesFound: "No movies found";
+          noMoviesFoundDescription: "No movies found matching your search criteria.";
+          searchLabel: "Search movies";
+          yearsLabel: "Years";
+        };
         sections: {
           "no-genre": "Uncategorized";
           "recently-published": "Recently added";

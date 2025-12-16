@@ -5,14 +5,18 @@ import { requireAuth } from "../middlewares/requireAuth";
 
 export const tmdbRouter = Router();
 
-tmdbRouter.get("/genres", requireAuth(), tmdbController.getGenres);
+tmdbRouter.get("/genres", requireAuth(["BASIC"]), tmdbController.getGenres);
 
-tmdbRouter.get("/search", requireAuth(), tmdbController.searchMovies);
+tmdbRouter.get("/search", requireAuth(["BASIC"]), tmdbController.searchMovies);
 
 tmdbRouter.get(
   "/movie/bulk",
-  requireAuth(),
+  requireAuth(["BASIC"]),
   tmdbController.getMovieDetailsBulk,
 );
 
-tmdbRouter.get("/movie/:id", requireAuth(), tmdbController.getMovieDetails);
+tmdbRouter.get(
+  "/movie/:id",
+  requireAuth(["BASIC"]),
+  tmdbController.getMovieDetails,
+);

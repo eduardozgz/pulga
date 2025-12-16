@@ -402,8 +402,16 @@ export class MovieService {
   static getMovies(
     options: z4.infer<typeof movieSchema.api.getMany.input.query>,
   ) {
-    const { skip, limit, published, search, tmdbGenresIds, sortBy, sortOrder } =
-      options;
+    const {
+      skip,
+      limit,
+      published,
+      search,
+      tmdbGenresIds,
+      sortBy,
+      sortOrder,
+      year,
+    } = options;
     const where: Prisma.MovieWhereInput = { published };
 
     if (search) {
@@ -413,21 +421,16 @@ export class MovieService {
       };
     }
 
-    if (tmdbGenresIds) {
-      if (tmdbGenresIds.length === 0) {
-        where.tmdbGenresIds = {
-          equals: [],
-        };
-      } else {
-        where.tmdbGenresIds = {
-          hasSome: tmdbGenresIds,
-        };
-      }
+    if (tmdbGenresIds?.length) {
+      where.tmdbGenresIds = {
+        hasSome: tmdbGenresIds,
+      };
     }
 
-    // When sorting by publishedAt, exclude movies without a publishedAt date
-    if (sortBy === "publishedAt") {
-      where.publishedAt = { not: null };
+    if (year) {
+      where.year = {
+        equals: year,
+      };
     }
 
     const orderBy: Prisma.MovieOrderByWithRelationInput[] = [];
@@ -490,6 +493,38 @@ export class MovieService {
       hasNoGenreMovies,
       hasRecentlyPublished,
     };
+  }
+
+  static getAvailableYears() {
+    return db.movie
+      .aggregateRaw({
+        pipeline: [
+          { $match: { published: true } },
+          { $group: { _id: "$year" } },
+        ],
+      })
+      .then((resultAny) => {
+        const result = resultAny as unknown as { _id: number }[];
+        return result
+          .map((item) => item._id)
+          .filter(Number)
+          .sort((a, b) => b - a);
+      });
+  }
+
+  static getAvailableGenres() {
+    return db.movie
+      .aggregateRaw({
+        pipeline: [
+          { $match: { published: true } },
+          { $unwind: "$tmdbGenresIds" },
+          { $group: { _id: "$tmdbGenresIds" } },
+        ],
+      })
+      .then((resultAny) => {
+        const result = resultAny as unknown as { _id: number }[];
+        return result.map((item) => item._id).filter(Number);
+      });
   }
 
   static async hasNoGenreMovies() {
