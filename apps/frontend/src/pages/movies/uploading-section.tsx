@@ -20,7 +20,7 @@ export default function UploadingSection() {
     <Section title={t("page.movies.sections.uploading")}>
       {uploads.map((upload) => (
         <PosterUploading
-          key={upload.localId}
+          key={`uploading-section-upload-${upload.localId}`}
           {...upload}
           onClick={() => uploadDialogRef.current?.open(upload)}
         />

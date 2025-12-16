@@ -4,13 +4,16 @@ import { AppBar, IconButton, Toolbar, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
 
 import { useDrawerState } from "~/layout/drawer-state";
+import { cn } from "~/lib/cn";
 
 export default function PageBar({
   title,
   children,
+  className,
 }: {
   title: string;
   children?: React.ReactNode;
+  className?: string;
 }) {
   const { isOpen, setIsOpen } = useDrawerState();
   const { t } = useTranslation();
@@ -20,18 +23,19 @@ export default function PageBar({
       color="transparent"
       elevation={0}
       classes={{
-        positionSticky:
-          "bg-background-default/50 backdrop-blur supports-[backdrop-filter]:bg-background/60",
+        positionSticky: cn(
+          "supports-backdrop-filter:bg-background/60 bg-background-default/50 backdrop-blur",
+          className,
+        ),
       }}
     >
       <Toolbar className="py-6">
         <IconButton
-          edge="start"
           color="inherit"
           aria-label={
             isOpen ? t("pageBar.closeDrawer") : t("pageBar.openDrawer")
           }
-          className="mr-2"
+          className="mr-2 sm:-ml-2"
           onClick={() => setIsOpen(!isOpen)}
         >
           {isOpen ? <MenuOpenIcon /> : <MenuIcon />}

@@ -3,19 +3,16 @@ import { useTranslation } from "react-i18next";
 import MovieLink from "./components/MovieLink";
 import Section from "./components/Section";
 import { useMoviesSection } from "./useMoviesSection";
+import { usePrefetchMovie } from "./usePrefetchMovie";
 
 export default function NoGenreSection() {
   const { t } = useTranslation();
-  const {
-    setScrollContainerRef,
-    setLastItemRef,
-    movies,
-    prefetchMovie,
-    endPadding,
-  } = useMoviesSection({
-    tmdbGenresIds: [],
-    published: true,
-  });
+  const { setScrollContainerRef, setLastItemRef, movies, endPadding } =
+    useMoviesSection({
+      tmdbGenresIds: [],
+      published: true,
+    });
+  const prefetchMovie = usePrefetchMovie();
 
   return (
     <Section
@@ -29,7 +26,7 @@ export default function NoGenreSection() {
         return (
           <MovieLink
             ref={ref}
-            key={movie.id}
+            key={`no-genre-section-movie-${movie.id}`}
             movie={movie}
             onFocus={prefetchMovie(movie)}
             onMouseEnter={prefetchMovie(movie)}

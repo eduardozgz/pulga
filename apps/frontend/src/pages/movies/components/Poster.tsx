@@ -35,7 +35,7 @@ export default function Poster({
     <div
       ref={ref}
       className={cn(
-        "h-[300px] w-[200px] min-w-[200px] overflow-hidden rounded-md bg-primary/20 bg-cover bg-center select-none",
+        "aspect-2/3 w-[200px] overflow-hidden rounded-md bg-primary/20 bg-cover bg-center select-none",
         className,
       )}
       style={

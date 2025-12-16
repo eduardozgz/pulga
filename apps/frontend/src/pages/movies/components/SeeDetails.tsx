@@ -54,7 +54,7 @@ export default function SeeDetails() {
   const open = Boolean(id && movieQuery.isSuccess && !tmdbMovieQuery.isLoading);
 
   const handleClose = () => {
-    void navigate(routes.movies.$path());
+    void navigate(-1);
   };
 
   const tags = [

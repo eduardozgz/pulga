@@ -3,18 +3,15 @@ import { useTranslation } from "react-i18next";
 import MovieLink from "./components/MovieLink";
 import Section from "./components/Section";
 import { useMoviesSection } from "./useMoviesSection";
+import { usePrefetchMovie } from "./usePrefetchMovie";
 
 export default function UnpublishedSection() {
   const { t } = useTranslation();
-  const {
-    setScrollContainerRef,
-    setLastItemRef,
-    movies,
-    prefetchMovie,
-    endPadding,
-  } = useMoviesSection({
-    published: false,
-  });
+  const { setScrollContainerRef, setLastItemRef, movies, endPadding } =
+    useMoviesSection({
+      published: false,
+    });
+  const prefetchMovie = usePrefetchMovie();
 
   return (
     <Section
@@ -28,7 +25,7 @@ export default function UnpublishedSection() {
         return (
           <MovieLink
             ref={ref}
-            key={movie.id}
+            key={`unpublished-section-movie-${movie.id}`}
             movie={movie}
             edit
             onFocus={prefetchMovie(movie)}

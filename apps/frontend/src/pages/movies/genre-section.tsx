@@ -3,18 +3,16 @@ import type { TmdbGenre } from "@app/common/schemas/tmdb";
 import MovieLink from "./components/MovieLink";
 import Section from "./components/Section";
 import { useMoviesSection } from "./useMoviesSection";
+import { usePrefetchMovie } from "./usePrefetchMovie";
 
 export default function GenreSection({ genre }: { genre: TmdbGenre }) {
-  const {
-    setScrollContainerRef,
-    setLastItemRef,
-    movies,
-    prefetchMovie,
-    endPadding,
-  } = useMoviesSection({
-    tmdbGenresIds: [genre.id],
-    published: true,
-  });
+  const { setScrollContainerRef, setLastItemRef, movies, endPadding } =
+    useMoviesSection({
+      tmdbGenresIds: [genre.id],
+      published: true,
+    });
+
+  const prefetchMovie = usePrefetchMovie();
 
   return (
     <Section
@@ -28,7 +26,7 @@ export default function GenreSection({ genre }: { genre: TmdbGenre }) {
         return (
           <MovieLink
             ref={ref}
-            key={movie.id}
+            key={`genre-section-movie-${movie.id}`}
             movie={movie}
             onFocus={prefetchMovie(movie)}
             onMouseEnter={prefetchMovie(movie)}

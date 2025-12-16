@@ -1,8 +1,6 @@
-import { useCallback, useMemo } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-
-import type { Movie } from "@app/common/schemas/movie";
 
 import { api, rawApi } from "~/lib/api";
 import { useInfiniteScrollSection } from "~/lib/useInfiniteScrollSection";
@@ -27,7 +25,6 @@ export function useMoviesSection({
   sortOrder,
 }: UseMoviesSectionOptions) {
   const { i18n } = useTranslation();
-  const queryClient = useQueryClient();
 
   const queryParams = useMemo(
     () => ({
@@ -83,24 +80,6 @@ export function useMoviesSection({
     });
   }, [movies, tmdbMovies]);
 
-  const prefetchMovie = useCallback(
-    (movie: Movie) => async () => {
-      void queryClient.prefetchQuery(api.movies.get.queryOptions(movie.id));
-
-      if (!movie.tmdbId) return;
-
-      const tmdbMovie = await queryClient.fetchQuery(
-        api.tmdb.getMovieDetails.queryOptions(movie.tmdbId, i18n.language),
-      );
-
-      if (!tmdbMovie.backdropUrl) return;
-
-      await fetch(tmdbMovie.backdropUrl);
-    },
-
-    [queryClient, i18n.language],
-  );
-
   return {
     setScrollContainerRef,
     setLastItemRef,
@@ -109,7 +88,6 @@ export function useMoviesSection({
     hasNextPage,
     isFetchingNextPage,
     isScrollContainerIntersecting,
-    prefetchMovie,
     endPadding,
   };
 }

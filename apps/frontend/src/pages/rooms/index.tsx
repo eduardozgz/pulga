@@ -1,6 +1,11 @@
 import { useEffect } from "react";
 import { Add as AddIcon } from "@mui/icons-material";
-import { Button, CircularProgress, Typography } from "@mui/material";
+import {
+  CircularProgress,
+  IconButton,
+  Tooltip,
+  Typography,
+} from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { Outlet } from "react-router";
 
@@ -35,13 +40,11 @@ export default function Rooms() {
       <PageBar title={t("page.rooms.title")}>
         <div className="flex-1" />
         {hasPermission(session.user.permissions, Permission.BASIC) && (
-          <Button
-            variant="contained"
-            startIcon={<AddIcon />}
-            href="/rooms/create"
-          >
-            {t("page.rooms.createRoom")}
-          </Button>
+          <Tooltip title={t("page.rooms.createRoom")}>
+            <IconButton href={routes.rooms.create.$path()}>
+              <AddIcon />
+            </IconButton>
+          </Tooltip>
         )}
       </PageBar>
       <div

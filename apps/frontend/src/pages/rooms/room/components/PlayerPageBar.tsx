@@ -29,12 +29,11 @@ export default function PlayerPageBar({
     >
       <Toolbar className="w-full py-6">
         <IconButton
-          edge="start"
           color="inherit"
           aria-label={
             isOpen ? t("pageBar.closeDrawer") : t("pageBar.openDrawer")
           }
-          className="mr-2"
+          className="mr-2 sm:-ml-2"
           onClick={() => setIsOpen(!isOpen)}
           sx={{
             color: "white",
