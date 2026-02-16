@@ -55,9 +55,6 @@ export default function Movies() {
             {hasPermission(session.user.permissions, Permission.UPLOADER) && (
               <UploadingSection />
             )}
-            {hasPermission(session.user.permissions, Permission.UPLOADER) && (
-              <UploadingSection />
-            )}
             {hasPermission(session.user.permissions, Permission.PROCESSOR) &&
               displayableSections?.unpublishedMovies && <UnpublishedSection />}
             {displayableSections?.hasRecentlyPublished && (

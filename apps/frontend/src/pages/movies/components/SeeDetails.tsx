@@ -74,6 +74,11 @@ export default function SeeDetails() {
       maxWidth="md"
       fullWidth
       fullScreen={isMobile}
+      slotProps={{
+        paper: {
+          elevation: 1,
+        },
+      }}
     >
       <div className="relative h-full min-h-[600px]">
         <div
@@ -82,7 +87,7 @@ export default function SeeDetails() {
             backgroundImage: `url(${tmdbMovieQuery.data?.backdropUrl})`,
           }}
         >
-          <div className="absolute bottom-0 h-[190px] w-full bg-linear-to-t/shorter from-[#393939] to-transparent"></div>
+          <div className="absolute bottom-0 h-[190px] w-full bg-linear-to-t/shorter from-[#1e1e1e] to-transparent"></div>
         </div>
       </div>
       <div className="absolute flex h-full w-full flex-col">

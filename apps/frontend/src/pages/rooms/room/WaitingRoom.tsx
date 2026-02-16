@@ -63,9 +63,9 @@ export default function WaitingRoom({ room }: WaitingRoomProps) {
               }
         }
       >
-        <div className="absolute bottom-0 h-[130px] w-full bg-linear-to-t/shorter from-[#393939] to-transparent"></div>
+        <div className="absolute bottom-0 h-[130px] w-full bg-linear-to-t/shorter from-[#1e1e1e] to-transparent"></div>
       </div>
-      <div className="z-2 flex min-h-[150px] bg-[#393939]">
+      <div className="z-2 flex min-h-[150px] bg-[#1e1e1e]">
         <div className="-mt-[5px] flex grow flex-col items-center justify-center gap-4 p-4 sm:flex-row sm:justify-start">
           <Poster
             movie={movieQuery.data}
@@ -96,7 +96,7 @@ export default function WaitingRoom({ room }: WaitingRoomProps) {
         </div>
       </div>
       <div className="relative flex grow overflow-hidden bg-black">
-        <div className="absolute top-0 h-[130px] w-full bg-linear-to-b/shorter from-[#393939] to-transparent"></div>
+        <div className="absolute top-0 h-[130px] w-full bg-linear-to-b/shorter from-[#1e1e1e] to-transparent"></div>
         <div className="flex grow">
           <div className="flex grow flex-col">
             <Chat className="pt-[90px]" />
