@@ -34,7 +34,7 @@ export default function PlayRoom({
   const [disableChat, setDisableChat] = useState(false);
 
   // Get room data
-  const roomQuery = useQuery(api.rooms.get.queryOptions(id ?? ""));
+  const roomQuery = useQuery(api.rooms.get.queryOptions(id));
   const room = roomQuery.data;
 
   // Get transcodings for the movie

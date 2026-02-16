@@ -19,7 +19,7 @@ export default function WatchMovie() {
 
   // Get movie data
   const movieQuery = useQuery({
-    ...api.movies.get.queryOptions(id ?? ""),
+    ...api.movies.get.queryOptions(id),
     enabled: !!id,
   });
   const movie = movieQuery.data;
@@ -32,7 +32,7 @@ export default function WatchMovie() {
 
   // Get transcodings for the movie
   const transcodingsQuery = useQuery({
-    ...api.transcoding.get.queryOptions(id ?? ""),
+    ...api.transcoding.get.queryOptions(id),
     enabled: !!id,
   });
 

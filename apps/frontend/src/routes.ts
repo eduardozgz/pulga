@@ -21,15 +21,15 @@ export const routes = route({
       children: {
         details: route({
           path: ":id",
-          params: { id: zod(z.string()) },
+          params: { id: zod(z.string()).defined() },
         }),
         edit: route({
           path: ":id/edit",
-          params: { id: zod(z.string()) },
+          params: { id: zod(z.string()).defined() },
         }),
         watch: route({
           path: ":id/watch",
-          params: { id: zod(z.string()) },
+          params: { id: zod(z.string()).defined() },
         }),
       },
     }),
@@ -38,7 +38,7 @@ export const routes = route({
       children: {
         edit: route({
           path: ":id",
-          params: { id: zod(z.string()) },
+          params: { id: zod(z.string()).defined() },
         }),
       },
     }),
@@ -53,7 +53,7 @@ export const routes = route({
         }),
         details: route({
           path: ":id",
-          params: { id: zod(z.string()) },
+          params: { id: zod(z.string()).defined() },
         }),
       },
     }),

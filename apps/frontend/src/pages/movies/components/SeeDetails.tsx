@@ -40,8 +40,7 @@ export default function SeeDetails() {
   });
 
   const movieQuery = useQuery({
-    ...api.movies.get.queryOptions(id ?? ""),
-    enabled: !!id,
+    ...api.movies.get.queryOptions(id),
   });
   const tmdbMovieQuery = useQuery({
     ...api.tmdb.getMovieDetails.queryOptions(
@@ -98,7 +97,7 @@ export default function SeeDetails() {
             {hasPermission(session.user.permissions, Permission.PROCESSOR) && (
               <LinkBehavior
                 href={routes.movies.edit.$buildPath({
-                  params: { id: id ?? "" },
+                  params: { id },
                 })}
               >
                 <Tooltip title={t("page.movies.details.editMovie")}>
@@ -149,7 +148,7 @@ export default function SeeDetails() {
                 color="secondary"
                 startIcon={<PlayCircleOutlineIcon />}
                 href={routes.movies.watch.$buildPath({
-                  params: { id: id ?? "" },
+                  params: { id },
                 })}
               >
                 {t("page.movies.details.watchNow")}
@@ -159,7 +158,7 @@ export default function SeeDetails() {
                 color="primary"
                 startIcon={<AddIcon />}
                 href={routes.rooms.create.$buildPath({
-                  searchParams: { movieId: id ?? "" },
+                  searchParams: { movieId: id },
                 })}
               >
                 {t("page.movies.details.createRoom")}
