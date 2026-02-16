@@ -405,32 +405,60 @@ export class MovieService {
     const {
       skip,
       limit,
-      published,
       search,
       tmdbGenresIds,
       sortBy,
       sortOrder,
       year,
+      published,
     } = options;
-    const where: Prisma.MovieWhereInput = { published };
+    const where: Prisma.MovieWhereInput = { AND: [] };
+    assert(Array.isArray(where.AND));
 
     if (search) {
-      where.altTitle = {
-        contains: search,
-        mode: "insensitive",
-      };
+      where.AND.push({
+        altTitle: {
+          contains: search,
+          mode: "insensitive",
+        },
+      });
     }
 
-    if (tmdbGenresIds?.length) {
-      where.tmdbGenresIds = {
-        hasSome: tmdbGenresIds,
-      };
+    if (tmdbGenresIds) {
+      if (tmdbGenresIds.length) {
+        where.AND.push({
+          tmdbGenresIds: {
+            hasSome: tmdbGenresIds,
+          },
+        });
+      } else {
+        where.AND.push({
+          tmdbGenresIds: {
+            equals: [],
+          },
+        });
+      }
     }
 
     if (year) {
-      where.year = {
-        equals: year,
-      };
+      where.AND.push({
+        year: {
+          equals: year,
+        },
+      });
+    }
+
+    if (published !== null) {
+      if (published) {
+        where.AND.push({ publishedAt: { isSet: true } });
+      } else {
+        where.AND.push({
+          OR: [
+            { publishedAt: { isSet: false } },
+            { publishedAt: { equals: null } },
+          ],
+        });
+      }
     }
 
     const orderBy: Prisma.MovieOrderByWithRelationInput[] = [];
@@ -454,14 +482,19 @@ export class MovieService {
       await Promise.all([
         db.movie
           .findFirst({
-            where: { published: false },
+            where: {
+              OR: [
+                { publishedAt: { isSet: false } },
+                { publishedAt: { equals: null } },
+              ],
+            },
             select: { id: true },
           })
           .then((result) => !!result),
         db.movie
           .aggregateRaw({
             pipeline: [
-              { $match: { published: true } },
+              { $match: { publishedAt: { $ne: null } } },
               { $unwind: "$tmdbGenresIds" },
               { $group: { _id: "$tmdbGenresIds" } },
             ],
@@ -472,14 +505,16 @@ export class MovieService {
           }),
         db.movie
           .findFirst({
-            where: { published: true, tmdbGenresIds: { equals: [] } },
+            where: {
+              publishedAt: { not: null },
+              tmdbGenresIds: { equals: [] },
+            },
             select: { id: true },
           })
           .then((result) => !!result),
         db.movie
           .findFirst({
             where: {
-              published: true,
               publishedAt: { not: null },
             },
             select: { id: true },
@@ -499,7 +534,7 @@ export class MovieService {
     return db.movie
       .aggregateRaw({
         pipeline: [
-          { $match: { published: true } },
+          { $match: { publishedAt: { $ne: null } } },
           { $group: { _id: "$year" } },
         ],
       })
@@ -516,7 +551,7 @@ export class MovieService {
     return db.movie
       .aggregateRaw({
         pipeline: [
-          { $match: { published: true } },
+          { $match: { publishedAt: { $ne: null } } },
           { $unwind: "$tmdbGenresIds" },
           { $group: { _id: "$tmdbGenresIds" } },
         ],
@@ -530,7 +565,7 @@ export class MovieService {
   static async hasNoGenreMovies() {
     const count = await db.movie.count({
       where: {
-        published: true,
+        publishedAt: { not: null },
         tmdbGenresIds: {
           equals: [],
         },
@@ -551,11 +586,7 @@ export class MovieService {
       ...userUpdateData,
     };
 
-    if (movie.published && !userUpdateData.published) {
-      updateData.publishedAt = null;
-    }
-
-    if (!movie.published && userUpdateData.published) {
+    if (!movie.publishedAt && userUpdateData.publishedAt) {
       // Check if there's at least one ready transcoding before publishing
       const movieTranscodings = await db.movieTranscodings.findUnique({
         where: { movieId: id },

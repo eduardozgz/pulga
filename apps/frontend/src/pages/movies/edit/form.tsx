@@ -490,14 +490,16 @@ export function MovieEditForm({ movie, onSubmit }: EditForm) {
 
                 <div className="flex grow flex-col gap-3">
                   <form.Field
-                    name="published"
+                    name="publishedAt"
                     children={(field) => (
                       <FormControlLabel
                         control={
                           <Checkbox
-                            checked={field.state.value}
+                            checked={!!field.state.value}
                             onChange={(e) =>
-                              field.handleChange(e.target.checked)
+                              field.handleChange(
+                                e.target.checked ? new Date() : null,
+                              )
                             }
                             disabled={isSubmitting}
                           />

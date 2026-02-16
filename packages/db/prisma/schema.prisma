@@ -98,7 +98,6 @@ model Movie {
   tmdbId        Int?
   tmdbGenresIds Int[] @default([])
 
-  published   Boolean   @default(false)
   publishedAt DateTime?
 
   uploadId String @unique @db.ObjectId
@@ -111,7 +110,6 @@ model Movie {
 
   @@index([tmdbId])
   @@index([tmdbGenresIds])
-  @@index([published])
   @@index([publishedAt])
   @@map("movie")
 }
