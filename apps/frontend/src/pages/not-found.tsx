@@ -1,7 +1,7 @@
 import { Button } from "@mui/material";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router";
 
+import { useNavigate } from "~/lib/navigation";
 import { routes } from "~/routes";
 
 export default function NotFound() {

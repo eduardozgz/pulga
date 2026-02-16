@@ -2,12 +2,7 @@
   "_trackLangCode": "spa",
   "trackLangCodes": {
     "eng": "Inglés",
-    "spa": "Español",
-    "fra": "Francés",
-    "deu": "Alemán",
-    "ita": "Italiano",
-    "por": "Portugués",
-    "rus": "Ruso"
+    "spa": "Español"
   },
   "serverErrors": {
     "UNKNOWN_ERROR": "Error desconocido",
@@ -16,6 +11,9 @@
     "FORBIDDEN": "Prohibido",
     "BAD_REQUEST": "Solicitud incorrecta",
     "NO_READY_TRANSCODING": "No es posible publicar si no hay al menos una transcodificación completada"
+  },
+  "common": {
+    "confirmUnsavedChanges": "Tienes cambios sin guardar. ¿Estás seguro de que quieres continuar?"
   },
   "main-layout": {
     "drawer": {

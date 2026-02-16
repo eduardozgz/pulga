@@ -1,6 +1,9 @@
 interface Resources {
   main: {
     _trackLangCode: "eng";
+    common: {
+      confirmUnsavedChanges: "You have unsaved changes. Leave anyway?";
+    };
     languageSelector: {
       label: "Change language";
     };
@@ -329,12 +332,7 @@ interface Resources {
       UNKNOWN_ERROR: "Unknown error";
     };
     trackLangCodes: {
-      deu: "German";
       eng: "English";
-      fra: "French";
-      ita: "Italian";
-      por: "Portuguese";
-      rus: "Russian";
       spa: "Spanish";
     };
   };

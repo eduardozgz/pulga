@@ -3,7 +3,6 @@ import { Settings as SettingsIcon } from "@mui/icons-material";
 import { IconButton } from "@mui/material";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router";
 import { useTypedParams } from "react-router-typesafe-routes";
 import { ReadyState } from "react-use-websocket-lite";
 
@@ -11,6 +10,7 @@ import LoadingScreen from "~/components/LoadingScreen";
 import PageBar from "~/components/PageBar";
 import { api } from "~/lib/api";
 import { useGateway } from "~/lib/gateway/gateway";
+import { useNavigate } from "~/lib/navigation";
 import { useAssertedSession } from "~/lib/useAssertedSession";
 import { routes } from "~/routes";
 import PlayerPageBar from "./components/PlayerPageBar";
@@ -29,7 +29,7 @@ export default function Room() {
   const { t } = useTranslation();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const fullScreenContainerRef = useRef<HTMLDivElement>(null);
-  const room = useQuery(api.rooms.get.queryOptions(id ?? ""));
+  const room = useQuery(api.rooms.get.queryOptions(id));
   const session = useAssertedSession();
   const movieQuery = useQuery({
     ...api.movies.get.queryOptions(room.data?.movieId ?? ""),

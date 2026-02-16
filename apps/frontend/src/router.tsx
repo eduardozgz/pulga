@@ -2,6 +2,7 @@ import { BrowserRouter, Route, Routes } from "react-router";
 
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import MainLayout from "./layout/main-layout";
+import { NavigationBlockerProvider } from "./lib/navigation";
 import Home from "./pages/home";
 import Login from "./pages/login";
 import Movies from "./pages/movies";
@@ -20,91 +21,93 @@ import { routes } from "./routes";
 function Router() {
   return (
     <BrowserRouter>
-      <Routes>
-        <Route path={routes.$path()} element={<MainLayout />}>
-          <Route
-            index
-            element={
-              <ProtectedRoute requiredPermissions={["BASIC"]}>
-                <Home />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path={routes.movies.$path()}
-            element={
-              <ProtectedRoute requiredPermissions={["BASIC"]}>
-                <Movies />
-              </ProtectedRoute>
-            }
-          >
+      <NavigationBlockerProvider>
+        <Routes>
+          <Route path={routes.$path()} element={<MainLayout />}>
             <Route
-              path={routes.movies.details.$path()}
-              element={<SeeDetails />}
+              index
+              element={
+                <ProtectedRoute requiredPermissions={["BASIC"]}>
+                  <Home />
+                </ProtectedRoute>
+              }
             />
-          </Route>
-          <Route
-            path={routes.movies.edit.$path()}
-            element={
-              <ProtectedRoute requiredPermissions={["PROCESSOR"]}>
-                <MovieEdit />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path={routes.movies.watch.$path()}
-            element={
-              <ProtectedRoute requiredPermissions={["BASIC"]}>
-                <WatchMovie />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path={routes.rooms.$path()}
-            element={
-              <ProtectedRoute requiredPermissions={["BASIC"]}>
-                <Rooms />
-              </ProtectedRoute>
-            }
-          >
             <Route
-              path={routes.rooms.create.$path()}
-              element={<CreateRoomDialog />}
+              path={routes.movies.$path()}
+              element={
+                <ProtectedRoute requiredPermissions={["BASIC"]}>
+                  <Movies />
+                </ProtectedRoute>
+              }
+            >
+              <Route
+                path={routes.movies.details.$path()}
+                element={<SeeDetails />}
+              />
+            </Route>
+            <Route
+              path={routes.movies.edit.$path()}
+              element={
+                <ProtectedRoute requiredPermissions={["PROCESSOR"]}>
+                  <MovieEdit />
+                </ProtectedRoute>
+              }
             />
+            <Route
+              path={routes.movies.watch.$path()}
+              element={
+                <ProtectedRoute requiredPermissions={["BASIC"]}>
+                  <WatchMovie />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path={routes.rooms.$path()}
+              element={
+                <ProtectedRoute requiredPermissions={["BASIC"]}>
+                  <Rooms />
+                </ProtectedRoute>
+              }
+            >
+              <Route
+                path={routes.rooms.create.$path()}
+                element={<CreateRoomDialog />}
+              />
+            </Route>
+            <Route
+              path={routes.rooms.details.$path()}
+              element={
+                <ProtectedRoute requiredPermissions={["BASIC"]}>
+                  <Room />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path={routes.users.$path()}
+              element={
+                <ProtectedRoute requiredPermissions={["ADMIN"]}>
+                  <Users />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path={routes.users.edit.$path()}
+              element={
+                <ProtectedRoute requiredPermissions={["ADMIN"]}>
+                  <UserEdit />
+                </ProtectedRoute>
+              }
+            />
+            <Route path="*" element={<NotFound />} />
           </Route>
+          <Route path={routes.login.$path()} element={<Login />} />
           <Route
-            path={routes.rooms.details.$path()}
-            element={
-              <ProtectedRoute requiredPermissions={["BASIC"]}>
-                <Room />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path={routes.users.$path()}
-            element={
-              <ProtectedRoute requiredPermissions={["ADMIN"]}>
-                <Users />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path={routes.users.edit.$path()}
-            element={
-              <ProtectedRoute requiredPermissions={["ADMIN"]}>
-                <UserEdit />
-              </ProtectedRoute>
-            }
+            path={routes.notAuthorized.$path()}
+            element={<NotAuthorized />}
           />
           <Route path="*" element={<NotFound />} />
-        </Route>
-        <Route path={routes.login.$path()} element={<Login />} />
-        <Route
-          path={routes.notAuthorized.$path()}
-          element={<NotAuthorized />}
-        />
-        <Route path="*" element={<NotFound />} />
-      </Routes>
+        </Routes>
+      </NavigationBlockerProvider>
     </BrowserRouter>
   );
 }

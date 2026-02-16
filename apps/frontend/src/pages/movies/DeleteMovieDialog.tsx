@@ -10,9 +10,9 @@ import {
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { enqueueSnackbar } from "notistack";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router";
 
 import { api } from "~/lib/api";
+import { useNavigate } from "~/lib/navigation";
 import { queryClient } from "~/lib/react-query";
 import { routes } from "~/routes";
 

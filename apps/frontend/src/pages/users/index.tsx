@@ -29,7 +29,6 @@ import {
 } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router";
 import { useDebounceValue } from "usehooks-ts";
 
 import { hasPermission, Permission } from "@app/common/permissions";
@@ -38,6 +37,7 @@ import type { DeleteUserDialogRef } from "~/pages/users/DeleteUserDialog";
 import type { UserSettingsDialogRef } from "~/pages/users/UserSettingsDialog";
 import PageBar from "~/components/PageBar";
 import { api } from "~/lib/api";
+import { useNavigate } from "~/lib/navigation";
 import { queryClient } from "~/lib/react-query";
 import DeleteUserDialog from "~/pages/users/DeleteUserDialog";
 import UserSettingsDialog from "~/pages/users/UserSettingsDialog";

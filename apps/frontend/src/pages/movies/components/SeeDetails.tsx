@@ -14,7 +14,6 @@ import {
 } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router";
 import { useTypedParams } from "react-router-typesafe-routes";
 
 import { hasPermission, Permission } from "@app/common/permissions";
@@ -22,6 +21,7 @@ import { hasPermission, Permission } from "@app/common/permissions";
 import { api } from "~/lib/api";
 import { cn } from "~/lib/cn";
 import { LinkBehavior } from "~/lib/mui-rr";
+import { useNavigate } from "~/lib/navigation";
 import { useAssertedSession } from "~/lib/useAssertedSession";
 import { routes } from "~/routes";
 import { GeneratePlayLinkButton } from "./GeneratePlayLinkButton";

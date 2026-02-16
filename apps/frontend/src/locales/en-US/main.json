@@ -2,12 +2,7 @@
   "_trackLangCode": "eng",
   "trackLangCodes": {
     "eng": "English",
-    "spa": "Spanish",
-    "fra": "French",
-    "deu": "German",
-    "ita": "Italian",
-    "por": "Portuguese",
-    "rus": "Russian"
+    "spa": "Spanish"
   },
   "serverErrors": {
     "UNKNOWN_ERROR": "Unknown error",
@@ -16,6 +11,9 @@
     "FORBIDDEN": "Forbidden",
     "BAD_REQUEST": "Bad request",
     "NO_READY_TRANSCODING": "Unable to publish without at least one transcoding finished"
+  },
+  "common": {
+    "confirmUnsavedChanges": "You have unsaved changes. Leave anyway?"
   },
   "main-layout": {
     "drawer": {

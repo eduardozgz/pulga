@@ -3,7 +3,8 @@ import type {
   NavLinkProps as RouterNavLinkProps,
 } from "react-router";
 import React from "react";
-import { Link as RouterLink, NavLink as RouterNavLink } from "react-router";
+
+import { Link as RouterLink, NavLink as RouterNavLink } from "~/lib/navigation";
 
 export const LinkBehavior = React.forwardRef<
   HTMLAnchorElement,

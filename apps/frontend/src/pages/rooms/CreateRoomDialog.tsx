@@ -10,10 +10,10 @@ import {
 } from "@mui/material";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router";
 import { useTypedSearchParams } from "react-router-typesafe-routes";
 
 import { api } from "~/lib/api";
+import { useNavigate } from "~/lib/navigation";
 import { queryClient } from "~/lib/react-query";
 import { showError } from "~/lib/showError";
 import { routes } from "~/routes";
