@@ -7,6 +7,7 @@ import type { Room } from "@app/common/schemas/room";
 
 import { api } from "~/lib/api";
 import { useRandomGradient } from "~/lib/randomGradient";
+import { useMovieTags } from "~/lib/useMovieTags";
 import Poster from "~/pages/movies/components/Poster";
 import Chat from "./components/Chat";
 import { useChatInputState } from "./lib/chat-input-state";
@@ -24,10 +25,6 @@ export default function WaitingRoom({ room }: WaitingRoomProps) {
     enabled: !!room.movieId,
   });
 
-  const { data: tmdbGenres } = useQuery({
-    ...api.tmdb.getGenres.queryOptions(i18n.language),
-  });
-
   const tmdbMovieQuery = useQuery({
     ...api.tmdb.getMovieDetails.queryOptions(
       movieQuery.data?.tmdbId ?? 0,
@@ -36,21 +33,12 @@ export default function WaitingRoom({ room }: WaitingRoomProps) {
     enabled: !!movieQuery.data?.tmdbId,
   });
 
-  const tags = [
-    movieQuery.data?.year ? movieQuery.data.year.toString() : null,
-    ...(
-      tmdbGenres?.filter((genre) =>
-        movieQuery.data?.tmdbGenresIds.includes(genre.id),
-      ) ?? []
-    ).map((genre) => genre.name),
-  ]
-    .filter((tag) => tag !== null)
-    .join(" • ");
+  const tags = useMovieTags(movieQuery.data);
 
   return (
     <div className="flex h-[calc(100dvh-88px)] grow flex-col">
       <div
-        className="relative -mt-24 max-h-[300px] min-h-[300px] grow"
+        className="relative -mt-24 max-h-[300px] min-h-[300px] grow bg-center bg-no-repeat"
         style={
           tmdbMovieQuery.data?.backdropUrl
             ? {

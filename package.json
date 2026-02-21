@@ -20,7 +20,7 @@
     "format:fix": "turbo run format --continue -- --write --cache --cache-location .cache/.prettiercache",
     "lint": "sherif && turbo run lint --continue -- --cache --cache-location .cache/.eslintcache",
     "lint:fix": "sherif --fix && turbo run lint --continue -- --fix --cache --cache-location .cache/.eslintcache",
-    "generate-i18next-res": "turbo generate-i18next-res",
+    "codegen": "turbo codegen",
     "typecheck": "turbo run typecheck"
   },
   "devDependencies": {

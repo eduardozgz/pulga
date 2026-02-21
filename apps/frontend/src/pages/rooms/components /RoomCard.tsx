@@ -1,14 +1,15 @@
 import { forwardRef } from "react";
 import HourglassEmptyIcon from "@mui/icons-material/HourglassEmpty";
-import PeopleIcon from "@mui/icons-material/People";
 import PlayCircleIcon from "@mui/icons-material/PlayCircle";
-import { Box, Card, CardContent, Chip, Typography } from "@mui/material";
+import { Card, CardContent, Typography } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
 import type { Room } from "@app/common/schemas/room";
 
 import { api } from "~/lib/api";
+import { useRandomGradient } from "~/lib/randomGradient";
+import { useMovieTags } from "~/lib/useMovieTags";
 import Poster from "~/pages/movies/components/Poster";
 
 interface RoomCardProps {
@@ -19,6 +20,8 @@ interface RoomCardProps {
 
 const RoomCard = forwardRef<HTMLDivElement, RoomCardProps>(
   ({ room, onFocus, onMouseEnter }, forwardedRef) => {
+    const { t } = useTranslation();
+    const randomGradient = useRandomGradient(room.id);
     const { i18n } = useTranslation();
 
     const { data: movie } = useQuery({
@@ -33,24 +36,15 @@ const RoomCard = forwardRef<HTMLDivElement, RoomCardProps>(
       ),
       enabled: !!movie?.tmdbId,
     });
-
-    const { data: genres = [] } = useQuery({
-      ...api.tmdb.getGenres.queryOptions(i18n.language),
-    });
-
     const { data: users = [] } = useQuery(
       api.rooms.getUsers.queryOptions(room.id),
     );
 
     const { data: state } = useQuery(api.rooms.getState.queryOptions(room.id));
 
-    // Get genre names from IDs
-    const movieGenres = genres.filter((genre) =>
-      (tmdbMovie?.genresIds ?? movie?.tmdbGenresIds ?? []).includes(genre.id),
-    );
+    const tags = useMovieTags(movie);
 
     const title = tmdbMovie?.title ?? movie?.altTitle;
-    const year = tmdbMovie?.year ?? movie?.year;
     const overview = tmdbMovie?.overview;
 
     const userCount = users.length;
@@ -58,7 +52,7 @@ const RoomCard = forwardRef<HTMLDivElement, RoomCardProps>(
 
     return (
       <Card
-        className="flex gap-4"
+        className="flex flex-col sm:flex-row"
         ref={forwardedRef}
         onFocus={onFocus}
         onMouseEnter={onMouseEnter}
@@ -66,69 +60,64 @@ const RoomCard = forwardRef<HTMLDivElement, RoomCardProps>(
         <Poster
           movie={movie}
           tmdbMovie={tmdbMovie}
-          className="rounded-none"
+          className="hidden rounded-none sm:block"
           gradientSeed={room.id}
         />
+        <div
+          className="relative -mt-24 max-h-[300px] min-h-[300px] grow bg-center bg-no-repeat sm:hidden"
+          style={
+            tmdbMovie?.backdropUrl
+              ? {
+                  backgroundImage: `url(${tmdbMovie.backdropUrl})`,
+                  backgroundSize: "cover",
+                }
+              : {
+                  backgroundImage: randomGradient,
+                  backgroundBlendMode: "screen",
+                }
+          }
+        />
 
-        <CardContent className="flex flex-1 flex-col gap-2">
+        <CardContent className="flex flex-1 flex-col gap-2 p-4">
           {/* Title + Room Name */}
-          <div>
+          <div className="flex items-center justify-between">
             <Typography variant="h6" component="div">
               {title && room.name
-                ? `${title} - ${room.name}`
+                ? `${title} — ${room.name}`
                 : (title ?? room.name)}
             </Typography>
+            <div className="flex flex-col rounded-sm bg-white/20 p-2">
+              {state && (
+                <div className="flex items-center gap-1">
+                  {isPlaying ? (
+                    <PlayCircleIcon fontSize="small" />
+                  ) : (
+                    <HourglassEmptyIcon fontSize="small" />
+                  )}
+                  <span className="text-nowrap">
+                    {userCount}{" "}
+                    {isPlaying
+                      ? t("page.rooms.roomCard.viewing")
+                      : t("page.rooms.roomCard.waiting")}
+                  </span>
+                </div>
+              )}
+            </div>
           </div>
 
-          {/* Year + Genres */}
-          <Box className="flex flex-wrap items-center gap-2">
-            {year && (
-              <Typography variant="body2" color="text.secondary">
-                {year}
-              </Typography>
-            )}
-            {movieGenres.map((genre) => (
-              <Chip
-                key={genre.id}
-                label={genre.name}
-                size="small"
-                variant="outlined"
-              />
-            ))}
-          </Box>
-
-          {/* Movie Description */}
-          {overview && (
+          {tags && (
             <Typography
-              variant="body2"
-              color="text.secondary"
-              className="line-clamp-3"
+              variant="subtitle2"
+              className="font-bold text-text-secondary"
             >
-              {overview}
+              {tags}
             </Typography>
           )}
-        </CardContent>
 
-        {/* User Count and Status */}
-        <CardContent className="flex min-w-[120px] flex-col items-center justify-center gap-3">
-          <Box className="flex flex-col items-center gap-1">
-            <PeopleIcon fontSize="large" color="action" />
-            <Typography variant="h6" component="div">
-              {userCount}
+          {overview && (
+            <Typography variant="body2" color="text.secondary">
+              {overview}
             </Typography>
-            <Typography variant="caption" color="text.secondary">
-              {userCount === 1 ? "viewer" : "viewers"}
-            </Typography>
-          </Box>
-
-          {state && (
-            <Chip
-              icon={isPlaying ? <PlayCircleIcon /> : <HourglassEmptyIcon />}
-              label={isPlaying ? "Playing" : "Waiting"}
-              color={isPlaying ? "success" : "default"}
-              size="small"
-              variant="outlined"
-            />
           )}
         </CardContent>
       </Card>

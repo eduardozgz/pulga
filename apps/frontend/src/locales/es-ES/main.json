@@ -217,6 +217,10 @@
       "error": "Error al cargar salas",
       "noRooms": "No se encontraron salas",
       "createRoom": "Crear Sala",
+      "roomCard": {
+        "viewing": "Viendo",
+        "waiting": "Esperando"
+      },
       "createDialog": {
         "title": "Crear Sala",
         "nameLabel": "Nombre de la Sala",

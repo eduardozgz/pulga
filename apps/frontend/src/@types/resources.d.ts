@@ -215,6 +215,10 @@ interface Resources {
             title: "Room Settings";
           };
         };
+        roomCard: {
+          viewing: "Viewing";
+          waiting: "Waiting";
+        };
         title: "Rooms";
       };
       users: {

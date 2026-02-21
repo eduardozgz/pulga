@@ -89,7 +89,7 @@ export default function WatchMovie() {
     return (
       <>
         <PageBar title={displayTitle} />
-        <div className="flex grow items-center justify-center">
+        <div className="flex h-[calc(100dvh-88px)] items-center justify-center">
           <p className="p-10 text-lg text-gray-400">
             {t("page.movies.watch.noTranscodings")}
           </p>

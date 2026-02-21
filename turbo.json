@@ -27,7 +27,7 @@
       "dependsOn": ["^topo", "^build"],
       "outputs": [".cache/tsbuildinfo.json"]
     },
-    "generate-i18next-res": {
+    "codegen": {
       "outputs": ["src/@types/resources.d.ts"],
       "inputs": ["src/**/locales/en-US/*"]
     },

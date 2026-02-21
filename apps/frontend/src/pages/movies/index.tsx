@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Outlet } from "react-router";
@@ -21,6 +21,16 @@ export default function Movies() {
   const { i18n } = useTranslation();
   const session = useAssertedSession();
   const [filter, setFilter] = useTypedSearchParams(routes.movies);
+
+  // Always visible scroll bar to prevent layout shifting when loading filtered movies
+  useEffect(() => {
+    const { style } = window.document.documentElement;
+    const prevValue = style.overflowY;
+    style.overflowY = "scroll";
+    return () => {
+      style.overflowY = prevValue;
+    };
+  }, []);
 
   const { data: genres } = useQuery(
     api.tmdb.getGenres.queryOptions(i18n.language),

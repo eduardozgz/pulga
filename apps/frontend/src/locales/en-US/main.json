@@ -219,6 +219,10 @@
       "error": "Failed to load rooms",
       "noRooms": "No rooms found",
       "createRoom": "Create Room",
+      "roomCard": {
+        "viewing": "Viewing",
+        "waiting": "Waiting"
+      },
       "createDialog": {
         "title": "Create Room",
         "nameLabel": "Room Name",

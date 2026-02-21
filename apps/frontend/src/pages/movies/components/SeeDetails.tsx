@@ -23,21 +23,17 @@ import { cn } from "~/lib/cn";
 import { LinkBehavior } from "~/lib/mui-rr";
 import { useNavigate } from "~/lib/navigation";
 import { useAssertedSession } from "~/lib/useAssertedSession";
+import { useMovieTags } from "~/lib/useMovieTags";
 import { routes } from "~/routes";
 import { GeneratePlayLinkButton } from "./GeneratePlayLinkButton";
 import Poster from "./Poster";
 
 export default function SeeDetails() {
   const isMobile = useMediaQuery((theme) => theme.breakpoints.down("sm"));
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
-  const { i18n } = useTranslation();
   const { id } = useTypedParams(routes.movies.details);
   const session = useAssertedSession();
-
-  const { data: tmdbGenres } = useQuery({
-    ...api.tmdb.getGenres.queryOptions(i18n.language),
-  });
 
   const movieQuery = useQuery({
     ...api.movies.get.queryOptions(id),
@@ -50,22 +46,13 @@ export default function SeeDetails() {
     enabled: !!movieQuery.data?.tmdbId,
   });
 
+  const movieTags = useMovieTags(movieQuery.data);
+
   const open = Boolean(id && movieQuery.isSuccess && !tmdbMovieQuery.isLoading);
 
   const handleClose = () => {
     void navigate(-1);
   };
-
-  const tags = [
-    movieQuery.data?.year ? movieQuery.data.year.toString() : null,
-    ...(
-      tmdbGenres?.filter((genre) =>
-        movieQuery.data?.tmdbGenresIds.includes(genre.id),
-      ) ?? []
-    ).map((genre) => genre.name),
-  ]
-    .filter((tag) => tag !== null)
-    .join(" • ");
 
   return (
     <Dialog
@@ -142,7 +129,7 @@ export default function SeeDetails() {
               variant="subtitle2"
               className="font-bold text-shadow-md"
             >
-              {tags}
+              {movieTags}
             </Typography>
             <Typography variant="body2" className="text-shadow-md">
               {tmdbMovieQuery.data?.overview}
