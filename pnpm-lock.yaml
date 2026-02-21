@@ -434,6 +434,9 @@ importers:
 
   packages/common:
     dependencies:
+      tmdb-ts:
+        specifier: ^2.0.2
+        version: 2.0.2
       zod:
         specifier: 'catalog:'
         version: 4.1.12
