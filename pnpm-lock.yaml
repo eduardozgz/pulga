@@ -217,9 +217,6 @@ importers:
       i18next-browser-languagedetector:
         specifier: ^8.2.0
         version: 8.2.0
-      i18next-resources-for-ts:
-        specifier: ^1.7.4
-        version: 1.7.4
       i18next-resources-to-backend:
         specifier: ^1.2.1
         version: 1.2.1
@@ -290,6 +287,9 @@ importers:
       eslint:
         specifier: 'catalog:'
         version: 9.38.0(jiti@2.6.1)
+      i18next-resources-for-ts:
+        specifier: ^1.7.4
+        version: 1.7.4
       prettier:
         specifier: 'catalog:'
         version: 3.6.2
