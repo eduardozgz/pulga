@@ -52,7 +52,7 @@ export function useMoviesSection({
     scrollDirection: "horizontal",
     itemSizeWithGap: POSTER_WIDTH_WITH_GAP,
     loadMultiplier: 2,
-    rootMarginForFirstLoad: SECTION_HEIGHT_WITH_GAP * 2, // 2 rows of posters
+    rootMarginForFirstLoad: SECTION_HEIGHT_WITH_GAP * 4, // 4 rows of posters
   });
 
   const { data: tmdbMovies } = useQuery({
