@@ -22,7 +22,7 @@ async function performTranscodingAsync({
   const logger = baseLogger.child({
     movieId,
     transcodingId,
-    component: "performTransocingAsync",
+    component: "performTranscodingAsync",
   });
 
   const movie = await MovieService.getMovie(movieId);
@@ -222,7 +222,7 @@ export async function performTranscoding({
   const logger = baseLogger.child({
     movieId,
     transcodingId,
-    component: "performTransocing",
+    component: "performTranscoding",
   });
   void performTranscodingAsync({ movieId, transcodingId }).catch((error) => {
     logger.error(error);
