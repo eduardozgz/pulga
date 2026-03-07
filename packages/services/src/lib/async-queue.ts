@@ -6,18 +6,18 @@ import assert from "node:assert";
  */
 export class AsyncQueue<T> {
   private queue: T[] = [];
-  private resolver: (() => void) | null = null;
-  private _completed = false;
-  private _error: Error | null = null;
+  private signalResolver: (() => void) | null = null;
+  private completed = false;
+  private signaledError: Error | null = null;
 
   /**
    * Push an item to the queue and wake up any waiting consumer.
    */
   push(item: T): void {
     this.queue.push(item);
-    if (this.resolver) {
-      this.resolver();
-      this.resolver = null;
+    if (this.signalResolver) {
+      this.signalResolver();
+      this.signalResolver = null;
     }
   }
 
@@ -25,10 +25,10 @@ export class AsyncQueue<T> {
    * Signal that no more items will be pushed (successful completion).
    */
   complete(): void {
-    this._completed = true;
-    if (this.resolver) {
-      this.resolver();
-      this.resolver = null;
+    this.completed = true;
+    if (this.signalResolver) {
+      this.signalResolver();
+      this.signalResolver = null;
     }
   }
 
@@ -36,10 +36,10 @@ export class AsyncQueue<T> {
    * Signal that an error occurred.
    */
   error(err: Error): void {
-    this._error = err;
-    if (this.resolver) {
-      this.resolver();
-      this.resolver = null;
+    this.signaledError = err;
+    if (this.signalResolver) {
+      this.signalResolver();
+      this.signalResolver = null;
     }
   }
 
@@ -56,18 +56,18 @@ export class AsyncQueue<T> {
       }
 
       // Check for error
-      if (this._error) {
-        throw this._error;
+      if (this.signaledError) {
+        throw this.signaledError;
       }
 
       // Check for completion
-      if (this._completed) {
+      if (this.completed) {
         break;
       }
 
       // Wait for next item, error, or completion
       await new Promise<void>((resolve) => {
-        this.resolver = resolve;
+        this.signalResolver = resolve;
       });
     }
   }

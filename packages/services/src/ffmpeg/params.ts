@@ -1,0 +1,100 @@
+import type { TranscodingSettings, UploadStream } from "@app/db";
+import { MediaType } from "@app/db";
+
+import type { Encoder } from "./encoder";
+import { getEncoder } from "./encoder";
+
+function getTranscodeParametersForVideo(
+  transcodingSettings: TranscodingSettings,
+  encoder: Encoder,
+): string[] {
+  const parameters: string[] = [];
+
+  parameters.push("-c:v", encoder.name);
+  parameters.push(...encoder.getQualityParams(transcodingSettings.bitrate));
+  parameters.push(...encoder.getProfileParams());
+
+  // Build video filter chain
+  const hdrToSdr = transcodingSettings.hdrToSdr ?? false;
+  const filters = encoder.buildVideoFilters({
+    width: transcodingSettings.width,
+    height: transcodingSettings.height,
+    hdrToSdr,
+  });
+
+  if (filters.length > 0) {
+    parameters.push("-vf", filters.join(","));
+  }
+
+  if (encoder.pixFmt) {
+    parameters.push("-pix_fmt", encoder.pixFmt);
+  }
+
+  return parameters;
+}
+
+function getTranscodeParametersForAudio(
+  transcodingSettings: TranscodingSettings,
+): string[] {
+  const parameters: string[] = [];
+
+  parameters.push("-c:a", "aac");
+  parameters.push("-b:a", `${transcodingSettings.bitrate ?? 192000}`);
+
+  // Audio channel configuration
+  if (transcodingSettings.audioChannels !== null) {
+    parameters.push("-ac", `${transcodingSettings.audioChannels}`);
+  }
+
+  // Audio normalization (loudnorm filter for EBU R128 standard)
+  if (transcodingSettings.audioNormalize) {
+    parameters.push("-af", "loudnorm=I=-16:TP=-1.5:LRA=11");
+  }
+
+  return parameters;
+}
+
+export function getTranscodeParameters(
+  uploadStream: UploadStream,
+  transcodingSettings: TranscodingSettings,
+  tmpDir: string,
+): string[] {
+  const hdrToSdr = transcodingSettings.hdrToSdr ?? false;
+  const encoder =
+    uploadStream.type === MediaType.VIDEO ? getEncoder(hdrToSdr) : null;
+
+  const parameters = [
+    ...(encoder?.hwaccelInputFlags ?? []),
+    ...["-i", "pipe:0"],
+    ...["-map", `0:${uploadStream.index}`],
+    ...["-progress", "pipe:2"],
+    ...["-stats_period", "1"],
+  ];
+
+  if (uploadStream.type === MediaType.VIDEO && encoder) {
+    parameters.push(
+      ...getTranscodeParametersForVideo(transcodingSettings, encoder),
+    );
+  } else if (uploadStream.type === MediaType.AUDIO) {
+    parameters.push(...getTranscodeParametersForAudio(transcodingSettings));
+  }
+
+  // Output parameters
+  if (uploadStream.type === MediaType.SUBTITLES) {
+    parameters.push("-f", "webvtt");
+    parameters.push(`${tmpDir}/subtitles.vtt`);
+  } else {
+    parameters.push("-f", "hls");
+    parameters.push("-hls_time", "4");
+    parameters.push("-hls_playlist_type", "vod");
+    parameters.push("-hls_flags", "temp_file");
+    parameters.push("-hls_segment_filename", `${tmpDir}/segment_%03d.ts`);
+
+    const streamTypePrefix = uploadStream.type === MediaType.VIDEO ? "v" : "a";
+    parameters.push("-var_stream_map", `${streamTypePrefix}:0`);
+    parameters.push("-master_pl_name", "master.m3u8");
+    parameters.push(`${tmpDir}/index.m3u8`);
+  }
+
+  return parameters;
+}

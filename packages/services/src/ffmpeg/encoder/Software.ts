@@ -1,0 +1,48 @@
+import type { BuildVideoFiltersOptions, Encoder } from ".";
+
+export class SoftwareEncoder implements Encoder {
+  name = "libx264";
+  hwaccelInputFlags: string[] = [];
+  scaleFilterName = "scale";
+  tonemapFilterName = "zscale";
+  combinedScaleTonemap = false;
+  pixFmt: string | null = "yuv420p";
+
+  buildVideoFilters({ width, height, hdrToSdr }: BuildVideoFiltersOptions) {
+    const filters: string[] = [];
+    if (width && height) {
+      filters.push(`scale=${width}:${height}:flags=lanczos`);
+    }
+    if (hdrToSdr) {
+      filters.push(
+        "zscale=t=linear:npl=100",
+        "format=gbrpf32le",
+        "zscale=p=bt709",
+        "tonemap=tonemap=hable:desat=0",
+        "zscale=t=bt709:m=bt709:r=tv",
+        "format=yuv420p",
+      );
+    }
+    return filters;
+  }
+
+  getQualityParams(bitrate: number | null) {
+    if (bitrate) {
+      const maxrate = Math.round(bitrate * 1.5);
+      const bufsize = bitrate * 2;
+      return [
+        "-b:v",
+        `${bitrate}`,
+        "-maxrate",
+        `${maxrate}`,
+        "-bufsize",
+        `${bufsize}`,
+      ];
+    }
+    return ["-crf", "23"];
+  }
+
+  getProfileParams() {
+    return ["-preset", "medium", "-profile:v", "high", "-level", "4.1"];
+  }
+}

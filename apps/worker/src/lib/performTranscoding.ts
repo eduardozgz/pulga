@@ -10,7 +10,7 @@ import type { transcodingPerformPayloadSchema } from "@app/common/schemas/transc
 import { transcodingCancelPayloadSchema } from "@app/common/schemas/transcodings";
 import baseLogger from "@app/logger";
 import { redis } from "@app/redis";
-import { FfmpegService } from "@app/services/ffmpeg";
+import { FfmpegService } from "@app/services/ffmpeg/index";
 import { MovieService } from "@app/services/movie";
 import { TranscodingService } from "@app/services/transcoding";
 import { UploadService } from "@app/services/upload";

@@ -1,5 +1,5 @@
 import type { UploadStream } from "@app/db";
-import { FfmpegService } from "@app/services/ffmpeg";
+import { FfmpegService } from "@app/services/ffmpeg/index";
 import { UploadService } from "@app/services/upload";
 
 export async function probeUpload({
