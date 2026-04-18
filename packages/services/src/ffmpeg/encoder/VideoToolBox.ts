@@ -2,7 +2,12 @@ import type { BuildVideoFiltersOptions, Encoder } from ".";
 
 export class VideoToolBoxEncoder implements Encoder {
   name = "h264_videotoolbox";
-  hwaccelInputFlags: string[] = [];
+  hwaccelInputFlags = [
+    "-hwaccel",
+    "videotoolbox",
+    "-hwaccel_output_format",
+    "videotoolbox_vld",
+  ];
   scaleFilterName = "scale_vt";
   tonemapFilterName = null;
   combinedScaleTonemap = true;
