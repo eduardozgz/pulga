@@ -1,7 +1,7 @@
 import { forwardRef, useCallback } from "react";
 import { Typography } from "@mui/material";
 
-import { useDragScroll } from "~/hooks/useDragScroll";
+import { useDragScroll } from "~/lib/hooks/useDragScroll";
 
 const Section = forwardRef<
   HTMLDivElement,

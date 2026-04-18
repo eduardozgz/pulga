@@ -94,6 +94,83 @@ interface Resources {
             title: "Import from TMDB";
             yearLabel: "Year";
           };
+          transcoding: {
+            actions: {
+              clearAll: "Clear all";
+              confirmClear: "Remove all transcodings?";
+              transcodeAll: "Transcode all";
+            };
+            editDialog: {
+              bitrateHelp: "Leave empty to pass through the source bitrate";
+              bitrateMbps: "Bitrate (Mbps)";
+              cancel: "Cancel";
+              channel51: "5.1 (6)";
+              channel71: "7.1 (8)";
+              channelMono: "Mono (1)";
+              channelPassthrough: "Passthrough";
+              channelStereo: "Stereo (2)";
+              channelsLabel: "Channels";
+              codecSingleOption: "Only codec currently supported";
+              height: "Height";
+              name: "Name";
+              normalizeLoudness: "Normalize loudness";
+              save: "Save";
+              title: "Edit transcoding";
+              toneMappingLabel: "Tone mapping (HDR → SDR)";
+              width: "Width";
+            };
+            fields: {
+              bitrate: "Bitrate";
+              channels: "Channels";
+              codec: "Codec";
+              hdr: "HDR";
+              language: "Language";
+              normalized: "Normalized";
+              resolution: "Resolution";
+              toneMapping: "Tone mapping";
+              yes: "Yes";
+            };
+            flowControls: {
+              enterFullscreen: "Enter fullscreen";
+              exitFullscreen: "Exit fullscreen";
+              fitView: "Fit view";
+              lock: "Lock";
+              unlock: "Unlock";
+              zoomIn: "Zoom in";
+              zoomOut: "Zoom out";
+            };
+            mediaType: {
+              audio: "Audio";
+              subtitles: "Subtitles";
+              video: "Video";
+            };
+            node: {
+              actions: {
+                cancel: "Cancel transcoding";
+                delete: "Delete transcoding";
+                edit: "Edit transcoding";
+                retry: "Retry transcoding";
+                start: "Start transcoding";
+              };
+              status: {
+                failed: "Transcoding failed";
+                notReady: "Not ready";
+                progress: "{{percent}}%";
+                ready: "Ready";
+              };
+              unnamed: "(unnamed)";
+            };
+            presets: {
+              button: "Presets";
+              vr: "VR";
+              web: "Web";
+            };
+            save: {
+              saved: "Saved";
+              saving: "Saving…";
+            };
+            title: "Transcoding";
+          };
           yearLabel: "Year";
         };
         search: {

@@ -1,0 +1,103 @@
+import type { Stream, Transcoding } from "./types";
+
+export const videoQualityLabel = (height: number, isHdr: boolean) => {
+  const tier =
+    height <= 480
+      ? "SD"
+      : height <= 720
+        ? "HD"
+        : height <= 1080
+          ? "FullHD"
+          : height <= 1440
+            ? "2K"
+            : height <= 2160
+              ? "4K"
+              : height <= 2880
+                ? "5K"
+                : height <= 3240
+                  ? "6K"
+                  : "8K";
+  return isHdr ? `${tier} HDR` : tier;
+};
+
+const audioChannelsLabel = (channels: number) => {
+  if (channels === 1) return "Mono";
+  if (channels === 2) return "Stereo";
+  if (channels === 6) return "5.1";
+  if (channels === 8) return "7.1";
+  return `${channels} channels`;
+};
+
+export const audioLabel = (channels: number, normalize: boolean) =>
+  normalize
+    ? `${audioChannelsLabel(channels)}, Normalized`
+    : audioChannelsLabel(channels);
+
+export const EMPTY_SETTINGS = {
+  bitrate: null,
+  width: null,
+  height: null,
+  hdrToSdr: null,
+  audioChannels: null,
+  audioNormalize: null,
+} as const;
+
+export function makeTranscoding(
+  stream: Stream,
+  overrides: {
+    name?: string;
+    settings: Partial<Transcoding["settings"]> & { codec: string };
+  },
+): Transcoding {
+  return {
+    id: crypto.randomUUID(),
+    name: overrides.name ?? stream.name,
+    inputIndex: stream.index,
+    type: stream.type,
+    language: stream.language,
+    ready: false,
+    readyAt: null,
+    settings: { ...EMPTY_SETTINGS, ...overrides.settings },
+  };
+}
+
+export function scaleToHeight(
+  stream: Stream,
+  targetHeight: number,
+): { width: number; height: number } | null {
+  if (stream.width == null || stream.height == null) return null;
+  const height = Math.min(targetHeight, stream.height);
+  const aspectRatio = stream.width / stream.height;
+  const width = Math.round(height * aspectRatio);
+  return { width: width & ~1, height: height & ~1 };
+}
+
+export function groupByLanguage(streams: Stream[]) {
+  const groups = new Map<string, Stream[]>();
+  for (const stream of streams) {
+    const list = groups.get(stream.language) ?? [];
+    list.push(stream);
+    groups.set(stream.language, list);
+  }
+  return groups;
+}
+
+export function dedupAudioTranscodings(
+  transcodings: Transcoding[],
+  streams: Stream[],
+): Transcoding[] {
+  const seen = new Set<string>();
+  return transcodings.filter((t) => {
+    const source = streams.find((s) => s.index === t.inputIndex);
+    if (!source) return false;
+    const key = [
+      source.language,
+      t.settings.audioChannels ?? source.channels,
+      t.settings.codec,
+      t.settings.audioNormalize ?? false,
+    ].join("-");
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}

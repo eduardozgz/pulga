@@ -150,6 +150,12 @@ export class TranscodingService {
     });
   }
 
+  static async performTranscodings(movieId: string, transcodingIds: string[]) {
+    await Promise.all(
+      transcodingIds.map((id) => this.performTranscoding(movieId, id)),
+    );
+  }
+
   static async cancelTranscoding(movieId: string, transcodingId: string) {
     await redis.publish(
       this.TRANSCODING_CANCEL_CHANNEL,
@@ -159,6 +165,12 @@ export class TranscodingService {
     );
 
     await this.clearProgress(movieId, transcodingId);
+  }
+
+  static async cancelTranscodings(movieId: string, transcodingIds: string[]) {
+    await Promise.all(
+      transcodingIds.map((id) => this.cancelTranscoding(movieId, id)),
+    );
   }
 
   static getProgressKey(movieId: string, transcodingId: string) {
@@ -197,8 +209,47 @@ export class TranscodingService {
     return parsed;
   }
 
+  static async getAllProgress(
+    movieId: string,
+  ): Promise<Record<string, z.infer<typeof transcodingProgressSchema>>> {
+    const transcodings = await this.get(movieId);
+    if (transcodings.length === 0) return {};
+
+    const ids = transcodings.map((t) => t.id);
+    const keys = ids.map((id) => this.getProgressKey(movieId, id));
+    const values = await redis.mget(keys);
+
+    const out: Record<string, z.infer<typeof transcodingProgressSchema>> = {};
+    for (let i = 0; i < ids.length; i++) {
+      const id = ids[i]!;
+      const raw = values[i];
+      if (!raw) continue;
+      out[id] = transcodingProgressSchema.parse(JSON.parse(raw));
+    }
+    return out;
+  }
+
   static async clearProgress(movieId: string, transcodingId: string) {
     await redis.del(this.getProgressKey(movieId, transcodingId));
+  }
+
+  static async markAsFailed(
+    movieId: string,
+    transcodingId: string,
+    errorMessage: string,
+  ) {
+    const key = this.getProgressKey(movieId, transcodingId);
+    const existing = await this.getProgress(movieId, transcodingId);
+    const payload: z.infer<typeof transcodingProgressSchema> = {
+      percent: existing?.percent ?? 0,
+      fps: existing?.fps,
+      speed: existing?.speed,
+      currentTime: existing?.currentTime,
+      totalDuration: existing?.totalDuration,
+      updatedAt: new Date().toISOString(),
+      error: errorMessage,
+    };
+    await redis.set(key, JSON.stringify(payload), "EX", 86_400);
   }
 
   static async saveSegment(

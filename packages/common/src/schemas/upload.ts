@@ -1,11 +1,28 @@
 import { z } from "zod/v4";
 
+import { mediaTypeSchema } from "./mediaType";
+
 const uploadObjectSchema = z.object({
   id: z.string(),
   partPrefix: z.string(),
   uploadedParts: z.array(z.number()),
   completed: z.boolean(),
   filename: z.string(),
+  streams: z
+    .object({
+      index: z.number(),
+      name: z.string(),
+      type: mediaTypeSchema,
+      language: z.string(),
+      codec: z.string(),
+      bitrate: z.number().nullable(),
+      width: z.number().nullable(),
+      height: z.number().nullable(),
+      isHdr: z.boolean().nullable(),
+      channels: z.number().nullable(),
+    })
+    .array(),
+  duration: z.number(),
 });
 
 export const uploadSchema = {

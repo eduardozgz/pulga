@@ -293,26 +293,24 @@ const rawApi = {
       );
     },
 
-    update: async (movieId: string, data: TranscodingUpdate) => {
-      return await request(
-        "PUT",
-        `transcodings/${movieId}`,
-        undefined,
-        data,
-      ).then((data) => transcodingSchema.api.update.input.body.parse(data));
+    update: async (movieId: string, data: TranscodingUpdate[]) => {
+      await request("PUT", `transcodings/${movieId}`, undefined, data);
     },
 
-    perform: async (movieId: string, transcodingId: string) => {
-      await request("POST", `transcodings/${movieId}/${transcodingId}/perform`);
+    perform: async (movieId: string, transcodingIds: string[]) => {
+      await request("POST", `transcodings/${movieId}/perform`, undefined, {
+        transcodingIds,
+      });
     },
-    cancel: async (movieId: string, transcodingId: string) => {
-      await request("POST", `transcodings/${movieId}/${transcodingId}/cancel`);
+    cancel: async (movieId: string, transcodingIds: string[]) => {
+      await request("POST", `transcodings/${movieId}/cancel`, undefined, {
+        transcodingIds,
+      });
     },
-    getProgress: async (movieId: string, transcodingId: string) => {
-      return await request(
-        "GET",
-        `transcodings/${movieId}/${transcodingId}/progress`,
-      ).then((data) => transcodingSchema.api.getProgress.output.parse(data));
+    getProgress: async (movieId: string) => {
+      return await request("GET", `transcodings/${movieId}/progress`).then(
+        (data) => transcodingSchema.api.getProgress.output.parse(data),
+      );
     },
     freeze: async (movieId: string) => {
       await request("POST", `transcodings/${movieId}/freeze`);

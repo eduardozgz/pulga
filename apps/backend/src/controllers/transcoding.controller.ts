@@ -35,29 +35,38 @@ export const freezeTranscodings = async (req: Request, res: Response) => {
   return res.status(204).send();
 };
 
-export const performTranscoding = async (req: Request, res: Response) => {
-  const { movieId, transcodingId } =
-    transcodingSchema.api.perform.input.params.parse(req.params);
+export const performTranscodings = async (req: Request, res: Response) => {
+  const { movieId } = transcodingSchema.api.perform.input.params.parse(
+    req.params,
+  );
+  const { transcodingIds } = transcodingSchema.api.perform.input.body.parse(
+    req.body,
+  );
 
-  await TranscodingService.performTranscoding(movieId, transcodingId);
+  await TranscodingService.performTranscodings(movieId, transcodingIds);
 
   return res.status(204).send();
 };
 
-export const cancelTranscoding = async (req: Request, res: Response) => {
-  const { movieId, transcodingId } =
-    transcodingSchema.api.cancel.input.params.parse(req.params);
+export const cancelTranscodings = async (req: Request, res: Response) => {
+  const { movieId } = transcodingSchema.api.cancel.input.params.parse(
+    req.params,
+  );
+  const { transcodingIds } = transcodingSchema.api.cancel.input.body.parse(
+    req.body,
+  );
 
-  await TranscodingService.cancelTranscoding(movieId, transcodingId);
+  await TranscodingService.cancelTranscodings(movieId, transcodingIds);
 
   return res.status(204).send();
 };
 
 export const getProgress = async (req: Request, res: Response) => {
-  const { movieId, transcodingId } =
-    transcodingSchema.api.getProgress.input.params.parse(req.params);
+  const { movieId } = transcodingSchema.api.getProgress.input.params.parse(
+    req.params,
+  );
 
-  const progress = await TranscodingService.getProgress(movieId, transcodingId);
+  const progress = await TranscodingService.getAllProgress(movieId);
 
   return res.json(
     progress satisfies z.infer<typeof transcodingSchema.api.getProgress.output>,

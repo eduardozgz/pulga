@@ -1,4 +1,4 @@
-import { useDragScroll } from "~/hooks/useDragScroll";
+import { useDragScroll } from "~/lib/hooks/useDragScroll";
 
 export default function FilterableSectionRow({
   children,

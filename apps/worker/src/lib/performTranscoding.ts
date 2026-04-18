@@ -206,8 +206,16 @@ async function performTranscodingAsync({
 
     logger.info(`Marking transcoding as ready: ${transcodingId}`);
     await TranscodingService.markAsReady(movieId, transcoding.id);
+  } catch (error) {
+    if (!abortController.signal.aborted) {
+      await TranscodingService.markAsFailed(
+        movieId,
+        transcodingId,
+        error instanceof Error ? error.message : String(error),
+      );
+    }
+    throw error;
   } finally {
-    await TranscodingService.clearProgress(movieId, transcodingId);
     // Cleanup: unsubscribe and disconnect
     await cancelSubClient.unsubscribe();
     cancelSubClient.disconnect();

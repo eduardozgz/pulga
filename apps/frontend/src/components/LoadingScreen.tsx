@@ -1,8 +1,15 @@
 import { Box, CircularProgress } from "@mui/material";
 
-export default function LoadingScreen() {
+import { cn } from "~/lib/cn";
+
+export default function LoadingScreen({ className }: { className?: string }) {
   return (
-    <Box className="flex h-screen grow items-center justify-center">
+    <Box
+      className={cn(
+        "flex h-screen grow items-center justify-center",
+        className,
+      )}
+    >
       <CircularProgress size={60} />
     </Box>
   );

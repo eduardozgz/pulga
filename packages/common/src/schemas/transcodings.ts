@@ -53,6 +53,7 @@ export const transcodingProgressSchema = z.object({
   currentTime: z.number().optional(),
   totalDuration: z.number().optional(),
   updatedAt: z.string(),
+  error: z.string().nullable().optional(),
 });
 
 export const transcodingSchema = {
@@ -85,22 +86,31 @@ export const transcodingSchema = {
     },
     perform: {
       input: {
-        params: transcodingPerformPayloadSchema,
+        params: z.object({
+          movieId: z.string(),
+        }),
+        body: z.object({
+          transcodingIds: z.string().array(),
+        }),
       },
     },
     cancel: {
       input: {
-        params: transcodingCancelPayloadSchema,
+        params: z.object({
+          movieId: z.string(),
+        }),
+        body: z.object({
+          transcodingIds: z.string().array(),
+        }),
       },
     },
     getProgress: {
       input: {
         params: z.object({
           movieId: z.string(),
-          transcodingId: z.string(),
         }),
       },
-      output: transcodingProgressSchema.nullable(),
+      output: z.record(z.string(), transcodingProgressSchema),
     },
   },
 };

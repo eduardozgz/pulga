@@ -21,17 +21,17 @@ transcodingsRouter.post(
   transcodingController.freezeTranscodings,
 );
 transcodingsRouter.post(
-  "/:movieId/:transcodingId/perform",
+  "/:movieId/perform",
   requireAuth(["PROCESSOR"]),
-  transcodingController.performTranscoding,
+  transcodingController.performTranscodings,
 );
 transcodingsRouter.post(
-  "/:movieId/:transcodingId/cancel",
+  "/:movieId/cancel",
   requireAuth(["PROCESSOR"]),
-  transcodingController.cancelTranscoding,
+  transcodingController.cancelTranscodings,
 );
 transcodingsRouter.get(
-  "/:movieId/:transcodingId/progress",
+  "/:movieId/progress",
   requireAuth(["PROCESSOR"]),
   transcodingController.getProgress,
 );

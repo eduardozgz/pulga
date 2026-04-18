@@ -176,6 +176,83 @@
           "startSearching": "Start typing to search for movies",
           "cancel": "Cancel",
           "imported": "Movie data imported successfully"
+        },
+        "transcoding": {
+          "title": "Transcoding",
+          "actions": {
+            "clearAll": "Clear all",
+            "transcodeAll": "Transcode all",
+            "confirmClear": "Remove all transcodings?"
+          },
+          "presets": {
+            "button": "Presets",
+            "web": "Web",
+            "vr": "VR"
+          },
+          "flowControls": {
+            "zoomIn": "Zoom in",
+            "zoomOut": "Zoom out",
+            "fitView": "Fit view",
+            "lock": "Lock",
+            "unlock": "Unlock",
+            "enterFullscreen": "Enter fullscreen",
+            "exitFullscreen": "Exit fullscreen"
+          },
+          "save": {
+            "saving": "Saving…",
+            "saved": "Saved"
+          },
+          "mediaType": {
+            "video": "Video",
+            "audio": "Audio",
+            "subtitles": "Subtitles"
+          },
+          "node": {
+            "unnamed": "(unnamed)",
+            "actions": {
+              "edit": "Edit transcoding",
+              "start": "Start transcoding",
+              "cancel": "Cancel transcoding",
+              "retry": "Retry transcoding",
+              "delete": "Delete transcoding"
+            },
+            "status": {
+              "ready": "Ready",
+              "notReady": "Not ready",
+              "failed": "Transcoding failed",
+              "progress": "{{percent}}%"
+            }
+          },
+          "fields": {
+            "codec": "Codec",
+            "language": "Language",
+            "bitrate": "Bitrate",
+            "resolution": "Resolution",
+            "hdr": "HDR",
+            "channels": "Channels",
+            "toneMapping": "Tone mapping",
+            "normalized": "Normalized",
+            "yes": "Yes"
+          },
+          "editDialog": {
+            "title": "Edit transcoding",
+            "name": "Name",
+            "codecSingleOption": "Only codec currently supported",
+            "bitrateMbps": "Bitrate (Mbps)",
+            "bitrateHelp": "Leave empty to pass through the source bitrate",
+            "width": "Width",
+            "height": "Height",
+            "toneMappingLabel": "Tone mapping (HDR → SDR)",
+            "channelsLabel": "Channels",
+            "channelPassthrough": "Passthrough",
+            "channelMono": "Mono (1)",
+            "channelStereo": "Stereo (2)",
+            "channel51": "5.1 (6)",
+            "channel71": "7.1 (8)",
+            "normalizeLoudness": "Normalize loudness",
+            "cancel": "Cancel",
+            "save": "Save"
+          }
         }
       },
       "delete": {

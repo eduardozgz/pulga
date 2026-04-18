@@ -174,6 +174,83 @@
           "startSearching": "Comienza a escribir para buscar películas",
           "cancel": "Cancelar",
           "imported": "Datos de la película importados correctamente"
+        },
+        "transcoding": {
+          "title": "Transcodificación",
+          "actions": {
+            "clearAll": "Borrar todo",
+            "transcodeAll": "Transcodificar todo",
+            "confirmClear": "¿Eliminar todas las transcodificaciones?"
+          },
+          "presets": {
+            "button": "Preajustes",
+            "web": "Web",
+            "vr": "VR"
+          },
+          "flowControls": {
+            "zoomIn": "Acercar",
+            "zoomOut": "Alejar",
+            "fitView": "Ajustar vista",
+            "lock": "Bloquear",
+            "unlock": "Desbloquear",
+            "enterFullscreen": "Entrar en pantalla completa",
+            "exitFullscreen": "Salir de pantalla completa"
+          },
+          "save": {
+            "saving": "Guardando…",
+            "saved": "Guardado"
+          },
+          "mediaType": {
+            "video": "Vídeo",
+            "audio": "Audio",
+            "subtitles": "Subtítulos"
+          },
+          "node": {
+            "unnamed": "(sin nombre)",
+            "actions": {
+              "edit": "Editar transcodificación",
+              "start": "Iniciar transcodificación",
+              "cancel": "Cancelar transcodificación",
+              "retry": "Reintentar transcodificación",
+              "delete": "Eliminar transcodificación"
+            },
+            "status": {
+              "ready": "Listo",
+              "notReady": "No listo",
+              "failed": "La transcodificación ha fallado",
+              "progress": "{{percent}}%"
+            }
+          },
+          "fields": {
+            "codec": "Códec",
+            "language": "Idioma",
+            "bitrate": "Tasa de bits",
+            "resolution": "Resolución",
+            "hdr": "HDR",
+            "channels": "Canales",
+            "toneMapping": "Mapeo tonal",
+            "normalized": "Normalizado",
+            "yes": "Sí"
+          },
+          "editDialog": {
+            "title": "Editar transcodificación",
+            "name": "Nombre",
+            "codecSingleOption": "Único códec soportado actualmente",
+            "bitrateMbps": "Tasa de bits (Mbps)",
+            "bitrateHelp": "Déjalo vacío para mantener la tasa de bits original",
+            "width": "Ancho",
+            "height": "Alto",
+            "toneMappingLabel": "Mapeo tonal (HDR → SDR)",
+            "channelsLabel": "Canales",
+            "channelPassthrough": "Pasar directo",
+            "channelMono": "Mono (1)",
+            "channelStereo": "Estéreo (2)",
+            "channel51": "5.1 (6)",
+            "channel71": "7.1 (8)",
+            "normalizeLoudness": "Normalizar volumen",
+            "cancel": "Cancelar",
+            "save": "Guardar"
+          }
         }
       },
       "delete": {
