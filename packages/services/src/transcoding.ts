@@ -220,8 +220,7 @@ export class TranscodingService {
     const values = await redis.mget(keys);
 
     const out: Record<string, z.infer<typeof transcodingProgressSchema>> = {};
-    for (let i = 0; i < ids.length; i++) {
-      const id = ids[i]!;
+    for (const [i, id] of ids.entries()) {
       const raw = values[i];
       if (!raw) continue;
       out[id] = transcodingProgressSchema.parse(JSON.parse(raw));
