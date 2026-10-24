@@ -3,7 +3,8 @@ ENV DO_NOT_TRACK=1
 ARG PNPM_HOME
 ENV PNPM_HOME=${PNPM_HOME:-/pnpm}
 ENV PATH="$PNPM_HOME:$PATH"
-RUN corepack enable
+RUN corepack enable \
+    && corepack prepare pnpm@10.18.2 --activate
 
 FROM base AS pruner
 RUN apt-get update -y && apt-get install -y jq && rm -rf /var/lib/apt/lists/*
