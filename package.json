@@ -2,7 +2,7 @@
   "name": "pulga",
   "private": true,
   "engines": {
-    "node": ">=22.20.0",
+    "node": ">=24.22.1",
     "pnpm": ">=10.18.2"
   },
   "packageManager": "pnpm@10.18.2",
