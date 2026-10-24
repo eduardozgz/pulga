@@ -7,7 +7,7 @@ FROM ${FULL_IMAGE_NAME}:${TAG} AS full
 
 FROM full AS pruned-repo
 WORKDIR /app
-RUN turbo prune @app/worker
+RUN turbo prune @app/gc
 
 FROM full AS build
 RUN rm -rf /app
@@ -18,8 +18,8 @@ RUN pnpm run build
 
 FROM base AS runtime
 WORKDIR /app
-COPY --from=build /app/apps/worker/dist ./dist
-COPY --from=build /app/apps/worker/package.json ./package.json
+COPY --from=build /app/apps/gc/dist ./dist
+COPY --from=build /app/apps/gc/package.json ./package.json
 COPY --from=build /app/node_modules ./node_modules
 CMD ["node", "dist/index.js"]
 
