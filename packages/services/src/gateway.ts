@@ -11,6 +11,7 @@ import type {
 } from "@app/common/schemas/geteway";
 import { auth } from "@app/auth";
 import { KnownError } from "@app/common/errors";
+import { hasPermission, Permission } from "@app/common/permissions";
 import { gatewayEventSchemaPub } from "@app/common/schemas/geteway";
 import logger from "@app/logger";
 import { redis } from "@app/redis";
@@ -74,6 +75,11 @@ export class GatewayService {
 
     if (!session) {
       throw new KnownError("UNAUTHORIZED");
+    }
+
+    // Refuse users that are not activated. The REST API applies the same rule.
+    if (!hasPermission(session.user.permissions, Permission.BASIC)) {
+      throw new KnownError("FORBIDDEN");
     }
 
     const socketLogger = logger.child({
