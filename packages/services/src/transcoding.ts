@@ -321,7 +321,7 @@ export class TranscodingService {
     transcodingsIds: string[],
   ): Promise<string> {
     const [movie, transcodings] = await Promise.all([
-      MovieService.getMovie(movieId),
+      MovieService.get(movieId),
       TranscodingService.get(movieId),
     ]);
     const upload = await UploadService.get(movie.uploadId);

@@ -2,7 +2,7 @@ import type { AppSettingsUpdate } from "@app/common/schemas/appSettings";
 import { db } from "@app/db";
 
 export class AppSettingsService {
-  static async getAppSettings() {
+  static async get() {
     let appSettings = await db.appSettings.findFirst();
 
     appSettings ??= await db.appSettings.create({
@@ -14,7 +14,7 @@ export class AppSettingsService {
     return appSettings;
   }
 
-  static async updateAppSettings(data: AppSettingsUpdate) {
+  static async update(data: AppSettingsUpdate) {
     const appSettings = await db.appSettings.findFirst();
 
     if (appSettings) {

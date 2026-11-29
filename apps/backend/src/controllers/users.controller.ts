@@ -10,7 +10,7 @@ export const listUsers = async (req: Request, res: Response) => {
     req.query,
   );
 
-  const users = await UserService.listUsers(page, limit, search);
+  const users = await UserService.getMany(page, limit, search);
 
   return res.json(users satisfies z.infer<typeof userSchema.api.list.output>);
 };
@@ -18,7 +18,7 @@ export const listUsers = async (req: Request, res: Response) => {
 export const getUser = async (req: Request, res: Response) => {
   const userId = userSchema.api.get.input.params.parse(req.params).id;
 
-  const user = await UserService.getUser(userId);
+  const user = await UserService.get(userId);
 
   return res.json(user satisfies z.infer<typeof userSchema.api.get.output>);
 };
@@ -27,7 +27,7 @@ export const updateUser = async (req: Request, res: Response) => {
   const userData = userSchema.api.update.input.body.parse(req.body);
   const userId = userSchema.api.update.input.params.parse(req.params).id;
 
-  const user = await UserService.updateUser(userId, userData);
+  const user = await UserService.update(userId, userData);
 
   return res.json(user satisfies z.infer<typeof userSchema.api.update.output>);
 };
@@ -35,7 +35,7 @@ export const updateUser = async (req: Request, res: Response) => {
 export const deleteUser = async (req: Request, res: Response) => {
   const userId = userSchema.api.delete.input.params.parse(req.params).id;
 
-  await UserService.deleteUser(userId);
+  await UserService.delete(userId);
 
   return res.sendStatus(204);
 };
@@ -45,7 +45,7 @@ export const deleteMyUser = async (req: Request, res: Response) => {
 
   const userId = req.session.user.id;
 
-  await UserService.deleteUser(userId);
+  await UserService.delete(userId);
 
   return res.sendStatus(204);
 };

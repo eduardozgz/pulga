@@ -28,7 +28,7 @@ export async function cleanupOldRooms(retentionPeriodMs: number) {
           id: roomId,
         });
 
-        await RoomService.deleteRoom(roomId);
+        await RoomService.delete(roomId);
         successCount++;
 
         logger.info("Successfully deleted room", {

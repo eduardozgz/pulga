@@ -5,7 +5,7 @@ import { appSettingsSchema } from "@app/common/schemas/appSettings";
 import { AppSettingsService } from "@app/services/appsettings";
 
 export const getAppSettings = async (_req: Request, res: Response) => {
-  const appSettings = await AppSettingsService.getAppSettings();
+  const appSettings = await AppSettingsService.get();
 
   return res.json(
     appSettings satisfies z.infer<typeof appSettingsSchema.api.get.output>,
@@ -15,7 +15,7 @@ export const getAppSettings = async (_req: Request, res: Response) => {
 export const updateAppSettings = async (req: Request, res: Response) => {
   const data = appSettingsSchema.api.update.input.body.parse(req.body);
 
-  const appSettings = await AppSettingsService.updateAppSettings(data);
+  const appSettings = await AppSettingsService.update(data);
 
   return res.json(
     appSettings satisfies z.infer<typeof appSettingsSchema.api.update.output>,

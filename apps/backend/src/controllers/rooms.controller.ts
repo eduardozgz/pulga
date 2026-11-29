@@ -11,7 +11,7 @@ import { RoomService } from "@app/services/room";
 export const getRooms = async (req: Request, res: Response) => {
   const query = roomSchema.api.getMany.input.query.parse(req.query);
 
-  const rooms = await RoomService.getRooms(query);
+  const rooms = await RoomService.getMany(query);
 
   return res.json(
     rooms satisfies z.infer<typeof roomSchema.api.getMany.output>,
@@ -23,7 +23,7 @@ export const createRoom = async (req: Request, res: Response) => {
 
   const roomData = roomSchema.api.create.input.body.parse(req.body);
 
-  const room = await RoomService.createRoom({
+  const room = await RoomService.create({
     ...roomData,
     ownerId: req.session.user.id,
   });
@@ -36,7 +36,7 @@ export const createRoom = async (req: Request, res: Response) => {
 export const getRoom = async (req: Request, res: Response) => {
   const roomId = roomSchema.api.get.input.params.parse(req.params).id;
 
-  const room = await RoomService.getRoom(roomId);
+  const room = await RoomService.get(roomId);
 
   return res.json(room satisfies z.infer<typeof roomSchema.api.get.output>);
 };
@@ -47,7 +47,7 @@ export const updateRoom = async (req: Request, res: Response) => {
   const roomId = roomSchema.api.update.input.params.parse(req.params).id;
   const roomData = roomSchema.api.update.input.body.parse(req.body);
 
-  const updatedRoom = await RoomService.updateRoom(
+  const updatedRoom = await RoomService.update(
     roomId,
     roomData,
     req.session.user.id,
@@ -62,7 +62,7 @@ export const deleteRoom = async (req: Request, res: Response) => {
 
   const roomId = roomSchema.api.delete.input.params.parse(req.params).id;
 
-  await RoomService.deleteRoom(roomId, req.session.user.id);
+  await RoomService.delete(roomId, req.session.user.id);
 
   return res.sendStatus(204);
 };
@@ -97,7 +97,7 @@ export const handleRoomGatewayEvent: GatewayHandler = {
           roomSchema.gatewayPubSubChannel(payload.roomId),
         );
 
-        await RoomService.joinRoom(userId, payload.roomId);
+        await RoomService.join(userId, payload.roomId);
 
         socketsRoom.set(socket, payload.roomId);
 
@@ -120,7 +120,7 @@ export const handleRoomGatewayEvent: GatewayHandler = {
           roomSchema.gatewayPubSubChannel(roomId),
         );
 
-        await RoomService.leaveRoom(userId, roomId);
+        await RoomService.leave(userId, roomId);
         break;
       }
 
@@ -150,7 +150,7 @@ export const handleRoomGatewayEvent: GatewayHandler = {
     const roomId = socketsRoom.get(socket);
     if (!roomId) return;
 
-    await RoomService.leaveRoom(userId, roomId);
+    await RoomService.leave(userId, roomId);
     socketsRoom.delete(socket);
   },
 };

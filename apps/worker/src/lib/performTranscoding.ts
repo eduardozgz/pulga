@@ -25,7 +25,7 @@ async function performTranscodingAsync({
     component: "performTranscodingAsync",
   });
 
-  const movie = await MovieService.getMovie(movieId);
+  const movie = await MovieService.get(movieId);
   const transcodings = await TranscodingService.get(movieId);
 
   const abortController = new AbortController();

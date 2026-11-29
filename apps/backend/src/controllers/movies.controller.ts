@@ -8,7 +8,7 @@ import { TranscodingService } from "@app/services/transcoding";
 export const getMovies = async (req: Request, res: Response) => {
   const query = movieSchema.api.getMany.input.query.parse(req.query);
 
-  const movies = await MovieService.getMovies(query);
+  const movies = await MovieService.getMany(query);
 
   return res.json(
     movies satisfies z.infer<typeof movieSchema.api.getMany.output>,
@@ -40,7 +40,7 @@ export const getAvailableGenres = async (_req: Request, res: Response) => {
 
 export const getMovie = async (req: Request, res: Response) => {
   const { id } = movieSchema.api.get.input.params.parse(req.params);
-  const movie = await MovieService.getMovie(id);
+  const movie = await MovieService.get(id);
   return res.json(movie satisfies z.infer<typeof movieSchema.api.get.output>);
 };
 
@@ -48,13 +48,13 @@ export const updateMovie = async (req: Request, res: Response) => {
   const { id } = movieSchema.api.update.input.params.parse(req.params);
   const movieData = movieSchema.api.update.input.body.parse(req.body);
 
-  const movie = await MovieService.updateMovie(id, movieData);
+  const movie = await MovieService.update(id, movieData);
   return res.json(movie satisfies z.infer<typeof movieSchema.object>);
 };
 
 export const deleteMovie = async (req: Request, res: Response) => {
   const { id } = movieSchema.api.delete.input.params.parse(req.params);
-  await MovieService.deleteMovie(id);
+  await MovieService.delete(id);
   return res.sendStatus(204);
 };
 

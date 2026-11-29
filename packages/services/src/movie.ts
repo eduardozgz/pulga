@@ -104,7 +104,7 @@ export class MovieService {
     return movie;
   }
 
-  static getMovies(
+  static getMany(
     options: z4.infer<typeof movieSchema.api.getMany.input.query>,
   ) {
     const {
@@ -280,11 +280,11 @@ export class MovieService {
     return count > 0;
   }
 
-  static async getMovie(id: string) {
+  static async get(id: string) {
     return db.movie.findUniqueOrThrow({ where: { id } });
   }
 
-  static async updateMovie(id: string, userUpdateData: MovieUpdate) {
+  static async update(id: string, userUpdateData: MovieUpdate) {
     const movie = await db.movie.findUniqueOrThrow({ where: { id } });
 
     const updateData: Prisma.MovieUpdateInput = {
@@ -312,7 +312,7 @@ export class MovieService {
     return db.movie.update({ where: { id }, data: updateData });
   }
 
-  static async deleteMovie(id: string) {
+  static async delete(id: string) {
     const movie = await db.movie.findUniqueOrThrow({ where: { id } });
     await TranscodingService.delete(id);
     await db.movie.delete({ where: { id } });

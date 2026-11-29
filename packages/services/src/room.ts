@@ -10,7 +10,7 @@ import { GatewayService } from "./gateway";
 import { UserService } from "./user";
 
 export class RoomService {
-  static async getRooms(options: {
+  static async getMany(options: {
     skip?: number;
     limit?: number;
     search?: string;
@@ -59,9 +59,7 @@ export class RoomService {
     return rooms.slice(skip, skip + limit);
   }
 
-  static async createRoom(
-    data: RoomCreate & { ownerId: string },
-  ): Promise<Room> {
+  static async create(data: RoomCreate & { ownerId: string }): Promise<Room> {
     // Generate a unique ID
     const id = crypto.randomUUID();
 
@@ -90,7 +88,7 @@ export class RoomService {
     return room;
   }
 
-  static async getRoom(id: string): Promise<Room> {
+  static async get(id: string): Promise<Room> {
     const data = await redis.get(roomSchema.gatewayRedisKeys.room(id));
 
     if (!data) {
@@ -100,12 +98,12 @@ export class RoomService {
     return roomSchema.object.parse(JSON.parse(data));
   }
 
-  static async updateRoom(
+  static async update(
     id: string,
     data: RoomUpdate,
     authenticatedUserId: string,
   ): Promise<Room> {
-    const room = await this.getRoom(id);
+    const room = await this.get(id);
 
     if (room.ownerId !== authenticatedUserId) {
       throw new KnownError("FORBIDDEN");
@@ -132,11 +130,8 @@ export class RoomService {
     return updatedRoom;
   }
 
-  static async deleteRoom(
-    id: string,
-    authenticatedUserId?: string,
-  ): Promise<void> {
-    const room = await this.getRoom(id);
+  static async delete(id: string, authenticatedUserId?: string): Promise<void> {
+    const room = await this.get(id);
 
     if (authenticatedUserId && room.ownerId !== authenticatedUserId) {
       throw new KnownError("FORBIDDEN");
@@ -157,10 +152,10 @@ export class RoomService {
     });
   }
 
-  static async joinRoom(userId: string, roomId: string) {
+  static async join(userId: string, roomId: string) {
     await redis.sadd(roomSchema.gatewayRedisKeys.users(roomId), userId);
 
-    const user = await UserService.getUser(userId);
+    const user = await UserService.get(userId);
 
     GatewayService.getInstance().publish(
       roomSchema.gatewayPubSubChannel(roomId),
@@ -176,10 +171,10 @@ export class RoomService {
     );
   }
 
-  static async leaveRoom(userId: string, roomId: string): Promise<void> {
+  static async leave(userId: string, roomId: string): Promise<void> {
     await redis.srem(roomSchema.gatewayRedisKeys.users(roomId), userId);
 
-    const user = await UserService.getUser(userId);
+    const user = await UserService.get(userId);
 
     GatewayService.getInstance().publish(
       roomSchema.gatewayPubSubChannel(roomId),
@@ -200,7 +195,7 @@ export class RoomService {
     const userIds = await redis.smembers(
       roomSchema.gatewayRedisKeys.users(roomId),
     );
-    const users = await UserService.getUsers(userIds);
+    const users = await UserService.getManyByIds(userIds);
 
     return users.map((user) => ({ id: user.id, name: user.name }));
   }
@@ -226,7 +221,7 @@ export class RoomService {
     newState: z.infer<typeof stateObjectSchema>,
     authenticatedUserId: string,
   ): Promise<void> {
-    const room = await RoomService.getRoom(roomId);
+    const room = await RoomService.get(roomId);
     const currentState = await RoomService.getState(roomId);
 
     if (room.ownerId !== authenticatedUserId) {
@@ -275,7 +270,7 @@ export class RoomService {
     message: string,
     nonce: string,
   ): Promise<void> {
-    const user = await UserService.getUser(userId);
+    const user = await UserService.get(userId);
 
     GatewayService.getInstance().publish(
       roomSchema.gatewayPubSubChannel(roomId),

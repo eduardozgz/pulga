@@ -6,7 +6,7 @@ import { db } from "@app/db";
 import { SessionService } from "./session";
 
 export class UserService {
-  static async listUsers(
+  static async getMany(
     page = 0,
     limit = 10,
     search?: string,
@@ -44,11 +44,11 @@ export class UserService {
     };
   }
 
-  static async getUser(id: string): Promise<NonNullable<User>> {
+  static async get(id: string): Promise<NonNullable<User>> {
     return db.user.findUniqueOrThrow({ where: { id } });
   }
 
-  static async updateUser(id: string, data: UserUpdate) {
+  static async update(id: string, data: UserUpdate) {
     const [user] = await Promise.all([
       db.user.update({ where: { id }, data }),
       SessionService.updateTokens(id, data),
@@ -57,14 +57,14 @@ export class UserService {
     return user;
   }
 
-  static async deleteUser(id: string) {
+  static async delete(id: string) {
     await Promise.all([
       db.user.delete({ where: { id } }),
       SessionService.deleteTokens(id),
     ]);
   }
 
-  static async getUsers(
+  static async getManyByIds(
     ids: string[],
   ): Promise<{ id: string; name: string }[]> {
     return await db.user.findMany({ where: { id: { in: ids } } });
