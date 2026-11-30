@@ -6,32 +6,46 @@ import {
 
 import logger from "@app/logger";
 
+import type { S3Connection } from "./lib/s3-url";
 import { env } from "../env";
 
-export const Buckets = {
-  UPLOADS: "uploads",
-  HLS: "hls",
+const createClient = (connection: S3Connection) =>
+  new S3Client({
+    endpoint: connection.endpoint,
+    region: connection.region,
+    credentials: {
+      accessKeyId: connection.accessKeyId,
+      secretAccessKey: connection.secretAccessKey,
+    },
+    forcePathStyle: connection.forcePathStyle,
+    // Increase timeouts for slow consumers
+    requestHandler: {
+      requestTimeout: 300000, // 5 minutes
+      httpsAgent: {
+        timeout: 300000, // 5 minutes
+      },
+    },
+  });
+
+// Each bucket has its own connection URL. The two buckets can be on
+// different S3 providers.
+export const storage = {
+  uploads: {
+    client: createClient(env.S3_UPLOADS_URL),
+    bucket: env.S3_UPLOADS_URL.bucket,
+  },
+  hls: {
+    client: createClient(env.S3_HLS_URL),
+    bucket: env.S3_HLS_URL.bucket,
+    publicBaseUrl: env.S3_HLS_BUCKET_PUBLIC_BASE_URL,
+  },
 } as const;
 
-export const s3 = new S3Client({
-  endpoint: env.S3_ENDPOINT,
-  region: env.S3_REGION,
-  credentials: {
-    accessKeyId: env.S3_ACCESS_KEY_ID,
-    secretAccessKey: env.S3_SECRET_ACCESS_KEY,
-  },
-  forcePathStyle: env.S3_FORCE_PATH_STYLE,
-  // Increase timeouts for slow consumers
-  requestHandler: {
-    requestTimeout: 300000, // 5 minutes
-    httpsAgent: {
-      timeout: 300000, // 5 minutes
-    },
-  },
-});
-
 // Ensure all buckets exist at module initialization
-async function ensureBucketExists(bucketName: string): Promise<void> {
+async function ensureBucketExists(
+  s3: S3Client,
+  bucketName: string,
+): Promise<void> {
   try {
     await s3.send(new HeadBucketCommand({ Bucket: bucketName }));
   } catch (error) {
@@ -51,5 +65,7 @@ async function ensureBucketExists(bucketName: string): Promise<void> {
 }
 
 await Promise.all(
-  Object.values(Buckets).map((bucket) => ensureBucketExists(bucket)),
+  Object.values(storage).map(({ client, bucket }) =>
+    ensureBucketExists(client, bucket),
+  ),
 );

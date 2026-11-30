@@ -11,9 +11,8 @@ import { transcodingProgressSchema } from "@app/common/schemas/transcodings";
 import { db, MediaType } from "@app/db";
 import { redis } from "@app/redis";
 
-import { env } from "../env";
 import { MovieService } from "./movie";
-import { Buckets, s3 } from "./s3";
+import { storage } from "./s3";
 import { UploadService } from "./upload";
 import { WorkerService } from "./worker";
 
@@ -270,9 +269,9 @@ export class TranscodingService {
       contentType = "video/MP2T";
     }
 
-    await s3.send(
+    await storage.hls.client.send(
       new PutObjectCommand({
-        Bucket: Buckets.HLS,
+        Bucket: storage.hls.bucket,
         Key: TranscodingService.getS3Key(movieId, transcodingId, filename),
         Body: body,
         ContentType: contentType,
@@ -313,7 +312,7 @@ export class TranscodingService {
     transcodingId: string,
     filename: string,
   ) {
-    return `${env.FRONTEND_BASE_URL}/${Buckets.HLS}/${TranscodingService.getS3Key(movieId, transcodingId, filename)}`;
+    return `${storage.hls.publicBaseUrl}/${TranscodingService.getS3Key(movieId, transcodingId, filename)}`;
   }
 
   static async generatePlaylist(
@@ -350,9 +349,9 @@ export class TranscodingService {
           }
 
           // Fetch the master.m3u8 file for video and audio transcodings
-          const response = await s3.send(
+          const response = await storage.hls.client.send(
             new GetObjectCommand({
-              Bucket: Buckets.HLS,
+              Bucket: storage.hls.bucket,
               Key: TranscodingService.getS3Key(
                 movieId,
                 transcoding.id,

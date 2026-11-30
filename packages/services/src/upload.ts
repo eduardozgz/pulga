@@ -12,7 +12,7 @@ import type { Upload } from "@app/db";
 import { db } from "@app/db";
 
 import { MovieService } from "./movie";
-import { Buckets, s3 } from "./s3";
+import { storage } from "./s3";
 import { WorkerService } from "./worker";
 
 export class UploadService {
@@ -54,9 +54,9 @@ export class UploadService {
 
     const stream = data.pipe(hashStream);
 
-    await s3.send(
+    await storage.uploads.client.send(
       new PutObjectCommand({
-        Bucket: Buckets.UPLOADS,
+        Bucket: storage.uploads.bucket,
         Key: UploadService.getPartS3Key(upload, index),
         Body: stream,
         ContentLength: contentLength,
@@ -84,9 +84,9 @@ export class UploadService {
       where: { id },
     });
 
-    const response = await s3.send(
+    const response = await storage.uploads.client.send(
       new GetObjectCommand({
-        Bucket: Buckets.UPLOADS,
+        Bucket: storage.uploads.bucket,
         Key: UploadService.getPartS3Key(upload, index),
       }),
     );
@@ -153,18 +153,18 @@ export class UploadService {
     const upload = await UploadService.get(uploadId);
 
     // List all objects with the prefix
-    const listResponse = await s3.send(
+    const listResponse = await storage.uploads.client.send(
       new ListObjectsV2Command({
-        Bucket: Buckets.UPLOADS,
+        Bucket: storage.uploads.bucket,
         Prefix: upload.partPrefix,
       }),
     );
 
     // Delete all objects if any exist
     if (listResponse.Contents && listResponse.Contents.length > 0) {
-      await s3.send(
+      await storage.uploads.client.send(
         new DeleteObjectsCommand({
-          Bucket: Buckets.UPLOADS,
+          Bucket: storage.uploads.bucket,
           Delete: {
             Objects: listResponse.Contents.map((obj) => ({ Key: obj.Key })),
           },
