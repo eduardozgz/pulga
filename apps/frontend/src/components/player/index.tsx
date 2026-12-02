@@ -420,6 +420,8 @@ export default function Player({
           <SubtitleDisplay
             videoRef={videoRef}
             hlsRef={hlsRef}
+            src={src}
+            activeTrack={activeSubtitleTrack}
             visible={activeSubtitleTrack !== -1}
           />
 
