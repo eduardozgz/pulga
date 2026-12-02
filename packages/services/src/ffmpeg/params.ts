@@ -2,6 +2,7 @@ import type { TranscodingSettings, UploadStream } from "@app/db";
 import { MediaType } from "@app/db";
 
 import type { Encoder } from "./encoder";
+import { MPEG_TS_MUX_DELAY_SECONDS } from "./constants";
 import { getEncoder } from "./encoder";
 
 function getTranscodeParametersForVideo(
@@ -85,6 +86,7 @@ export function getTranscodeParameters(
     parameters.push("-f", "webvtt");
     parameters.push(`${tmpDir}/subtitles.vtt`);
   } else {
+    parameters.push("-muxdelay", String(MPEG_TS_MUX_DELAY_SECONDS));
     parameters.push("-f", "hls");
     parameters.push("-hls_time", "4");
     parameters.push("-hls_playlist_type", "vod");

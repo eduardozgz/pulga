@@ -10,6 +10,7 @@ import type { TranscodingSettings, UploadStream } from "@app/db";
 import { MediaType } from "@app/db";
 import logger from "@app/logger";
 
+import { MPEG_TS_START_SECONDS } from "./constants";
 import { getTranscodeParameters } from "./params";
 
 const SEGMENT_SCAN_INTERVAL_MS = 1000;
@@ -179,6 +180,17 @@ subtitles.vtt
     };
 
     const vttPath = path.join(tmpDir, "subtitles.vtt");
+    // The video and audio segments start at MPEG_TS_START_SECONDS, not at 0.
+    // This header gives the player that relation. Without it, the player
+    // shows each cue that much too early. The clock has 90 000 steps a second.
+    const vtt = await fsp.readFile(vttPath, "utf8");
+    await fsp.writeFile(
+      vttPath,
+      vtt.replace(
+        /^(\uFEFF?WEBVTT[^\n]*\n)/,
+        `$1X-TIMESTAMP-MAP=MPEGTS:${Math.round(MPEG_TS_START_SECONDS * 90_000)},LOCAL:00:00:00.000\n`,
+      ),
+    );
     const vttBody = fs.createReadStream(vttPath);
     removeFileAfterConsumed(vttBody, vttPath);
     yield {
