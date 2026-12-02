@@ -35,23 +35,35 @@ export class MovieService {
       /\((?!\d{4}\))[^)]*\)/g, // Remove parentheses that don't contain a year
     ];
 
-    // Extract year (4 digits between 1900-2099)
-    const yearRegex = /\b(19\d{2}|20\d{2})\b/;
-    const yearMatch = yearRegex.exec(name);
+    // Extract year (4 digits between 1900-2099). It can touch letters
+    // ("Up2009Movie"), but not digits or a lowercase suffix ("1920x1080").
+    // The title can contain a number too ("Blade Runner 2049 2017"),
+    // so take the last year that has title text before it.
+    const hasText = (s: string) => /[\p{L}\p{N}]/u.test(s);
+    const yearMatches = [
+      ...name.matchAll(/(?<!\d)(19\d{2}|20\d{2})(?![\da-z])/g),
+    ];
+    const yearMatch =
+      yearMatches.filter((m) => hasText(name.slice(0, m.index))).at(-1) ??
+      yearMatches[0];
     const year = yearMatch ? yearMatch[1] : null;
+
+    // Keep the title before the year and drop the rest, like release tags.
+    // Keep the text after it when the name starts with the year.
+    if (yearMatch) {
+      const before = name.slice(0, yearMatch.index);
+      name = hasText(before)
+        ? before
+        : name.slice(yearMatch.index + yearMatch[0].length);
+    }
 
     // Remove quality indicators
     qualityPatterns.forEach((pattern) => {
       name = name.replace(pattern, " ");
     });
 
-    // Remove year from the name (we'll add it back at the end)
-    if (year) {
-      name = name.replace(new RegExp(`\\b${year}\\b`, "g"), " ");
-    }
-
-    // Replace dots, underscores, and hyphens with spaces
-    name = name.replace(/[._-]/g, " ");
+    // Replace dots, underscores, hyphens and leftover brackets with spaces
+    name = name.replace(/[._()[\]-]/g, " ");
 
     // Add spaces before capital letters (for camelCase)
     name = name.replace(/([a-z])([A-Z])/g, "$1 $2");
@@ -67,6 +79,9 @@ export class MovieService {
       .split(" ")
       .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
       .join(" ");
+
+    // The name was only a year, so it is the title ("1917.mkv")
+    if (!name && year) return [year, null];
 
     return [name, year ? parseInt(year) : null];
   }
