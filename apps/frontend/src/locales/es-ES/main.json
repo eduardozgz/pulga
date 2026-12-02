@@ -10,7 +10,8 @@
     "UNAUTHORIZED": "No autorizado",
     "FORBIDDEN": "Prohibido",
     "BAD_REQUEST": "Solicitud incorrecta",
-    "NO_READY_TRANSCODING": "No es posible publicar si no hay al menos una transcodificación completada"
+    "NO_READY_TRANSCODING": "No es posible publicar si no hay al menos una transcodificación completada",
+    "TRANSCODINGS_FROZEN": "Las transcodificaciones de esta película están congeladas y no se pueden modificar"
   },
   "common": {
     "confirmUnsavedChanges": "Tienes cambios sin guardar. ¿Estás seguro de que quieres continuar?"

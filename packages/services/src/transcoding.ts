@@ -1,12 +1,18 @@
 import assert, { deepStrictEqual } from "node:assert";
 import type { Readable } from "node:stream";
 import type { z } from "zod/v4";
-import { GetObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
+import {
+  DeleteObjectsCommand,
+  GetObjectCommand,
+  ListObjectsV2Command,
+  PutObjectCommand,
+} from "@aws-sdk/client-s3";
 
 import type {
   transcodingCancelPayloadSchema,
   TranscodingUpdate,
 } from "@app/common/schemas/transcodings";
+import { KnownError } from "@app/common/errors";
 import { transcodingProgressSchema } from "@app/common/schemas/transcodings";
 import { db, MediaType } from "@app/db";
 import { redis } from "@app/redis";
@@ -26,9 +32,7 @@ export class TranscodingService {
     });
 
     if (movieTranscodings?.frozen) {
-      throw new Error(
-        `Movie ${movieId} has frozen transcodings and cannot be modified`,
-      );
+      throw new KnownError("TRANSCODINGS_FROZEN");
     }
   }
 
@@ -42,6 +46,8 @@ export class TranscodingService {
   }
 
   static async update(movieId: string, transcodings: TranscodingUpdate[]) {
+    await this.checkNotFrozen(movieId);
+
     // Fetch existing transcodings to preserve ready/readyAt status when settings haven't changed
     const existing = await TranscodingService.get(movieId);
     const existingMap = new Map(existing.map((t) => [t.id, t] as const));
@@ -98,17 +104,18 @@ export class TranscodingService {
       transcodingsToCancel.map((id) => this.cancelTranscoding(movieId, id)),
     );
 
-    await db.movieTranscodings.upsert({
-      where: { movieId },
-      create: { movieId, transcodings: normalizedTranscodings },
-      update: {
+    // The frozen filter rejects the write if a freeze ran after the check
+    await db.movieTranscodings.update({
+      where: { movieId, frozen: false },
+      data: {
         transcodings: normalizedTranscodings,
       },
     });
   }
 
   static async delete(movieId: string) {
-    await db.movieTranscodings.delete({
+    // deleteMany: a movie whose transcodings were never opened has no document
+    await db.movieTranscodings.deleteMany({
       where: { movieId },
     });
   }
@@ -129,7 +136,7 @@ export class TranscodingService {
 
     // Reset the ready status when re-performing a transcoding
     await db.movieTranscodings.update({
-      where: { movieId },
+      where: { movieId, frozen: false },
       data: {
         transcodings: {
           updateMany: {
@@ -301,6 +308,41 @@ export class TranscodingService {
     });
 
     await this.clearProgress(movieId, transcodingId);
+  }
+
+  static async deleteAllSegments(movieId: string) {
+    let continuationToken: string | undefined;
+
+    // A movie can have more objects than one list page holds
+    do {
+      const listResponse = await storage.hls.client.send(
+        new ListObjectsV2Command({
+          Bucket: storage.hls.bucket,
+          Prefix: `${movieId}/`,
+          ContinuationToken: continuationToken,
+        }),
+      );
+
+      if (listResponse.Contents && listResponse.Contents.length > 0) {
+        const deleteResponse = await storage.hls.client.send(
+          new DeleteObjectsCommand({
+            Bucket: storage.hls.bucket,
+            Delete: {
+              Objects: listResponse.Contents.map((obj) => ({ Key: obj.Key })),
+            },
+          }),
+        );
+
+        // DeleteObjects reports failed keys in the response, it does not throw
+        if (deleteResponse.Errors && deleteResponse.Errors.length > 0) {
+          throw new Error(
+            `Failed to delete ${deleteResponse.Errors.length} HLS objects of movie ${movieId}`,
+          );
+        }
+      }
+
+      continuationToken = listResponse.NextContinuationToken;
+    } while (continuationToken);
   }
 
   static getS3Key(movieId: string, transcodingId: string, filename: string) {

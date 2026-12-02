@@ -329,6 +329,18 @@ export class MovieService {
 
   static async delete(id: string) {
     const movie = await db.movie.findUniqueOrThrow({ where: { id } });
+    const movieTranscodings = await db.movieTranscodings.findUnique({
+      where: { movieId: id },
+      select: { transcodings: { select: { id: true } } },
+    });
+
+    // Stop running jobs first, so they do not upload segments after the cleanup.
+    // Delete the segments before the records, so a failed delete can be retried.
+    await TranscodingService.cancelTranscodings(
+      id,
+      movieTranscodings?.transcodings.map((t) => t.id) ?? [],
+    );
+    await TranscodingService.deleteAllSegments(id);
     await TranscodingService.delete(id);
     await db.movie.delete({ where: { id } });
     await UploadService.delete(movie.uploadId);
