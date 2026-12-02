@@ -161,10 +161,16 @@ services:
       - source: s3.json
         target: /etc/seaweedfs/s3.json
     entrypoint: /bin/sh -c
+    # With "-volume.max=0", the number of volumes is the free disk space
+    # divided by the volume size (default 30 GB). The first collection that
+    # writes takes all of them, and a bucket can get none. The entrypoint of
+    # the image sets volumes of 1 GB, but this command does not use it.
     command: |
-      "weed server -s3 -s3.config=/etc/seaweedfs/s3.json -dir=/data -volume.max=0"
+      "weed server -s3 -s3.config=/etc/seaweedfs/s3.json -dir=/data -volume.max=0 -master.volumeSizeLimitMB=1024"
     healthcheck:
-      test: ["CMD", "wget", "-q", "-O-", "http://localhost:8333/"]
+      # Use 127.0.0.1: "localhost" is ::1 first, and the S3 port listens only
+      # on IPv4. "/" answers 403 to an anonymous request, "/healthz" answers 200.
+      test: ["CMD", "wget", "-q", "-O-", "http://127.0.0.1:8333/healthz"]
       interval: 5s
       timeout: 3s
       retries: 10
