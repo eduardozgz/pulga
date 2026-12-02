@@ -149,6 +149,12 @@ export const handleRoomGatewayEvent: GatewayHandler = {
       }
     }
   },
+  onWsOpen: (socket: WebSocket) => {
+    GatewayService.getInstance().subscribe(
+      socket,
+      roomSchema.gatewayListPubSubChannel(),
+    );
+  },
   onWsClose: async (socket: WebSocket, userId: string) => {
     const roomId = socketsRoom.get(socket);
     if (!roomId) return;

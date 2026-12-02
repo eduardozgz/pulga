@@ -65,6 +65,7 @@ export const roomSchema = {
   update: roomUpdateSchema,
   GATEWAY_EVENT_ID_PREFIX,
   gatewayPubSubChannel: (id: string) => `${GATEWAY_EVENT_ID_PREFIX}${id}`,
+  gatewayListPubSubChannel: () => "rooms:list",
   gatewayRedisKeys: {
     rooms: () => "rooms",
     room: (roomId: string) => `room:${roomId}`,
@@ -143,6 +144,14 @@ export const roomSchema = {
       sub: z.object({
         id: z.literal(`${GATEWAY_EVENT_ID_PREFIX}delete`),
         payload: z.void(),
+      }),
+    },
+    listStaleData: {
+      sub: z.object({
+        id: z.literal("rooms:stale-data"),
+        payload: z.object({
+          roomId: z.string(),
+        }),
       }),
     },
   },

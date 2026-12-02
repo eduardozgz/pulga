@@ -22,6 +22,7 @@ export interface GatewayHandler {
     payload: GatewayEventPub,
     userId: string,
   ) => unknown;
+  onWsOpen?: (socket: WebSocket, userId: string) => void;
   onWsClose: (socket: WebSocket, userId: string) => unknown;
 }
 
@@ -103,6 +104,10 @@ export class GatewayService {
       // Clean up the dead socket
       this.onWSClose(socket);
     });
+
+    for (const handler of this.handlers.values()) {
+      handler.onWsOpen?.(socket, session.session.userId);
+    }
   }
 
   private onWSClose(socket: WebSocket) {
