@@ -142,14 +142,43 @@ export default function Chat({
 
   // Scroll to bottom when new messages arrive if already at bottom
   useEffect(() => {
-    if (shouldAutoScroll && messagesEndRef.current) {
-      messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
-    }
+    const container = messagesContainerRef.current;
+    if (!shouldAutoScroll || !container || !messagesEndRef.current) return;
+
+    // With many fast messages the animation cannot follow. Jump when the
+    // bottom is more than one screen away.
+    const distance =
+      container.scrollHeight - container.scrollTop - container.clientHeight;
+    messagesEndRef.current.scrollIntoView({
+      behavior: distance > container.clientHeight ? "auto" : "smooth",
+    });
   }, [roomManager.logs, shouldAutoScroll]);
 
+  // The scroll animation of a new message sends scroll events too, with a
+  // position above the bottom. So only a scroll that the user started can
+  // turn the auto scroll off.
+  const userScrollUntil = useRef(0);
+  const markUserScroll = () => {
+    userScrollUntil.current = Date.now() + 250;
+  };
+
   const handleScroll = () => {
+    if (Date.now() > userScrollUntil.current) return;
     setShouldAutoScroll(checkIfScrolledToBottom());
   };
+
+  // When any scroll ends at the bottom, the auto scroll is on again. This
+  // covers a scroll that continues by itself after the finger left the screen.
+  useEffect(() => {
+    const container = messagesContainerRef.current;
+    if (!container) return;
+
+    const handleScrollEnd = () => {
+      if (checkIfScrolledToBottom()) setShouldAutoScroll(true);
+    };
+    container.addEventListener("scrollend", handleScrollEnd);
+    return () => container.removeEventListener("scrollend", handleScrollEnd);
+  }, []);
 
   // Calculate opacity for each message
   const getMessageOpacity = (messageNonce: string) => {
@@ -161,6 +190,11 @@ export default function Chat({
     <div
       ref={messagesContainerRef}
       onScroll={handleScroll}
+      onWheel={markUserScroll}
+      onTouchMove={markUserScroll}
+      onPointerDown={markUserScroll}
+      onPointerMove={(e) => e.buttons && markUserScroll()}
+      onKeyDown={markUserScroll}
       className={cn("max-w-full flex-1 overflow-y-auto px-4 py-3", className)}
     >
       <div
