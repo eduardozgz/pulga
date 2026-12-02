@@ -22,9 +22,11 @@ export interface UploadCallbacks {
 
 // Upload configuration constants
 export const UPLOAD_CHUNK_SIZE = 50 * 1024 * 1024; // 50MB chunks
-export const UPLOAD_SPEED_SMOOTHING_FACTOR = 0.7; // Weight for moving average
 export const PARALLEL_UPLOADS = 3; // Number of chunks to upload in parallel
 export const CHUNK_START_DELAY_MS = 250; // Delay before starting each chunk upload
+export const UPLOAD_STATUS_INTERVAL_MS = 1000; // How often the card is updated
+export const UPLOAD_SPEED_WINDOW_MS = 10_000; // Speed = bytes sent in this time
+export const UPLOAD_SPEED_MIN_WINDOW_MS = 3000; // No speed before this time
 
 const performUpload = async (
   file: File,
@@ -73,36 +75,34 @@ const performUpload = async (
 
     const totalChunks = Math.ceil(file.size / UPLOAD_CHUNK_SIZE);
     const totalBytes = file.size;
-    const alreadyUploadedChunks = uploadedParts.length;
+    const chunkSize = (index: number) =>
+      Math.min(UPLOAD_CHUNK_SIZE, totalBytes - index * UPLOAD_CHUNK_SIZE);
 
-    // Report initial progress if resuming
-    if (alreadyUploadedChunks > 0) {
-      const initialProgress = (alreadyUploadedChunks / totalChunks) * 100;
-      const initialBytesUploaded = Math.min(
-        alreadyUploadedChunks * UPLOAD_CHUNK_SIZE,
-        totalBytes,
-      );
+    // Bytes of the chunks that the server has, and of the chunks in flight
+    let completedBytes = uploadedParts.reduce(
+      (sum, i) => sum + chunkSize(i),
+      0,
+    );
+    const chunkBytesSent = new Map<number, number>();
 
+    const reportProgress = () => {
+      let bytesUploaded = completedBytes;
+      for (const bytes of chunkBytesSent.values()) {
+        bytesUploaded += bytes;
+      }
       onProgress?.({
-        progress: initialProgress,
-        bytesUploaded: initialBytesUploaded,
+        progress: (bytesUploaded / totalBytes) * 100,
+        bytesUploaded,
         totalBytes,
       });
+    };
+
+    // Report initial progress if resuming
+    if (uploadedParts.length > 0) {
+      reportProgress();
     }
 
     // Step 2: Upload file in chunks (in parallel)
-    let completedChunks = alreadyUploadedChunks;
-    const chunkProgress = new Map<number, number>(); // Track progress per chunk
-
-    // Helper to calculate total progress
-    const calculateTotalProgress = () => {
-      let totalChunkProgress = 0;
-      for (const progress of chunkProgress.values()) {
-        totalChunkProgress += progress / 100;
-      }
-      return ((completedChunks + totalChunkProgress) / totalChunks) * 100;
-    };
-
     // Helper to upload a single chunk
     const uploadChunk = async (chunkIndex: number) => {
       // Check cancellation
@@ -117,9 +117,6 @@ const performUpload = async (
       // Calculate SHA256 for this chunk
       const sha256sum = await calculateSHA256(chunk);
 
-      // Initialize chunk progress
-      chunkProgress.set(chunkIndex, 0);
-
       // Upload the chunk with progress tracking
       await rawApi.uploads.uploadPart(
         definedUploadId,
@@ -127,23 +124,15 @@ const performUpload = async (
         chunk,
         sha256sum,
         (progress) => {
-          chunkProgress.set(chunkIndex, progress);
-
-          const totalProgress = calculateTotalProgress();
-          const bytesUploaded = Math.floor((totalProgress / 100) * totalBytes);
-
-          onProgress?.({
-            progress: totalProgress,
-            bytesUploaded,
-            totalBytes,
-          });
+          chunkBytesSent.set(chunkIndex, (progress / 100) * chunk.size);
+          reportProgress();
         },
         abortSignal,
       );
 
       // Remove from progress tracking after completion
-      chunkProgress.delete(chunkIndex);
-      completedChunks++;
+      chunkBytesSent.delete(chunkIndex);
+      completedBytes += chunk.size;
     };
 
     // Get list of chunks that need to be uploaded
@@ -239,9 +228,38 @@ export const uploadFile = async (
   uploadId?: string,
   abortSignal?: AbortSignal,
 ): Promise<string> => {
-  const uploadStartTime = Date.now();
-  let lastUpdateTime = uploadStartTime;
-  let lastBytesUploaded = 0;
+  let latestProgress:
+    | Omit<UploadProgress, "uploadSpeed" | "timeRemaining">
+    | undefined;
+  let samples: { time: number; bytes: number }[] = [];
+
+  // The speed is measured over the last seconds, not between two progress
+  // events: the browser sends progress events in bursts, often several in the
+  // same millisecond, and fills its network buffer at the start of each chunk.
+  const updateStatus = () => {
+    if (!latestProgress) return;
+    const { progress, bytesUploaded, totalBytes } = latestProgress;
+    const now = Date.now();
+
+    samples = [
+      ...samples.filter((s) => now - s.time <= UPLOAD_SPEED_WINDOW_MS),
+      { time: now, bytes: bytesUploaded },
+    ];
+    const [oldest] = samples;
+    const elapsed = oldest ? now - oldest.time : 0;
+    const uploadSpeed =
+      oldest && elapsed >= UPLOAD_SPEED_MIN_WINDOW_MS
+        ? ((bytesUploaded - oldest.bytes) / elapsed) * 1000
+        : 0;
+    const timeRemaining =
+      uploadSpeed > 0 ? (totalBytes - bytesUploaded) / uploadSpeed : 0;
+
+    updateUpload((prev) => ({
+      status: { ...prev.status, progress, uploadSpeed, timeRemaining },
+    }));
+  };
+
+  const statusInterval = setInterval(updateStatus, UPLOAD_STATUS_INTERVAL_MS);
 
   const result = await performUpload(
     file,
@@ -261,38 +279,13 @@ export const uploadFile = async (
         updateUpload({ id });
       },
       onProgress: (progress) => {
-        const now = Date.now();
-
-        const timeDiff = (now - lastUpdateTime) / 1000; // seconds
-        const bytesDiff = progress.bytesUploaded - lastBytesUploaded;
-        const currentSpeed = bytesDiff / timeDiff;
-
-        updateUpload((prev) => {
-          // Smooth the speed with previous value (moving average)
-          const smoothedSpeed =
-            prev.status.uploadSpeed === 0
-              ? currentSpeed
-              : prev.status.uploadSpeed * UPLOAD_SPEED_SMOOTHING_FACTOR +
-                currentSpeed * (1 - UPLOAD_SPEED_SMOOTHING_FACTOR);
-
-          // Calculate ETA
-          const remainingBytes = progress.totalBytes - progress.bytesUploaded;
-          const eta = smoothedSpeed > 0 ? remainingBytes / smoothedSpeed : 0;
-
-          return {
-            status: {
-              ...prev.status,
-              progress: progress.progress,
-              uploadSpeed: smoothedSpeed,
-              timeRemaining: eta,
-            },
-          };
-        });
-
-        lastUpdateTime = now;
-        lastBytesUploaded = progress.bytesUploaded;
+        const isFirst = !latestProgress;
+        latestProgress = progress;
+        // Show at once the bytes that the server has when resuming
+        if (isFirst) updateStatus();
       },
       onComplete: () => {
+        clearInterval(statusInterval);
         updateUpload((prev) => ({
           status: {
             ...prev.status,
@@ -301,6 +294,7 @@ export const uploadFile = async (
         }));
       },
       onError: () => {
+        clearInterval(statusInterval);
         updateUpload((prev) => ({
           status: {
             ...prev.status,
