@@ -140,6 +140,15 @@ export class TranscodingService {
     await UploadService.deleteAllParts(movieTranscodings.movie.uploadId);
   }
 
+  static async isFrozen(movieId: string): Promise<boolean> {
+    const movieTranscodings = await db.movieTranscodings.findFirst({
+      where: { movieId },
+      select: { frozen: true },
+    });
+
+    return movieTranscodings?.frozen ?? false;
+  }
+
   static async performTranscoding(movieId: string, transcodingId: string) {
     await this.checkNotFrozen(movieId);
     await this.cancelTranscoding(movieId, transcodingId);
@@ -167,9 +176,18 @@ export class TranscodingService {
   }
 
   static async performTranscodings(movieId: string, transcodingIds: string[]) {
-    await Promise.all(
-      transcodingIds.map((id) => this.performTranscoding(movieId, id)),
-    );
+    // The worker reads the job from the saved list, so refuse an id that is
+    // not saved instead of letting the job fail there
+    const saved = await this.get(movieId);
+    if (transcodingIds.some((id) => !saved.some((t) => t.id === id))) {
+      throw new KnownError("TRANSCODING_NOT_FOUND");
+    }
+
+    // One request at a time: the worker takes every request under one shared
+    // lock and drops a request that waits too long for it
+    for (const id of transcodingIds) {
+      await this.performTranscoding(movieId, id);
+    }
   }
 
   static async cancelTranscoding(movieId: string, transcodingId: string) {

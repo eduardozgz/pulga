@@ -5,6 +5,7 @@ import {
   audioLabel,
   dedupAudioTranscodings,
   groupByLanguage,
+  isVideoTrack,
   makeTranscoding,
   scaleToHeight,
   videoQualityLabel,
@@ -121,7 +122,7 @@ export const webPreset: Preset = {
   nameKey: "page.movies.edit.transcoding.presets.web",
   Icon: LanguageIcon,
   compute: (streams) => [
-    ...streams.filter((s) => s.type === "VIDEO").flatMap(videoVariants),
+    ...streams.filter(isVideoTrack).flatMap(videoVariants),
     ...audioVariants(streams.filter((s) => s.type === "AUDIO")),
     ...subtitleVariants(streams.filter((s) => s.type === "SUBTITLES")),
   ],

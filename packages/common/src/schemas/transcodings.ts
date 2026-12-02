@@ -84,6 +84,16 @@ export const transcodingSchema = {
         }),
       },
     },
+    getFrozen: {
+      input: {
+        params: z.object({
+          movieId: z.string(),
+        }),
+      },
+      output: z.object({
+        frozen: z.boolean(),
+      }),
+    },
     perform: {
       input: {
         params: z.object({

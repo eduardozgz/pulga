@@ -12,6 +12,7 @@
     "BAD_REQUEST": "Solicitud incorrecta",
     "NO_READY_TRANSCODING": "No es posible publicar si no hay al menos una transcodificación completada",
     "TRANSCODINGS_FROZEN": "Las transcodificaciones de esta película están congeladas y no se pueden modificar",
+    "TRANSCODING_NOT_FOUND": "La transcodificación no está guardada. Recarga la página y vuelve a intentarlo.",
     "INVALID_MEDIA_FILE": "El archivo no es un vídeo que se pueda leer. Se ha eliminado la subida."
   },
   "common": {
@@ -182,7 +183,21 @@
           "actions": {
             "clearAll": "Borrar todo",
             "transcodeAll": "Transcodificar todo",
-            "confirmClear": "¿Eliminar todas las transcodificaciones?"
+            "confirmClear": "¿Eliminar todas las transcodificaciones?",
+            "freeze": "Congelar"
+          },
+          "freeze": {
+            "needsReady": "Para congelar hace falta al menos una salida lista",
+            "busy": "Espera a que terminen el guardado y las transcodificaciones en curso",
+            "confirmTitle": "¿Congelar las transcodificaciones?",
+            "confirmText": "Al congelar se borra la subida original. Después nadie podrá cambiar, añadir ni iniciar las transcodificaciones de esta película. No se puede deshacer.",
+            "readyCount": "Salidas listas: {{ready}} de {{total}}.",
+            "notReadyWarning": "Las salidas que no están listas no se transcodificarán nunca.",
+            "cancel": "Cancelar",
+            "confirm": "Congelar",
+            "success": "Transcodificaciones congeladas",
+            "frozen": "Congelado",
+            "frozenNotice": "Las transcodificaciones de esta película están congeladas. La subida original se borró, así que no se pueden cambiar ni volver a iniciar."
           },
           "presets": {
             "button": "Preajustes",

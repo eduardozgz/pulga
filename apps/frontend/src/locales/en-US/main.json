@@ -12,6 +12,7 @@
     "BAD_REQUEST": "Bad request",
     "NO_READY_TRANSCODING": "Unable to publish without at least one transcoding finished",
     "TRANSCODINGS_FROZEN": "The transcodings of this movie are frozen and cannot be changed",
+    "TRANSCODING_NOT_FOUND": "The transcoding is not saved. Reload the page and try again.",
     "INVALID_MEDIA_FILE": "The file is not a video that can be read. The upload was removed."
   },
   "common": {
@@ -184,7 +185,21 @@
           "actions": {
             "clearAll": "Clear all",
             "transcodeAll": "Transcode all",
-            "confirmClear": "Remove all transcodings?"
+            "confirmClear": "Remove all transcodings?",
+            "freeze": "Freeze"
+          },
+          "freeze": {
+            "needsReady": "Freezing needs at least one ready output",
+            "busy": "Wait until the save and the running transcodings end",
+            "confirmTitle": "Freeze the transcodings?",
+            "confirmText": "Freezing deletes the original upload. After that, nobody can change, add or start the transcodings of this movie. This cannot be undone.",
+            "readyCount": "Ready outputs: {{ready}} of {{total}}.",
+            "notReadyWarning": "The outputs that are not ready will never be transcoded.",
+            "cancel": "Cancel",
+            "confirm": "Freeze",
+            "success": "Transcodings frozen",
+            "frozen": "Frozen",
+            "frozenNotice": "The transcodings of this movie are frozen. The original upload was deleted, so they cannot be changed or started again."
           },
           "presets": {
             "button": "Presets",

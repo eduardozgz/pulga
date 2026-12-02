@@ -39,6 +39,7 @@ export function TranscodingOutputNode({
   const { deleteElements, updateNodeData } = useReactFlow();
 
   const {
+    frozen,
     triggeredIds,
     completedIds,
     progressById,
@@ -96,6 +97,7 @@ export function TranscodingOutputNode({
             onClick={() =>
               isTranscoding ? onCancel(data.id) : onPerform(data.id)
             }
+            disabled={frozen}
             sx={{ p: 0.25, color: "inherit" }}
           >
             {hasFailed ? (
@@ -110,6 +112,7 @@ export function TranscodingOutputNode({
             size="small"
             aria-label={t("page.movies.edit.transcoding.node.actions.edit")}
             onClick={() => setEditOpen(true)}
+            disabled={frozen}
             sx={{ p: 0.25, color: "inherit" }}
           >
             <EditIcon fontSize="small" />
@@ -118,6 +121,7 @@ export function TranscodingOutputNode({
             size="small"
             aria-label={t("page.movies.edit.transcoding.node.actions.delete")}
             onClick={() => void deleteElements({ nodes: [{ id }] })}
+            disabled={frozen}
             sx={{ p: 0.25, color: "inherit" }}
           >
             <DeleteOutlineIcon fontSize="small" />
@@ -135,12 +139,16 @@ export function TranscodingOutputNode({
       </Typography>
       <Details data={data} />
 
-      <EditDialog
-        open={editOpen}
-        data={data}
-        onClose={() => setEditOpen(false)}
-        onSave={(patch) => updateNodeData(id, patch)}
-      />
+      {/* Mounted only while open: Cancel drops the edits, and each opening
+          starts from the node settings */}
+      {editOpen && (
+        <EditDialog
+          open
+          data={data}
+          onClose={() => setEditOpen(false)}
+          onSave={(patch) => updateNodeData(id, patch)}
+        />
+      )}
     </NodeCard>
   );
 }

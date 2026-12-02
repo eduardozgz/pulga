@@ -7,6 +7,7 @@ import type { AppEdgeType, AppNodeType } from "./types";
 import { api } from "~/lib/api";
 import { streamIndexFromNodeId } from "./graph/ids";
 import { TranscodingOutputNodeType } from "./TranscodingOutputNode";
+import { useTranscodingSession } from "./TranscodingSessionContext";
 
 export function deriveTranscodingUpdates(
   nodes: AppNodeType[],
@@ -56,7 +57,8 @@ export function useCommitTranscodings({
   // Counter that increments on every successful save; SaveIndicator just
   // watches for changes, it doesn't need the real timestamp.
   const [savedAt, setSavedAt] = useState<number | null>(null);
-  const { mutate, isPending } = useMutation(
+  const { queueSave } = useTranscodingSession();
+  const { mutateAsync, isPending } = useMutation(
     api.transcoding.update.mutationOptions(movieId)({
       invalidate: false,
       onSuccess: () => setSavedAt((prev) => (prev ?? 0) + 1),
@@ -83,8 +85,8 @@ export function useCommitTranscodings({
     if (lastSentRef.current === serialized) return;
 
     lastSentRef.current = serialized;
-    mutate(derived);
-  }, [ready, derived, mutate]);
+    queueSave(() => mutateAsync(derived));
+  }, [ready, derived, mutateAsync, queueSave]);
 
   return { isSaving: isPending, savedAt };
 }

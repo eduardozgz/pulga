@@ -33,6 +33,13 @@ export const audioLabel = (channels: number, normalize: boolean) =>
     ? `${audioChannelsLabel(channels)}, Normalized`
     : audioChannelsLabel(channels);
 
+// The probe stores a cover picture of the file as a VIDEO stream with an
+// image codec. It is one picture, not a video to transcode.
+const PICTURE_CODECS = new Set(["mjpeg", "png", "bmp", "gif", "webp"]);
+
+export const isVideoTrack = (stream: Stream) =>
+  stream.type === "VIDEO" && !PICTURE_CODECS.has(stream.codec);
+
 export const EMPTY_SETTINGS = {
   bitrate: null,
   width: null,

@@ -25,10 +25,14 @@ function parseProgressStats(
   currentTime: number;
   totalDuration: number;
 } {
-  const outTimeUs = parseInt(progressData.out_time_us ?? "0");
-  const currentTime = outTimeUs / 1000000;
-  const fps = parseFloat(progressData.fps ?? "0");
-  const speed = parseFloat(progressData.speed?.replace("x", "") ?? "0");
+  // FFmpeg writes "N/A" before the first output; NaN would become null in JSON
+  const number = (value: string | undefined) => {
+    const parsed = parseFloat(value?.replace("x", "") ?? "0");
+    return Number.isFinite(parsed) ? parsed : 0;
+  };
+  const currentTime = number(progressData.out_time_us) / 1000000;
+  const fps = number(progressData.fps);
+  const speed = number(progressData.speed);
 
   const percent = Math.min(100, Math.max(0, (currentTime / duration) * 100));
 

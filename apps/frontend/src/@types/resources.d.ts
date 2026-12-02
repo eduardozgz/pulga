@@ -98,6 +98,7 @@ interface Resources {
             actions: {
               clearAll: "Clear all";
               confirmClear: "Remove all transcodings?";
+              freeze: "Freeze";
               transcodeAll: "Transcode all";
             };
             editDialog: {
@@ -138,6 +139,19 @@ interface Resources {
               unlock: "Unlock";
               zoomIn: "Zoom in";
               zoomOut: "Zoom out";
+            };
+            freeze: {
+              busy: "Wait until the save and the running transcodings end";
+              cancel: "Cancel";
+              confirm: "Freeze";
+              confirmText: "Freezing deletes the original upload. After that, nobody can change, add or start the transcodings of this movie. This cannot be undone.";
+              confirmTitle: "Freeze the transcodings?";
+              frozen: "Frozen";
+              frozenNotice: "The transcodings of this movie are frozen. The original upload was deleted, so they cannot be changed or started again.";
+              needsReady: "Freezing needs at least one ready output";
+              notReadyWarning: "The outputs that are not ready will never be transcoded.";
+              readyCount: "Ready outputs: {{ready}} of {{total}}.";
+              success: "Transcodings frozen";
             };
             mediaType: {
               audio: "Audio";
@@ -414,6 +428,7 @@ interface Resources {
       NOT_FOUND: "Not found";
       NO_READY_TRANSCODING: "Unable to publish without at least one transcoding finished";
       TRANSCODINGS_FROZEN: "The transcodings of this movie are frozen and cannot be changed";
+      TRANSCODING_NOT_FOUND: "The transcoding is not saved. Reload the page and try again.";
       UNAUTHORIZED: "Not authorized";
       UNKNOWN_ERROR: "Unknown error";
     };

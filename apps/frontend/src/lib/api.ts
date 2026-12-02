@@ -315,6 +315,11 @@ const rawApi = {
     freeze: async (movieId: string) => {
       await request("POST", `transcodings/${movieId}/freeze`);
     },
+    getFrozen: async (movieId: string) => {
+      return await request("GET", `transcodings/${movieId}/frozen`).then(
+        (data) => transcodingSchema.api.getFrozen.output.parse(data),
+      );
+    },
   },
 
   rooms: {
@@ -453,6 +458,10 @@ export const api = {
     freeze: createMutationBuilder(
       ["transcoding", "freeze"],
       rawApi.transcoding.freeze,
+    ),
+    getFrozen: createQueryBuilder(
+      ["transcoding", "getFrozen"],
+      rawApi.transcoding.getFrozen,
     ),
   },
 
