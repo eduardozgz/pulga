@@ -3,6 +3,7 @@ import ViewInArIcon from "@mui/icons-material/ViewInAr";
 import type { Preset, Stream, Transcoding } from "./types";
 import {
   audioLabel,
+  isVideoTrack,
   makeTranscoding,
   scaleToHeight,
   videoQualityLabel,
@@ -57,7 +58,7 @@ export const vrPreset: Preset = {
   Icon: ViewInArIcon,
   compute: (streams) => [
     ...streams
-      .filter((s) => s.type === "VIDEO")
+      .filter(isVideoTrack)
       .map(videoVariant)
       .filter((t): t is Transcoding => t !== null),
     ...streams.filter((s) => s.type === "AUDIO").flatMap(audioVariants),

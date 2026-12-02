@@ -35,6 +35,18 @@ export const freezeTranscodings = async (req: Request, res: Response) => {
   return res.status(204).send();
 };
 
+export const getFrozen = async (req: Request, res: Response) => {
+  const { movieId } = transcodingSchema.api.getFrozen.input.params.parse(
+    req.params,
+  );
+
+  const frozen = await TranscodingService.isFrozen(movieId);
+
+  return res.json({ frozen } satisfies z.infer<
+    typeof transcodingSchema.api.getFrozen.output
+  >);
+};
+
 export const performTranscodings = async (req: Request, res: Response) => {
   const { movieId } = transcodingSchema.api.perform.input.params.parse(
     req.params,

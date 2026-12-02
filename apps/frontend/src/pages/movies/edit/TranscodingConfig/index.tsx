@@ -1,8 +1,17 @@
 import { useCallback, useRef, useState } from "react";
+import AcUnitIcon from "@mui/icons-material/AcUnit";
 import CameraRollIcon from "@mui/icons-material/CameraRoll";
 import DeleteSweepIcon from "@mui/icons-material/DeleteSweep";
 import PlayArrowIcon from "@mui/icons-material/PlayArrow";
-import { Button, Card, Divider, Stack, Typography } from "@mui/material";
+import {
+  Alert,
+  Button,
+  Card,
+  Chip,
+  Divider,
+  Stack,
+  Typography,
+} from "@mui/material";
 import {
   addEdge,
   applyEdgeChanges,
@@ -31,6 +40,7 @@ import { cn } from "~/lib/cn";
 import { useIsFullscreen } from "~/lib/hooks/useIsFullscreen";
 import { defaultEdgeOptions, deleteKeyCodes, nodeTypes } from "./flowConfig";
 import { FlowControls } from "./FlowControls";
+import { FreezeButton } from "./FreezeButton";
 import { streamIndexFromNodeId } from "./graph/ids";
 import { PortalContainerProvider } from "./PortalContainerContext";
 import { PresetsMenu } from "./PresetsMenu";
@@ -41,7 +51,10 @@ import {
   TranscodingSessionProvider,
   useTranscodingSession,
 } from "./TranscodingSessionContext";
-import { useCommitTranscodings } from "./useCommitTranscodings";
+import {
+  deriveTranscodingUpdates,
+  useCommitTranscodings,
+} from "./useCommitTranscodings";
 import {
   createTranscodingNodeFromStream,
   layoutGraph,
@@ -85,7 +98,17 @@ function TranscodingConfigInner({
     AppNodeType,
     AppEdgeType
   >();
-  const { onPerformMany } = useTranscodingSession();
+  const { onPerformMany, frozen, triggeredIds, completedIds, progressById } =
+    useTranscodingSession();
+  const readyCount = nodes.filter(
+    (n) =>
+      n.type === TranscodingOutputNodeType &&
+      (n.data.ready || completedIds.has(n.data.id)),
+  ).length;
+  const busy =
+    isSaving ||
+    triggeredIds.size > 0 ||
+    Object.values(progressById).some((p) => p && !p.error);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [containerEl, setContainerEl] = useState<HTMLDivElement | null>(null);
   const setContainerRef = useCallback((el: HTMLDivElement | null) => {
@@ -147,11 +170,12 @@ function TranscodingConfigInner({
   }, [streams, setNodes, setEdges, fitView, t]);
 
   const transcodeAll = useCallback(() => {
-    const ids = getNodes().flatMap((n) =>
-      n.type === TranscodingOutputNodeType ? [n.data.id] : [],
+    // An output without an input is not saved, so it cannot start
+    const ids = deriveTranscodingUpdates(getNodes(), getEdges()).map(
+      (update) => update.id,
     );
     onPerformMany(ids);
-  }, [getNodes, onPerformMany]);
+  }, [getNodes, getEdges, onPerformMany]);
 
   const applyPreset = useCallback(
     (preset: Preset) => {
@@ -217,7 +241,15 @@ function TranscodingConfigInner({
           <Typography variant="subtitle2" sx={{ flexGrow: 1 }}>
             {t("page.movies.edit.transcoding.title")}
           </Typography>
-          {ready && (
+          {frozen && (
+            <Chip
+              size="small"
+              color="info"
+              icon={<AcUnitIcon />}
+              label={t("page.movies.edit.transcoding.freeze.frozen")}
+            />
+          )}
+          {ready && !frozen && (
             <Stack direction="row" spacing={1}>
               <PresetsMenu onApply={applyPreset} />
               <Button
@@ -237,10 +269,20 @@ function TranscodingConfigInner({
               >
                 {t("page.movies.edit.transcoding.actions.transcodeAll")}
               </Button>
+              <FreezeButton
+                movieId={movieId}
+                readyCount={readyCount}
+                busy={busy}
+              />
             </Stack>
           )}
         </Stack>
         <Divider />
+        {frozen && (
+          <Alert severity="info" icon={<AcUnitIcon />} sx={{ borderRadius: 0 }}>
+            {t("page.movies.edit.transcoding.freeze.frozenNotice")}
+          </Alert>
+        )}
         <div className="relative flex-1">
           {ready ? (
             <ReactFlow
@@ -253,12 +295,12 @@ function TranscodingConfigInner({
               onConnect={onConnect}
               onConnectEnd={onConnectEnd}
               isValidConnection={isValidConnection}
-              deleteKeyCode={deleteKeyCodes}
+              deleteKeyCode={frozen ? null : deleteKeyCodes}
               fitView
               defaultEdgeOptions={defaultEdgeOptions}
               nodeTypes={nodeTypes}
               nodesDraggable={!locked}
-              nodesConnectable={!locked}
+              nodesConnectable={!locked && !frozen}
               elementsSelectable={!locked}
               proOptions={{ hideAttribution: true }}
             >

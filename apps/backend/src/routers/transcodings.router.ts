@@ -15,6 +15,11 @@ transcodingsRouter.put(
   requireAuth(["PROCESSOR"]),
   transcodingController.updateTranscodings,
 );
+transcodingsRouter.get(
+  "/:movieId/frozen",
+  requireAuth(["PROCESSOR"]),
+  transcodingController.getFrozen,
+);
 transcodingsRouter.post(
   "/:movieId/freeze",
   requireAuth(["PROCESSOR"]),

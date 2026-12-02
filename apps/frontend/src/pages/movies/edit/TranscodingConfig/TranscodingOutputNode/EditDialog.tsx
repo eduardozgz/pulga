@@ -41,6 +41,9 @@ export function EditDialog({
   const [settings, setSettings] = useState<Settings>(data.settings);
   const fields = editableFieldsByType[data.type];
   const codecs = codecOptionsByType[data.type];
+  // The option lists open inside the editor, so they stay visible when the
+  // editor is in fullscreen
+  const menuProps = { MenuProps: { container } };
 
   const update = <K extends keyof Settings>(key: K, value: Settings[K]) =>
     setSettings((s) => ({ ...s, [key]: value }));
@@ -79,6 +82,7 @@ export function EditDialog({
               value={settings.codec}
               onChange={(e) => update("codec", e.target.value)}
               disabled={codecs.length <= 1}
+              slotProps={{ select: menuProps }}
               helperText={
                 codecs.length <= 1
                   ? t(
@@ -174,6 +178,11 @@ export function EditDialog({
                   e.target.value === "" ? null : Number(e.target.value),
                 )
               }
+              slotProps={{
+                // The empty value is the passthrough option, show its text
+                select: { ...menuProps, displayEmpty: true },
+                inputLabel: { shrink: true },
+              }}
               fullWidth
             >
               <MenuItem value="">

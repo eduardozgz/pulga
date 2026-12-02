@@ -219,25 +219,30 @@ export class UploadService {
   static async deleteAllParts(uploadId: string) {
     const upload = await UploadService.get(uploadId);
 
-    // List all objects with the prefix
-    const listResponse = await storage.uploads.client.send(
-      new ListObjectsV2Command({
-        Bucket: storage.uploads.bucket,
-        Prefix: upload.partPrefix,
-      }),
-    );
-
-    // Delete all objects if any exist
-    if (listResponse.Contents && listResponse.Contents.length > 0) {
-      await storage.uploads.client.send(
-        new DeleteObjectsCommand({
+    // One list page holds at most 1000 parts (about 50 GB of upload)
+    let continuationToken: string | undefined;
+    do {
+      const listResponse = await storage.uploads.client.send(
+        new ListObjectsV2Command({
           Bucket: storage.uploads.bucket,
-          Delete: {
-            Objects: listResponse.Contents.map((obj) => ({ Key: obj.Key })),
-          },
+          Prefix: upload.partPrefix,
+          ContinuationToken: continuationToken,
         }),
       );
-    }
+
+      if (listResponse.Contents && listResponse.Contents.length > 0) {
+        await storage.uploads.client.send(
+          new DeleteObjectsCommand({
+            Bucket: storage.uploads.bucket,
+            Delete: {
+              Objects: listResponse.Contents.map((obj) => ({ Key: obj.Key })),
+            },
+          }),
+        );
+      }
+
+      continuationToken = listResponse.NextContinuationToken;
+    } while (continuationToken);
   }
 
   static async delete(id: string) {
