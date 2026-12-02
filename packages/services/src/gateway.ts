@@ -30,6 +30,7 @@ export class GatewayService {
   private static instance: GatewayService | null = null;
   private redisPubClient: Redis;
   private redisSubClient: Redis;
+  private redisSubClientReady: Promise<void>;
 
   private channelsAndSockets = new Map<string, Set<WebSocket>>();
   private socketSubscriptions = new Map<WebSocket, Set<string>>();
@@ -40,6 +41,13 @@ export class GatewayService {
   private constructor(redisClient: Redis) {
     this.redisPubClient = redisClient.duplicate();
     this.redisSubClient = redisClient.duplicate();
+
+    this.redisSubClientReady = new Promise((resolve) => {
+      this.redisSubClient.once("ready", () => resolve());
+    });
+    this.redisSubClient.connect().catch((error: unknown) => {
+      logger.error("Redis sub client failed to connect:", error);
+    });
 
     this.redisSubClient.on("message", this.onRedisMessage.bind(this));
     this.redisSubClient.on("error", (error) => {
@@ -70,6 +78,12 @@ export class GatewayService {
   }
 
   public async onConnection(socket: WebSocket, req: IncomingMessage) {
+    // The session check takes time. A client can send its first message
+    // before the check ends. Keep these messages and handle them after it.
+    const earlyMessages: RawData[] = [];
+    const keepEarlyMessage = (message: RawData) => earlyMessages.push(message);
+    socket.on("message", keepEarlyMessage);
+
     const session = await auth.api.getSession({
       headers: req.headers,
     });
@@ -107,6 +121,11 @@ export class GatewayService {
 
     for (const handler of this.handlers.values()) {
       handler.onWsOpen?.(socket, session.session.userId);
+    }
+
+    socket.off("message", keepEarlyMessage);
+    for (const message of earlyMessages) {
+      this.onWSMessage(socket, message, session.session.userId);
     }
   }
 
@@ -177,8 +196,8 @@ export class GatewayService {
       return;
     }
 
-    this.redisSubClient
-      .subscribe(channel)
+    this.redisSubClientReady
+      .then(() => this.redisSubClient.subscribe(channel))
       .then(() => {
         // This happens async, and now channelSockets might exist
         const channelSockets = this.channelsAndSockets.get(channel);
