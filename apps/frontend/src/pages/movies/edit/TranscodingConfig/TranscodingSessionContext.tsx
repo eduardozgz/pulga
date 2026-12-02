@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import type { z } from "zod/v4";
 import { createContext, useCallback, useContext, useMemo } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { transcodingSchema } from "@app/common/schemas/transcodings";
 
@@ -20,7 +20,7 @@ export interface TranscodingSession {
   onPerform: (transcodingId: string) => void;
   onPerformMany: (transcodingIds: string[]) => void;
   onCancel: (transcodingId: string) => void;
-  onComplete: (transcodingId: string) => void;
+  onJobEnded: (transcodingId: string) => void;
 }
 
 const TranscodingSessionCtx = createContext<TranscodingSession | null>(null);
@@ -32,6 +32,7 @@ export function TranscodingSessionProvider({
   movieId: string;
   children: React.ReactNode;
 }) {
+  const queryClient = useQueryClient();
   const { mutate: performTranscodings } = useMutation(
     api.transcoding.perform.mutationOptions(movieId)(),
   );
@@ -44,8 +45,12 @@ export function TranscodingSessionProvider({
 
   const progressQuery = useQuery({
     ...api.transcoding.getProgress.queryOptions(movieId),
-    refetchInterval: 500,
-    enabled: triggeredIds.size > 0,
+    // Jobs run on the server, so poll even when this page started none.
+    refetchInterval: (query) =>
+      triggeredIds.size > 0 ||
+      Object.values(query.state.data ?? {}).some((p) => !p.error)
+        ? 500
+        : 5000,
   });
   const progressQueryData = progressQuery.data;
   const progressById = useMemo(
@@ -78,9 +83,20 @@ export function TranscodingSessionProvider({
     [cancelTranscodings, triggeredActions],
   );
 
-  const onComplete = useCallback(
-    (transcodingId: string) => completedActions.add(transcodingId),
-    [completedActions],
+  // The server removes the progress on success and on cancel.
+  // Only the ready flag tells them apart.
+  const onJobEnded = useCallback(
+    (transcodingId: string) => {
+      void queryClient
+        .fetchQuery(api.transcoding.get.queryOptions(movieId))
+        .then((transcodings) => {
+          triggeredActions.remove(transcodingId);
+          if (transcodings.some((t) => t.id === transcodingId && t.ready)) {
+            completedActions.add(transcodingId);
+          }
+        });
+    },
+    [queryClient, movieId, triggeredActions, completedActions],
   );
 
   const value = useMemo<TranscodingSession>(
@@ -92,7 +108,7 @@ export function TranscodingSessionProvider({
       onPerform,
       onPerformMany,
       onCancel,
-      onComplete,
+      onJobEnded,
     }),
     [
       movieId,
@@ -102,7 +118,7 @@ export function TranscodingSessionProvider({
       onPerform,
       onPerformMany,
       onCancel,
-      onComplete,
+      onJobEnded,
     ],
   );
 

@@ -1,3 +1,4 @@
+import type { ActiveSession } from "@app/common/schemas/session";
 import type { UserUpdate } from "@app/common/schemas/user";
 import {
   activeSessionSchema,
@@ -18,14 +19,18 @@ export class SessionService {
     const sessions = await this.getActiveSessions(userId);
     await Promise.all(
       sessions.map(async (session) => {
-        await this.updateToken(session.token, userData);
+        await this.updateToken(session, userData);
       }),
     );
   }
 
-  private static async updateToken(token: string, userData: UserUpdate) {
+  private static async updateToken(
+    { token, expiresAt }: ActiveSession,
+    userData: UserUpdate,
+  ) {
     const rawTokenData = await redis.get(token);
-    if (!rawTokenData) throw new Error("Token not found");
+    // The session expired or was signed out. There is nothing to update.
+    if (!rawTokenData) return;
 
     const tokenData = tokenDataSchema.parse(JSON.parse(rawTokenData));
 
@@ -35,7 +40,19 @@ export class SessionService {
       updatedAt: new Date(),
     };
 
-    await redis.set(token, JSON.stringify(tokenData));
+    // Older rewrites dropped session.expiresAt.
+    // The active session list still has a date.
+    tokenData.session.expiresAt ??= expiresAt;
+    const ttl = Math.floor(
+      (tokenData.session.expiresAt.getTime() - Date.now()) / 1000,
+    );
+    if (ttl <= 0) {
+      await redis.del(token);
+      return;
+    }
+
+    // XX: do not bring back a session that was signed out after the get.
+    await redis.set(token, JSON.stringify(tokenData), "EX", ttl, "XX");
   }
 
   static async deleteTokens(userId: string) {
