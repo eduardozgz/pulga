@@ -37,12 +37,22 @@ export class TranscodingService {
   }
 
   static async get(movieId: string) {
-    const transcodings = await db.movieTranscodings.upsert({
-      where: { movieId },
-      create: { movieId, transcodings: [] },
-      update: {},
-    });
-    return transcodings.transcodings;
+    try {
+      const transcodings = await db.movieTranscodings.upsert({
+        where: { movieId },
+        create: { movieId, transcodings: [] },
+        update: {},
+      });
+      return transcodings.transcodings;
+    } catch (error) {
+      // Two requests can create the record at the same moment. The unique
+      // index on movieId refuses the second one, and the record exists then.
+      const existing = await db.movieTranscodings.findUnique({
+        where: { movieId },
+      });
+      if (existing) return existing.transcodings;
+      throw error;
+    }
   }
 
   static async update(movieId: string, transcodings: TranscodingUpdate[]) {
