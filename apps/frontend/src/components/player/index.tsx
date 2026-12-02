@@ -189,7 +189,8 @@ export default function Player({
     };
 
     void playOrPause();
-  }, [playing, onPlayingChange, onError, loading]);
+    // A new source starts in the paused state, so run this again for it.
+  }, [playing, onPlayingChange, onError, loading, src]);
 
   // Update current time for display only (not for syncing)
   useEventListener(
