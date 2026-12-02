@@ -245,6 +245,7 @@ interface Resources {
         loading: "Loading rooms...";
         noRooms: "No rooms found";
         room: {
+          backToRooms: "Back to rooms";
           chat: {
             disable: "Disable chat";
             enable: "Enable chat";
@@ -255,8 +256,10 @@ interface Resources {
               title: "Chat";
             };
           };
+          deleted: "The room was deleted";
           loading: "Loading room...";
           noMovieSelected: "No movie selected";
+          notFound: "This room does not exist or was deleted";
           roomTitle: "Room “{{name}}”";
           session: {
             cancel: "Cancel";

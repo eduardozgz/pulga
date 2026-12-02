@@ -2,7 +2,11 @@ import { z } from "zod/v4";
 
 import type { Room, RoomCreate, RoomUpdate } from "@app/common/schemas/room";
 import { KnownError } from "@app/common/errors";
-import { roomSchema, stateObjectSchema } from "@app/common/schemas/room";
+import {
+  getStatePosition,
+  roomSchema,
+  stateObjectSchema,
+} from "@app/common/schemas/room";
 import logger from "@app/logger";
 import { redis } from "@app/redis";
 
@@ -92,7 +96,7 @@ export class RoomService {
     const data = await redis.get(roomSchema.gatewayRedisKeys.room(id));
 
     if (!data) {
-      throw new Error("Room not found");
+      throw new KnownError("NOT_FOUND");
     }
 
     return roomSchema.object.parse(JSON.parse(data));
@@ -119,6 +123,24 @@ export class RoomService {
       roomSchema.gatewayRedisKeys.room(id),
       JSON.stringify(updatedRoom satisfies z.infer<typeof roomSchema.object>),
     );
+
+    if (updatedRoom.movieId !== room.movieId) {
+      // A new movie starts from 0:00 for everyone.
+      // Without a movie, everyone goes back to the waiting room.
+      const currentState = await RoomService.getState(id);
+      await RoomService.updateState(
+        id,
+        updatedRoom.movieId
+          ? { ...currentState, timestamp: 0, timestampIssueDate: new Date() }
+          : {
+              onWaitingRoom: true,
+              playing: false,
+              timestamp: 0,
+              timestampIssueDate: new Date(),
+            },
+        authenticatedUserId,
+      );
+    }
 
     GatewayService.getInstance().publish(roomSchema.gatewayPubSubChannel(id), {
       id: "room:stale-data",
@@ -223,27 +245,31 @@ export class RoomService {
   ): Promise<void> {
     const room = await RoomService.get(roomId);
     const currentState = await RoomService.getState(roomId);
+    let stateToSave = newState;
 
     if (room.ownerId !== authenticatedUserId) {
-      if (
-        !room.anyoneCanModify.playing &&
-        newState.playing !== currentState.playing
-      ) {
+      const playingChanged = newState.playing !== currentState.playing;
+
+      if (!room.anyoneCanModify.playing && playingChanged) {
         throw new KnownError("FORBIDDEN");
       }
 
-      if (
-        !room.anyoneCanModify.timestamp &&
-        newState.timestamp !== currentState.timestamp
-      ) {
-        throw new KnownError("FORBIDDEN");
-      }
-
-      if (
-        !room.anyoneCanModify.timestamp &&
-        newState.timestampIssueDate !== currentState.timestampIssueDate
-      ) {
-        throw new KnownError("FORBIDDEN");
+      if (!room.anyoneCanModify.timestamp) {
+        if (playingChanged) {
+          // Play and pause keep the current position, so they cannot seek
+          const now = new Date();
+          stateToSave = {
+            ...newState,
+            timestamp: getStatePosition(currentState, now),
+            timestampIssueDate: now,
+          };
+        } else if (
+          newState.timestamp !== currentState.timestamp ||
+          newState.timestampIssueDate.getTime() !==
+            currentState.timestampIssueDate.getTime()
+        ) {
+          throw new KnownError("FORBIDDEN");
+        }
       }
 
       if (newState.onWaitingRoom !== currentState.onWaitingRoom) {
@@ -253,7 +279,7 @@ export class RoomService {
 
     await redis.set(
       roomSchema.gatewayRedisKeys.state(roomId),
-      JSON.stringify(newState satisfies z.infer<typeof stateObjectSchema>),
+      JSON.stringify(stateToSave satisfies z.infer<typeof stateObjectSchema>),
     );
 
     GatewayService.getInstance().publish(
@@ -292,6 +318,9 @@ export class RoomService {
       .set(
         roomSchema.gatewayRedisKeys.lastActivity(roomId),
         JSON.stringify(new Date()),
+        // only update the key of a room that still exists, so a late leave
+        // after a delete does not leave an orphan key behind
+        "XX",
       )
       .catch(() =>
         logger.error(`Failed to update last activity for room ${roomId}`),

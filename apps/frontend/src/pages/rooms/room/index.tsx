@@ -1,14 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import { Settings as SettingsIcon } from "@mui/icons-material";
-import { IconButton } from "@mui/material";
+import { Button, IconButton } from "@mui/material";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { enqueueSnackbar } from "notistack";
 import { useTranslation } from "react-i18next";
 import { useTypedParams } from "react-router-typesafe-routes";
 import { ReadyState } from "react-use-websocket-lite";
 
+import snoot17 from "~/assets/snoots/17.svg";
 import LoadingScreen from "~/components/LoadingScreen";
 import PageBar from "~/components/PageBar";
 import { api } from "~/lib/api";
+import { attemptErrorTranslation } from "~/lib/attemptErrorTranslation";
 import { useGateway } from "~/lib/gateway/gateway";
 import { useNavigate } from "~/lib/navigation";
 import { useAssertedSession } from "~/lib/useAssertedSession";
@@ -29,7 +32,11 @@ export default function Room() {
   const { t } = useTranslation();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const fullScreenContainerRef = useRef<HTMLDivElement>(null);
-  const room = useQuery(api.rooms.get.queryOptions(id));
+  const room = useQuery({
+    ...api.rooms.get.queryOptions(id),
+    retry: (failureCount, error) =>
+      error.message !== "NOT_FOUND" && failureCount < 3,
+  });
   const session = useAssertedSession();
   const movieQuery = useQuery({
     ...api.movies.get.queryOptions(room.data?.movieId ?? ""),
@@ -60,6 +67,7 @@ export default function Room() {
 
   useEffect(() => {
     if (roomManager.deleted && id) {
+      enqueueSnackbar(t("page.rooms.room.deleted"), { variant: "info" });
       void (async (): Promise<void> => {
         await navigate(routes.rooms.$path());
         await queryClient.resetQueries({
@@ -67,7 +75,38 @@ export default function Room() {
         });
       })();
     }
-  }, [roomManager.deleted, queryClient, navigate, id]);
+  }, [roomManager.deleted, queryClient, navigate, id, t]);
+
+  // Cached data of a deleted room must not hide the error
+  if (room.error && (!room.data || room.error.message === "NOT_FOUND")) {
+    return (
+      <>
+        <PageBar title={t("page.rooms.title")} />
+        <div className="relative flex h-[calc(100dvh-88px)] flex-col items-center justify-center overflow-clip p-10">
+          <div className="absolute right-0 bottom-0 left-0 flex justify-center">
+            <img
+              src={snoot17}
+              alt=""
+              className="w-1/4 translate-y-1/3 opacity-5 invert"
+            />
+          </div>
+          <h1 className="mb-4 text-4xl font-bold">
+            {t("page.notFound.title")}
+          </h1>
+          <p className="text-center text-lg">
+            {room.error.message === "NOT_FOUND"
+              ? t("page.rooms.room.notFound")
+              : attemptErrorTranslation(t, room.error.message)}
+          </p>
+          <div className="mt-4 flex gap-2">
+            <Button variant="contained" href={routes.rooms.$path()}>
+              {t("page.rooms.room.backToRooms")}
+            </Button>
+          </div>
+        </div>
+      </>
+    );
+  }
 
   // Show loading state
   if (!room.data) {
@@ -107,7 +146,7 @@ export default function Room() {
   return (
     <ChatInputStateProvider>
       <div className="flex grow flex-col" ref={fullScreenContainerRef}>
-        {roomManager.state.onWaitingRoom ? (
+        {roomManager.state.onWaitingRoom || !room.data.movieId ? (
           <>
             <PageBar title={roomName}>{ownerActions}</PageBar>
             <WaitingRoom room={room.data} />

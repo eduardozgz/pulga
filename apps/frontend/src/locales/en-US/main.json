@@ -317,6 +317,9 @@
       },
       "room": {
         "loading": "Loading room...",
+        "notFound": "This room does not exist or was deleted",
+        "backToRooms": "Back to rooms",
+        "deleted": "The room was deleted",
         "roomTitle": "Room “{{name}}”",
         "chat": {
           "placeholder": "Type your message and press Enter to send",

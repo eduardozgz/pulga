@@ -315,6 +315,9 @@
       },
       "room": {
         "loading": "Cargando sala...",
+        "notFound": "Esta sala no existe o ha sido eliminada",
+        "backToRooms": "Volver a las salas",
+        "deleted": "La sala ha sido eliminada",
         "roomTitle": "Sala «{{name}}»",
         "chat": {
           "placeholder": "Escribe tu mensaje y presiona Enter para enviar",

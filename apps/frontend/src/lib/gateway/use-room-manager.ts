@@ -90,6 +90,7 @@ export const useRoomManager = () => {
   const join = useCallback(
     (roomId: string) => {
       setRoomId(roomId);
+      setDeleted(false);
       sendToGateway({ id: "room:join", payload: { roomId } });
     },
     [sendToGateway],
@@ -100,6 +101,7 @@ export const useRoomManager = () => {
     setRoomId(null);
     setUsers([]);
     setLogs([]);
+    setDeleted(false);
     _setState({
       onWaitingRoom: true,
       playing: false,

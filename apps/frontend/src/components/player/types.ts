@@ -2,6 +2,8 @@ import type { SettingsMenuItem } from "./settings";
 
 export interface PlayerProps {
   src: string;
+  /** The source is not known yet. The player shows a spinner and keeps its slots. */
+  loading?: boolean;
   playing?: boolean;
   onPlayingChange?: (playing: boolean) => void;
   timestamp?: number;
