@@ -192,3 +192,17 @@ jobs:
         with:
           files: docker-bake.hcl
           push: true
+
+      # Keel starts the pods of the cluster again with the new images.
+      # Optional: the step runs only if the repository variable is set.
+      - name: Notify Keel (main branch only)
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.KEEL_WEBHOOK_URL != ''
+        env:
+          KEEL_WEBHOOK_URL: ${{ vars.KEEL_WEBHOOK_URL }}
+        run: |
+          for image in frontend backend worker gc; do
+            curl -sS --fail-with-body --retry 3 --retry-all-errors \
+              -X POST "$KEEL_WEBHOOK_URL/v1/webhooks/native" \
+              -H "Content-Type: application/json" \
+              -d "{\"name\":\"${REGISTRY}/${GITHUB_REPOSITORY}/${image}\",\"tag\":\"latest\"}"
+          done
