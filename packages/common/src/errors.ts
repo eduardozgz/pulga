@@ -1,15 +1,6 @@
-export const KnownErrorNames = [
-  "UNKNOWN_ERROR",
-  "UNAUTHORIZED",
-  "NOT_FOUND",
-  "FORBIDDEN",
-  "BAD_REQUEST",
-  "INTERNAL_SERVER_ERROR",
-  "NO_READY_TRANSCODING",
-  "TRANSCODINGS_FROZEN",
-  "INVALID_MEDIA_FILE",
-] as const;
-export type KnownErrorNames = (typeof KnownErrorNames)[number];
+import type { KnownErrorNames } from "./error-names";
+
+export { KnownErrorNames } from "./error-names";
 
 export class KnownError extends Error {
   constructor(

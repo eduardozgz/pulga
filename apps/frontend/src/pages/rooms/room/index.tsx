@@ -13,6 +13,7 @@ import PageBar from "~/components/PageBar";
 import { api } from "~/lib/api";
 import { attemptErrorTranslation } from "~/lib/attemptErrorTranslation";
 import { useGateway } from "~/lib/gateway/gateway";
+import { isKnownError } from "~/lib/isKnownError";
 import { useNavigate } from "~/lib/navigation";
 import { useAssertedSession } from "~/lib/useAssertedSession";
 import { routes } from "~/routes";
@@ -78,7 +79,7 @@ export default function Room() {
   }, [roomManager.deleted, queryClient, navigate, id, t]);
 
   // Cached data of a deleted room must not hide the error
-  if (room.error && (!room.data || room.error.message === "NOT_FOUND")) {
+  if (room.error && (!room.data || isKnownError(room.error, "NOT_FOUND"))) {
     return (
       <>
         <PageBar title={t("page.rooms.title")} />
@@ -94,7 +95,7 @@ export default function Room() {
             {t("page.notFound.title")}
           </h1>
           <p className="text-center text-lg">
-            {room.error.message === "NOT_FOUND"
+            {isKnownError(room.error, "NOT_FOUND")
               ? t("page.rooms.room.notFound")
               : attemptErrorTranslation(t, room.error.message)}
           </p>

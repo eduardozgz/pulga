@@ -1,6 +1,8 @@
 import { createContext, useContext } from "react";
 import { v4 as uuidv4 } from "uuid";
 
+import { isKnownError } from "~/lib/isKnownError";
+
 export interface UploadStatus {
   cancelRequested: boolean;
   isUploading: boolean;
@@ -65,7 +67,7 @@ export const isUploadCancelled = (
 // The server removes an upload that is not a valid media file, so it cannot
 // be resumed.
 export const isUploadRejected = (error: unknown): boolean =>
-  error instanceof Error && error.message === "INVALID_MEDIA_FILE";
+  isKnownError(error, "INVALID_MEDIA_FILE");
 
 export const markUploadForResume = (upload: Upload, error: string): Upload => ({
   ...upload,
