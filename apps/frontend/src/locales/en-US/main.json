@@ -11,7 +11,8 @@
     "FORBIDDEN": "Forbidden",
     "BAD_REQUEST": "Bad request",
     "NO_READY_TRANSCODING": "Unable to publish without at least one transcoding finished",
-    "TRANSCODINGS_FROZEN": "The transcodings of this movie are frozen and cannot be changed"
+    "TRANSCODINGS_FROZEN": "The transcodings of this movie are frozen and cannot be changed",
+    "INVALID_MEDIA_FILE": "The file is not a video that can be read. The upload was removed."
   },
   "common": {
     "confirmUnsavedChanges": "You have unsaved changes. Leave anyway?"

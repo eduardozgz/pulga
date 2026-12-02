@@ -55,6 +55,7 @@ function getTranscodeParametersForAudio(
 }
 
 export function getTranscodeParameters(
+  input: string,
   uploadStream: UploadStream,
   transcodingSettings: TranscodingSettings,
   tmpDir: string,
@@ -65,7 +66,7 @@ export function getTranscodeParameters(
 
   const parameters = [
     ...(encoder?.hwaccelInputFlags ?? []),
-    ...["-i", "pipe:0"],
+    ...["-i", input],
     ...["-map", `0:${uploadStream.index}`],
     ...["-progress", "pipe:2"],
     ...["-stats_period", "1"],

@@ -62,6 +62,11 @@ export const isUploadCancelled = (
   return errorMessage === "Upload cancelled" || abortSignal.aborted;
 };
 
+// The server removes an upload that is not a valid media file, so it cannot
+// be resumed.
+export const isUploadRejected = (error: unknown): boolean =>
+  error instanceof Error && error.message === "INVALID_MEDIA_FILE";
+
 export const markUploadForResume = (upload: Upload, error: string): Upload => ({
   ...upload,
   error,

@@ -4,12 +4,14 @@ import { useLocalStorage, useMap } from "usehooks-ts";
 
 import type { Upload } from "./upload-manager";
 import { api } from "~/lib/api";
+import { showError } from "~/lib/showError";
 import { uploadFile } from "./upload";
 import {
   clearUploadError,
   createNewUpload,
   createUploadUpdater,
   isUploadCancelled,
+  isUploadRejected,
   markUploadForResume,
   uploadManagerContext,
 } from "./upload-manager";
@@ -109,6 +111,11 @@ export default function UploadManagerProvider({
           setUploads((prev) =>
             prev.filter((u) => u.localId !== newUpload.localId),
           );
+        } else if (isUploadRejected(error)) {
+          showError(error);
+          setUploads((prev) =>
+            prev.filter((u) => u.localId !== newUpload.localId),
+          );
         } else {
           // Network or other error, mark for resume
           const errorMessage =
@@ -160,6 +167,11 @@ export default function UploadManagerProvider({
         // Check if upload was cancelled
         if (isUploadCancelled(error, abortController.signal)) {
           // User cancelled, remove from list
+          setUploads((prev) =>
+            prev.filter((u) => u.localId !== upload.localId),
+          );
+        } else if (isUploadRejected(error)) {
+          showError(error);
           setUploads((prev) =>
             prev.filter((u) => u.localId !== upload.localId),
           );

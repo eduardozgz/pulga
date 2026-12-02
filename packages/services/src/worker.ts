@@ -1,5 +1,6 @@
 import { z } from "zod/v4";
 
+import { KnownError, KnownErrorNames } from "@app/common/errors";
 import { transcodingPerformPayloadSchema } from "@app/common/schemas/transcodings";
 import { MediaType } from "@app/db";
 import logger from "@app/logger";
@@ -53,9 +54,14 @@ const serializedErrorSchema = z
     message: z.string(),
     stack: z.string().optional(),
     name: z.string().optional(),
+    known: z.boolean().optional(),
   })
   .transform((data) => {
-    const error = new Error(data.message);
+    const knownName = z.enum(KnownErrorNames).safeParse(data.message);
+    const error =
+      data.known && knownName.success
+        ? new KnownError(knownName.data)
+        : new Error(data.message);
     error.name = data.name ?? "RemoteError";
     if (data.stack) {
       error.stack = data.stack;
@@ -152,6 +158,7 @@ export class WorkerService {
         message: error.message,
         stack: error.stack,
         name: error.name,
+        known: error instanceof KnownError,
       };
     }
     return {
