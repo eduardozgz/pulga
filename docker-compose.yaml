@@ -1,0 +1,312 @@
+# Production stack on one machine.
+#
+# This file is independent of docker-compose.dev.yaml. It has its own project
+# name and its own volumes.
+#
+# Settings: the .env file, as in development. See .env.example. The services
+# run in containers, so the addresses of MongoDB, Redis and SeaweedFS in .env
+# must use the service names (mongo, redis, seaweedfs), not localhost.
+#
+#   docker compose pull     # the images that CI publishes in ghcr.io
+#   docker compose up -d
+#
+# To build the images on this machine, see the notes at the end of this file.
+#
+# TLS: this stack serves plain HTTP on HTTP_PORT (default 8080). Browsers
+# require a secure context (HTTPS, or localhost) for the upload. In
+# production, put a TLS reverse proxy in front of it.
+name: pulga-prod
+
+x-app-build-args: &app-build-args
+  BASE_IMAGE_NAME: ${BASE_IMAGE_NAME:-ghcr.io/eduardozgz/pulga/base}
+  FULL_IMAGE_NAME: ${FULL_IMAGE_NAME:-ghcr.io/eduardozgz/pulga/full}
+  TAG: ${TAG:-latest}
+
+services:
+  frontend:
+    image: ${FRONTEND_IMAGE_NAME:-ghcr.io/eduardozgz/pulga/frontend}:${TAG:-latest}
+    build:
+      context: ./apps/frontend
+      args:
+        <<: *app-build-args
+        # The frontend image is built for one backend address. The build
+        # stops if this value is empty.
+        VITE_BACKEND_BASE_URL: ${VITE_BACKEND_BASE_URL:-}
+    restart: always
+    networks:
+      - pulga
+
+  backend:
+    image: ${BACKEND_IMAGE_NAME:-ghcr.io/eduardozgz/pulga/backend}:${TAG:-latest}
+    build:
+      context: ./apps/backend
+      args: *app-build-args
+    restart: always
+    depends_on:
+      setup-mongo-rs:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      seaweedfs:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      # The nginx route uses this port.
+      BACKEND_PORT: "3000"
+    networks:
+      - pulga
+
+  worker:
+    image: ${WORKER_IMAGE_NAME:-ghcr.io/eduardozgz/pulga/worker}:${TAG:-latest}
+    build:
+      context: ./apps/worker
+      args: *app-build-args
+    restart: always
+    depends_on:
+      setup-mongo-rs:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      seaweedfs:
+        condition: service_healthy
+    env_file: .env
+    # The worker tests each hardware encoder at its first transcoding, and
+    # uses the software encoder if none works. To use a GPU, give the
+    # container access to it with one of these examples.
+    #
+    # NVIDIA (NVENC). The host needs the NVIDIA driver and the NVIDIA
+    # Container Toolkit. The image needs no driver.
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1
+    #           capabilities: [gpu, video]
+    #
+    # Intel or AMD (VAAPI). The group must be the group of the device on the
+    # host: see "ls -ln /dev/dri/renderD128".
+    # devices:
+    #   - /dev/dri/renderD128:/dev/dri/renderD128
+    # group_add:
+    #   - "RENDER_GROUP_ID"
+    networks:
+      - pulga
+
+  gc:
+    image: ${GC_IMAGE_NAME:-ghcr.io/eduardozgz/pulga/gc}:${TAG:-latest}
+    build:
+      context: ./apps/gc
+      args: *app-build-args
+    restart: always
+    depends_on:
+      setup-mongo-rs:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      seaweedfs:
+        condition: service_healthy
+    env_file: .env
+    networks:
+      - pulga
+
+  redis:
+    image: redis
+    restart: always
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep PONG"]
+      interval: 1s
+      timeout: 3s
+      retries: 5
+    volumes:
+      - redis-data:/data
+    networks:
+      - pulga
+
+  mongo:
+    image: mongo:8
+    restart: unless-stopped
+    command: ["--replSet", "rs0", "--bind_ip_all", "--port", "27017"]
+    healthcheck:
+      test: echo 'db.runCommand({serverStatus:1}).ok' | mongosh --quiet | grep 1
+      interval: 5s
+      timeout: 10s
+      retries: 30
+      start_period: 20s
+    volumes:
+      - mongo-data:/data/db
+      - mongo-config:/data/configdb
+    networks:
+      - pulga
+
+  # Start the replica set. The command is safe to run again: a replica set
+  # that exists already is not an error.
+  setup-mongo-rs:
+    image: mongo:8
+    restart: "no"
+    depends_on:
+      mongo:
+        condition: service_healthy
+    command: >
+      mongosh mongodb://mongo:27017/pulga --quiet --eval
+      'try { rs.status().ok } catch (e) { rs.initiate({ _id: "rs0", members: [{ _id: 0, host: "mongo:27017" }] }).ok }'
+    networks:
+      - pulga
+
+  seaweedfs:
+    image: chrislusf/seaweedfs:latest
+    restart: always
+    configs:
+      - source: s3.json
+        target: /etc/seaweedfs/s3.json
+    entrypoint: /bin/sh -c
+    command: |
+      "weed server -s3 -s3.config=/etc/seaweedfs/s3.json -dir=/data -volume.max=0"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O-", "http://localhost:8333/"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    volumes:
+      - seaweedfs-data:/data
+    networks:
+      - pulga
+
+  # The only service that publishes a port.
+  nginx:
+    image: nginx:latest
+    restart: always
+    depends_on:
+      - frontend
+      - backend
+      - seaweedfs
+    ports:
+      - "${HTTP_PORT:-8080}:80"
+    configs:
+      - source: nginx.conf
+        target: /etc/nginx/nginx.conf
+    networks:
+      - pulga
+
+configs:
+  nginx.conf:
+    content: |
+      worker_processes auto;
+      events { worker_connections 1024; }
+
+      http {
+          upstream seaweedfs-upstream {
+            server seaweedfs:8333;
+          }
+
+          upstream backend-upstream {
+            server backend:3000;
+          }
+
+          upstream frontend-upstream {
+            server frontend:80;
+          }
+
+          server {
+              listen 80;
+              server_name _;
+
+              # HLS playlists and segments. Read only, without credentials.
+              # The anonymous identity of SeaweedFS can only read "hls".
+              location /hls/ {
+                  if ($$request_method !~ ^(GET|HEAD)$$) {
+                      return 405;
+                  }
+
+                  proxy_pass http://seaweedfs-upstream;
+                  proxy_set_header Authorization '';
+                  proxy_hide_header x-amz-id-2;
+                  proxy_hide_header x-amz-request-id;
+              }
+
+              # No final slash: the WebSocket connects to "/api" exactly.
+              location /api {
+                  # Client settings
+                  client_max_body_size 100M;
+                  client_body_timeout 300s;
+                  client_body_buffer_size 128k;
+
+                  # Do not buffer the upload parts
+                  proxy_request_buffering off;
+                  proxy_buffering off;
+                  proxy_max_temp_file_size 0;
+
+                  # Timeouts
+                  proxy_read_timeout 300s;
+                  proxy_send_timeout 300s;
+                  proxy_connect_timeout 300s;
+
+                  # Buffer sizes
+                  proxy_buffer_size 128k;
+                  proxy_buffers 4 256k;
+                  proxy_busy_buffers_size 256k;
+
+                  rewrite ^/api/(.*)$$ /$$1 break;
+
+                  proxy_pass http://backend-upstream;
+                  proxy_http_version 1.1;
+
+                  proxy_set_header Host $$http_host;
+                  proxy_set_header X-Real-IP $$remote_addr;
+                  proxy_set_header X-Forwarded-For $$proxy_add_x_forwarded_for;
+                  proxy_set_header X-Forwarded-Proto $$scheme;
+                  proxy_set_header X-Forwarded-Host $$http_host;
+                  proxy_set_header X-Forwarded-Port $$server_port;
+                  # WebSocket
+                  proxy_set_header Upgrade $$http_upgrade;
+                  proxy_set_header Connection "upgrade";
+              }
+
+              location / {
+                  proxy_pass http://frontend-upstream;
+                  proxy_http_version 1.1;
+                  proxy_set_header Host $$http_host;
+              }
+          }
+      }
+  s3.json:
+    content: |
+      {
+        "identities": [
+          {
+            "name": "anonymous",
+            "actions": [
+              "Read:hls"
+            ]
+          },
+          {
+            "name": "app",
+            "credentials": [
+              {
+                "accessKey": "${SEAWEEDFS_S3_ACCESS_KEY}",
+                "secretKey": "${SEAWEEDFS_S3_SECRET_KEY}"
+              }
+            ],
+            "actions": ["Admin", "Read", "List", "Write"]
+          }
+        ]
+      }
+
+volumes:
+  redis-data:
+  mongo-data:
+  mongo-config:
+  seaweedfs-data:
+
+networks:
+  pulga:
+
+# Build the images on this machine (optional). The application images start
+# from the "base" and "full" images, so build those two first:
+#   docker build --target base -t ghcr.io/eduardozgz/pulga/base:latest .
+#   docker build --target full -t ghcr.io/eduardozgz/pulga/full:latest .
+#   docker compose build
+# The frontend build needs VITE_BACKEND_BASE_URL in .env. The first build of
+# the worker image compiles FFmpeg, which takes some minutes.
