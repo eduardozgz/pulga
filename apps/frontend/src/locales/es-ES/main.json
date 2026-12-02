@@ -10,7 +10,8 @@
     "UNAUTHORIZED": "No autorizado",
     "FORBIDDEN": "Prohibido",
     "BAD_REQUEST": "Solicitud incorrecta",
-    "NO_READY_TRANSCODING": "No es posible publicar si no hay al menos una transcodificación completada"
+    "NO_READY_TRANSCODING": "No es posible publicar si no hay al menos una transcodificación completada",
+    "INVALID_MEDIA_FILE": "El archivo no es un vídeo que se pueda leer. Se ha eliminado la subida."
   },
   "common": {
     "confirmUnsavedChanges": "Tienes cambios sin guardar. ¿Estás seguro de que quieres continuar?"

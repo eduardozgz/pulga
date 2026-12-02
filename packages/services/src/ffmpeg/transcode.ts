@@ -1,16 +1,18 @@
 import { spawn } from "node:child_process";
-import fs, { watch } from "node:fs";
+import fs from "node:fs";
 import fsp from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import type { Readable } from "node:stream";
 
 import type { TranscodingSettings, UploadStream } from "@app/db";
 import { MediaType } from "@app/db";
 import logger from "@app/logger";
 
-import { AsyncQueue } from "../lib/async-queue";
 import { getTranscodeParameters } from "./params";
+
+const SEGMENT_SCAN_INTERVAL_MS = 1000;
 
 function parseProgressStats(
   progressData: Record<string, string>,
@@ -47,7 +49,7 @@ function removeFileAfterConsumed(stream: Readable, filePath: string) {
 }
 
 export async function* transcode(
-  data: Readable,
+  input: string,
   uploadStream: UploadStream,
   duration: number,
   parameters: TranscodingSettings,
@@ -63,12 +65,17 @@ export async function* transcode(
   const tmpDir = `${os.tmpdir()}/pulga-transcode-ffmpeg-${crypto.randomUUID()}`;
   await fsp.mkdir(tmpDir, { recursive: true });
 
-  const ffmpegArgs = getTranscodeParameters(uploadStream, parameters, tmpDir);
+  const ffmpegArgs = getTranscodeParameters(
+    input,
+    uploadStream,
+    parameters,
+    tmpDir,
+  );
 
   logger.info(`FFmpeg args: ffmpeg ${ffmpegArgs.join(" ")}`);
 
   const ffmpeg = spawn("ffmpeg", ffmpegArgs, {
-    stdio: ["pipe", "pipe", "pipe"],
+    stdio: ["ignore", "pipe", "pipe"],
     cwd: tmpDir,
   });
 
@@ -95,19 +102,6 @@ export async function* transcode(
     if (code !== 0 && code !== null) {
       logger.error("FFmpeg stderr output: " + stderrOutput);
     }
-  });
-
-  // Handle stdin errors (e.g., broken pipe)
-  ffmpeg.stdin.on("error", (error) => {
-    if ("code" in error && error.code === "EPIPE") {
-      logger.warn("FFmpeg stdin closed early (EPIPE)");
-    } else {
-      logger.error("FFmpeg stdin error:", error);
-    }
-  });
-
-  data.pipe(ffmpeg.stdin).on("error", (error) => {
-    logger.error("Error piping data to FFmpeg:", error);
   });
 
   // Parse progress from stderr
@@ -194,62 +188,93 @@ subtitles.vtt
 
     await fsp.rmdir(tmpDir).catch(logger.error);
   } else {
-    // For video/audio, use the file watcher approach
-    const segmentQueue = new AsyncQueue<string>();
-    const processedFiles = new Set<string>();
+    // With -hls_flags temp_file, ffmpeg gives each file its final name only
+    // when the file is complete. In VOD mode it writes the playlists once, at
+    // the end. Scan the directory: fs.watch can lose events under load.
+    const exit = new Promise<{
+      code: number | null;
+      signal: NodeJS.Signals | null;
+    }>((resolve) => {
+      ffmpeg.once("exit", (code, exitSignal) =>
+        resolve({ code, signal: exitSignal }),
+      );
+    });
+    const uploadedSegments = new Set<string>();
 
-    let ffmpegExited = false;
+    try {
+      let exited = false;
+      while (!exited) {
+        exited = await Promise.race([
+          exit.then(() => true),
+          sleep(SEGMENT_SCAN_INTERVAL_MS, false),
+        ]);
 
-    const expectedFiles = new Set(["index.m3u8", "master.m3u8"]);
-
-    const checkCompletion = () => {
-      if (expectedFiles.size === 0 && ffmpegExited) {
-        segmentQueue.complete();
-      }
-    };
-
-    const watcher = watch(tmpDir, (event, filename) => {
-      if (event === "rename") {
-        if (filename === null) return;
-        if (![".m3u8", ".ts"].some((ext) => filename.endsWith(ext))) return;
-        if (processedFiles.has(filename)) return;
-
-        const filePath = path.join(tmpDir, filename);
-        if (fs.existsSync(filePath)) {
-          processedFiles.add(filename);
-          segmentQueue.push(filename);
-
-          if (expectedFiles.has(filename)) {
-            expectedFiles.delete(filename);
-            checkCompletion();
+        if (exited) {
+          const { code, signal: exitSignal } = await exit;
+          // ffmpeg can exit with code 255 when it gets SIGTERM
+          if (signal?.aborted || exitSignal === "SIGTERM") {
+            throw new Error("Transcoding cancelled");
+          }
+          if (code !== 0) {
+            throw new Error(`ffmpeg exited with code ${code}`);
           }
         }
+
+        const filenames = (await fsp.readdir(tmpDir))
+          .filter((f) => f.endsWith(".ts") && !uploadedSegments.has(f))
+          .sort();
+        for (const filename of filenames) {
+          const filePath = path.join(tmpDir, filename);
+          if ((await fsp.stat(filePath)).size === 0) {
+            throw new Error(`ffmpeg wrote an empty segment: ${filename}`);
+          }
+          uploadedSegments.add(filename);
+
+          const body = fs.createReadStream(filePath);
+          removeFileAfterConsumed(body, filePath);
+          yield {
+            filename,
+            body,
+          };
+        }
       }
-    });
 
-    ffmpeg.on("exit", (code, signal) => {
-      if (signal === "SIGTERM") {
-        segmentQueue.error(new Error("Transcoding cancelled"));
-      } else if (code === 0) {
-        ffmpegExited = true;
-        checkCompletion();
-      } else {
-        segmentQueue.error(new Error(`ffmpeg exited with code ${code}`));
+      // Upload the playlists last, and only when every segment they list is
+      // uploaded. Then a player never sees a missing segment.
+      const playlist = await fsp.readFile(
+        path.join(tmpDir, "index.m3u8"),
+        "utf8",
+      );
+      const lines = playlist.split("\n").map((line) => line.trim());
+      const segments = lines.filter((line) => line.endsWith(".ts"));
+      const playlistDuration = lines
+        .filter((line) => line.startsWith("#EXTINF:"))
+        .reduce((sum, line) => sum + parseFloat(line.slice(8)), 0);
+      if (
+        segments.length === 0 ||
+        !(playlistDuration > 0) ||
+        segments.some((segment) => !uploadedSegments.has(segment))
+      ) {
+        throw new Error("ffmpeg wrote an incomplete playlist");
       }
-    });
 
-    for await (const filename of segmentQueue) {
-      const filePath = path.join(tmpDir, filename);
-      const body = fs.createReadStream(filePath);
-      removeFileAfterConsumed(body, filePath);
-
-      yield {
-        filename,
-        body,
-      };
+      for (const filename of ["index.m3u8", "master.m3u8"]) {
+        const filePath = path.join(tmpDir, filename);
+        const body = fs.createReadStream(filePath);
+        removeFileAfterConsumed(body, filePath);
+        yield {
+          filename,
+          body,
+        };
+      }
+    } finally {
+      if (ffmpeg.exitCode === null && ffmpeg.signalCode === null) {
+        ffmpeg.kill("SIGTERM");
+        await exit;
+      }
+      await fsp
+        .rm(tmpDir, { recursive: true, force: true })
+        .catch(logger.error);
     }
-
-    watcher.close();
-    await fsp.rmdir(tmpDir).catch(logger.error);
   }
 }

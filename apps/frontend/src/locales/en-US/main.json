@@ -10,7 +10,8 @@
     "UNAUTHORIZED": "Not authorized",
     "FORBIDDEN": "Forbidden",
     "BAD_REQUEST": "Bad request",
-    "NO_READY_TRANSCODING": "Unable to publish without at least one transcoding finished"
+    "NO_READY_TRANSCODING": "Unable to publish without at least one transcoding finished",
+    "INVALID_MEDIA_FILE": "The file is not a video that can be read. The upload was removed."
   },
   "common": {
     "confirmUnsavedChanges": "You have unsaved changes. Leave anyway?"

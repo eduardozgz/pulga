@@ -1,9 +1,4 @@
 import assert from "node:assert";
-import fs from "node:fs";
-import fsp from "node:fs/promises";
-import os from "node:os";
-import { PassThrough } from "node:stream";
-import { pipeline as pipelinePromise } from "node:stream/promises";
 import type { z } from "zod/v4";
 
 import type { transcodingPerformPayloadSchema } from "@app/common/schemas/transcodings";
@@ -14,6 +9,9 @@ import { FfmpegService } from "@app/services/ffmpeg/index";
 import { MovieService } from "@app/services/movie";
 import { TranscodingService } from "@app/services/transcoding";
 import { UploadService } from "@app/services/upload";
+
+import type { PartsServer } from "./partsServer";
+import { openUploadSource } from "./uploadSource";
 
 async function performTranscodingAsync({
   movieId,
@@ -53,6 +51,7 @@ async function performTranscodingAsync({
     }
   });
 
+  let source: PartsServer | null = null;
   try {
     const transcoding = transcodings.find((t) => t.id === transcodingId);
     assert(transcoding);
@@ -63,97 +62,14 @@ async function performTranscodingAsync({
     );
     assert(uploadStream);
 
-    // Download parts on-demand with prefetching to avoid S3 timeout issues
-    // SeaweedFS closes idle connections, so we download parts and prefetch the next one
-    const sortedParts = [...upload.uploadedParts].sort((a, b) => a - b);
-    const tmpDir = `${os.tmpdir()}/pulga-parts-${movie.uploadId}-${crypto.randomUUID()}`;
-    await fsp.mkdir(tmpDir, { recursive: true });
+    // FFmpeg reads the parts through a seekable URL
+    source = await openUploadSource(movie.uploadId);
 
-    logger.info(`Downloading ${sortedParts.length} parts to: ${tmpDir}`);
-
-    // Create a PassThrough stream that will be fed by parts as they're downloaded
-    const combinedStream = new PassThrough();
-
-    // Download and pipe parts with prefetching in the background
-    void (async () => {
-      try {
-        // Helper function to download a part
-        const downloadPart = async (partIndex: number): Promise<string> => {
-          const partFile = `${tmpDir}/part_${partIndex}.tmp`;
-          logger.info(`Downloading part ${partIndex}/${sortedParts.length}`);
-
-          const partStream = await UploadService.getPart(
-            movie.uploadId,
-            partIndex,
-          );
-          const writeStream = fs.createWriteStream(partFile);
-
-          await pipelinePromise(partStream, writeStream);
-
-          logger.info(
-            `Part ${partIndex} downloaded (${fs.statSync(partFile).size} bytes)`,
-          );
-          return partFile;
-        };
-
-        // Download first part
-        assert(sortedParts[0] !== undefined);
-        let currentPartFile = await downloadPart(sortedParts[0]);
-
-        for (let i = 0; i < sortedParts.length; i++) {
-          const partIndex = sortedParts[i];
-          const nextPartIndex = sortedParts[i + 1];
-
-          let nextPartPromise: Promise<string> | null = null;
-          if (nextPartIndex !== undefined) {
-            nextPartPromise = downloadPart(nextPartIndex);
-          }
-
-          // Stream current part to FFmpeg
-          logger.info(`Streaming part ${partIndex} to FFmpeg`);
-          const readStream = fs.createReadStream(currentPartFile);
-
-          // Keep combinedStream open by passing { end: false }
-          await pipelinePromise(readStream, combinedStream, { end: false });
-
-          logger.info(`Part ${partIndex} consumed by FFmpeg`);
-
-          // Delete this part file after it's been consumed
-          await fsp.unlink(currentPartFile).catch((err) => {
-            logger.warn(`Failed to delete part ${partIndex}:`, err);
-          });
-
-          // Wait for next part to finish downloading (if it was prefetched)
-          if (nextPartPromise) {
-            currentPartFile = await nextPartPromise;
-          }
-        }
-
-        logger.info("All parts downloaded and piped, ending stream");
-        combinedStream.end();
-
-        // Clean up temp directory
-        await fsp.rmdir(tmpDir).catch((err) => {
-          logger.warn("Failed to delete temp directory:", err);
-        });
-      } catch (error) {
-        logger.error("Error in part download pipeline:", error);
-        combinedStream.destroy(
-          error instanceof Error ? error : new Error(String(error)),
-        );
-        // Clean up on error
-        await fsp.rm(tmpDir, { recursive: true, force: true }).catch(() => {
-          // Ignore cleanup errors
-        });
-      }
-    })();
-
-    // Transcode the combined stream
     logger.info(
       `Starting FFmpeg transcoding for movie ${movieId}, transcoding ${transcodingId}`,
     );
     const generator = FfmpegService.transcode(
-      combinedStream,
+      source.url,
       uploadStream,
       upload.duration,
       transcoding.settings,
@@ -198,6 +114,9 @@ async function performTranscodingAsync({
         }
       }
 
+      // FFmpeg can treat a failed read as the end of the input
+      if (source.error) throw source.error;
+
       logger.info(`Transcoding complete!`);
     } catch (error) {
       logger.error("Error during transcoding/upload loop:", error);
@@ -217,6 +136,7 @@ async function performTranscodingAsync({
     throw error;
   } finally {
     // Cleanup: unsubscribe and disconnect
+    await source?.close();
     await cancelSubClient.unsubscribe();
     cancelSubClient.disconnect();
   }

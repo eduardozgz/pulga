@@ -1,17 +1,15 @@
-import type { Readable } from "node:stream";
-
 import type { TranscodingSettings, UploadStream } from "@app/db";
 
 import { probe } from "./probe";
 import { transcode } from "./transcode";
 
 export class FfmpegService {
-  static probe(data: Readable) {
-    return probe(data);
+  static probe(input: string) {
+    return probe(input);
   }
 
   static transcode(
-    data: Readable,
+    input: string,
     uploadStream: UploadStream,
     duration: number,
     parameters: TranscodingSettings,
@@ -25,7 +23,7 @@ export class FfmpegService {
     }) => void,
   ) {
     return transcode(
-      data,
+      input,
       uploadStream,
       duration,
       parameters,

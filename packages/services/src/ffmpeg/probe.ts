@@ -1,8 +1,8 @@
 import { spawn } from "node:child_process";
-import type { Readable } from "node:stream";
 import { z } from "zod/v4";
 
 import type { UploadStream } from "@app/db";
+import { KnownError } from "@app/common/errors";
 import { MediaType } from "@app/db";
 import logger from "@app/logger";
 
@@ -13,7 +13,7 @@ const ffprobeOutputSchema = z.object({
     z.object({
       index: z.number(),
       codec_type: z.string(),
-      codec_name: z.string(),
+      codec_name: z.string().optional(),
       bit_rate: z.coerce.number().optional(),
       width: z.number().optional(),
       height: z.number().optional(),
@@ -34,26 +34,46 @@ const ffprobeOutputSchema = z.object({
   }),
 });
 
-export async function probe(data: Readable): Promise<{
+export async function probe(input: string): Promise<{
   streams: UploadStream[];
   duration: number;
 }> {
-  const proc = spawn("ffprobe", [
-    ...["-v", "quiet"],
-    ...["-print_format", "json"],
-    ...["-show_streams"],
-    ...["-show_format"],
-    ...["-i", "pipe:"],
+  const proc = spawn(
+    "ffprobe",
+    [
+      ...["-v", "error"],
+      ...["-print_format", "json"],
+      ...["-show_streams"],
+      ...["-show_format"],
+      ...["-i", input],
+    ],
+    { stdio: ["ignore", "pipe", "pipe"] },
+  );
+
+  const exitCode = new Promise<number | null>((resolve, reject) => {
+    proc.once("error", reject);
+    proc.once("close", resolve);
+  });
+  const [stdout, stderr, code] = await Promise.all([
+    proc.stdout.toArray(),
+    proc.stderr.toArray(),
+    exitCode,
   ]);
 
-  data.pipe(proc.stdin).on("error", (err) => {
-    // ffprobe closed early; ignore
-    if ("code" in err && err.code !== "EPIPE") throw err;
-  });
-
-  const array = await proc.stdout.toArray();
-  const output = JSON.parse(array.join(""));
-  const parsed = ffprobeOutputSchema.parse(output);
+  let output: unknown = null;
+  try {
+    output = JSON.parse(Buffer.concat(stdout).toString());
+  } catch {
+    // Handled below, as a file that ffprobe cannot read
+  }
+  const result = ffprobeOutputSchema.safeParse(output);
+  if (code !== 0 || !result.success) {
+    logger.warn(
+      `ffprobe cannot read the file: ${Buffer.concat(stderr).toString().trim()}`,
+    );
+    throw new KnownError("INVALID_MEDIA_FILE");
+  }
+  const parsed = result.data;
 
   const streams = parsed.streams
     .map((s): UploadStream | null => {
@@ -65,6 +85,12 @@ export async function probe(data: Readable): Promise<{
       const width = s.width ?? null;
       const height = s.height ?? null;
       const channels = s.channels ?? null;
+
+      // Data streams, such as timecode tracks, have no codec name
+      if (!codecName) {
+        logger.info(`Skipping stream ${index} with no codec name`);
+        return null;
+      }
 
       // Detect HDR based on color transfer and primaries
       // HDR indicators: bt2020/smpte2084 (HDR10), arib-std-b67 (HLG)
@@ -141,6 +167,14 @@ export async function probe(data: Readable): Promise<{
       return null;
     })
     .filter((x): x is UploadStream => x !== null);
+
+  if (
+    !streams.some(
+      (s) => s.type === MediaType.VIDEO || s.type === MediaType.AUDIO,
+    )
+  ) {
+    throw new KnownError("INVALID_MEDIA_FILE");
+  }
 
   return {
     streams,
