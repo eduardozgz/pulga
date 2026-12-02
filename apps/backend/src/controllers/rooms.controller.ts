@@ -92,6 +92,9 @@ export const handleRoomGatewayEvent: GatewayHandler = {
   incomingMessage: async (socket, { id, payload }, userId) => {
     switch (id) {
       case "room:join": {
+        // Throws NOT_FOUND for a deleted or unknown room
+        await RoomService.get(payload.roomId);
+
         GatewayService.getInstance().subscribe(
           socket,
           roomSchema.gatewayPubSubChannel(payload.roomId),

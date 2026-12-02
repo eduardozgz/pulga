@@ -13,6 +13,7 @@ import {
 } from "@mui/icons-material";
 import {
   Box,
+  CircularProgress,
   Fade,
   IconButton,
   Slider,
@@ -39,11 +40,12 @@ export { SettingsHeader } from "./settings/SettingsHeader";
 
 export default function Player({
   src,
+  loading = false,
   playing = false,
   timestamp = 0,
   disablePlayingChange = false,
   disableTimestampChange = false,
-  onPlayingChange,
+  onPlayingChange: onPlayingChangeProp,
   onTimestampChange,
   className,
   onEnded,
@@ -53,6 +55,8 @@ export default function Player({
   bottomLeftSlot,
   settingsMenuItems,
 }: PlayerProps) {
+  // Without a source the video cannot play. Do not report that as a pause.
+  const onPlayingChange = loading ? undefined : onPlayingChangeProp;
   const videoRef = useRef<HTMLVideoElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const documentRef = useRef<Document>(document);
@@ -135,12 +139,12 @@ export default function Player({
     if (!video || isSeeking) return;
 
     video.currentTime = timestamp;
-  }, [timestamp, isSeeking]);
+  }, [timestamp, isSeeking, loading]);
 
   // Handle playback state changes
   useEffect(() => {
     const video = videoRef.current;
-    if (!video) return;
+    if (!video || loading) return;
 
     const playOrPause = async () => {
       try {
@@ -185,7 +189,7 @@ export default function Player({
     };
 
     void playOrPause();
-  }, [playing, onPlayingChange, onError]);
+  }, [playing, onPlayingChange, onError, loading]);
 
   // Update current time for display only (not for syncing)
   useEventListener(
@@ -405,6 +409,12 @@ export default function Player({
               display: "block",
             }}
           />
+
+          {loading && (
+            <Box className="pointer-events-none absolute inset-0 flex items-center justify-center">
+              <CircularProgress size={60} />
+            </Box>
+          )}
 
           {/* Custom Subtitle Display */}
           <SubtitleDisplay

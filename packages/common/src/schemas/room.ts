@@ -40,6 +40,19 @@ export const stateObjectSchema = z.object({
   timestampIssueDate: z.coerce.date(),
 });
 
+/** Playback position in seconds that the state points to at the given time */
+export const getStatePosition = (
+  state: z.infer<typeof stateObjectSchema>,
+  now: Date = new Date(),
+): number => {
+  if (!state.playing) return state.timestamp;
+
+  return (
+    state.timestamp +
+    (now.getTime() - new Date(state.timestampIssueDate).getTime()) / 1000
+  );
+};
+
 export const usersObjectSchema = z.array(
   z.object({ id: z.string(), name: z.string() }),
 );

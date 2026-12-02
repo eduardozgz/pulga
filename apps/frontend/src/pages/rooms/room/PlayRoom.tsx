@@ -9,8 +9,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useTypedParams } from "react-router-typesafe-routes";
 
+import { getStatePosition } from "@app/common/schemas/room";
+
 import type { SettingsMenuItem } from "~/components/player";
-import LoadingScreen from "~/components/LoadingScreen";
 import Player from "~/components/player";
 import { api, rawApi } from "~/lib/api";
 import { useGateway } from "~/lib/gateway/gateway";
@@ -63,22 +64,28 @@ export default function PlayRoom({
     );
   }, [room, transcodingsQuery.data]);
 
-  // Calculate actual timestamp based on when it was issued
-  const actualTimestamp = useMemo(() => {
-    const state = roomManager.state;
-    if (!state.playing) return state.timestamp;
-
-    const timeSinceIssue =
-      (Date.now() - new Date(state.timestampIssueDate).getTime()) / 1000;
-    return state.timestamp + timeSinceIssue;
+  // Calculate actual timestamp based on when it was issued.
+  // A movie change can keep timestamp 0 and change only the issue date.
+  const issueTime = new Date(roomManager.state.timestampIssueDate).getTime();
+  const actualTimestamp = useMemo(
+    () => getStatePosition(roomManager.state),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [roomManager.state.timestamp]);
+    [roomManager.state.timestamp, issueTime, hlsUrl],
+  );
 
   const handlePlayingChange = useCallback(
     (playing: boolean) => {
-      if (!canModifyPlaying) return;
+      // The player also reports the play/pause that the room state caused
+      if (!canModifyPlaying || playing === roomManager.state.playing) return;
 
-      roomManager.setState({ playing });
+      // Store the position at the moment of the change, so that a paused
+      // room and a later resume stay in sync for everyone
+      const now = new Date();
+      roomManager.setState({
+        playing,
+        timestamp: getStatePosition(roomManager.state, now),
+        timestampIssueDate: now,
+      });
     },
     [canModifyPlaying, roomManager],
   );
@@ -114,17 +121,13 @@ export default function PlayRoom({
     [t],
   );
 
-  // Loading states
-  if (!hlsUrl) {
-    return <LoadingScreen />;
-  }
-
   return (
     <ChatSettingsProvider>
       <div className={className}>
         <Player
           className="grow"
-          src={hlsUrl}
+          src={hlsUrl ?? ""}
+          loading={!hlsUrl}
           timestamp={actualTimestamp}
           playing={roomManager.state.playing}
           disablePlayingChange={!canModifyPlaying}
