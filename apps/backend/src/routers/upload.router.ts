@@ -3,6 +3,7 @@ import type { NextFunction, Request, Response } from "express";
 import { Router } from "express";
 
 import { KnownError } from "@app/common/errors";
+import { hasPermission, Permission } from "@app/common/permissions";
 import { uploadSchema } from "@app/common/schemas/upload";
 import { db } from "@app/db";
 
@@ -33,6 +34,26 @@ const requireOwnerShip = async (
   next();
 };
 
+// Processors edit any movie, so they can read the upload behind a movie.
+const requireOwnerShipOrMovieProcessor = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  assert(req.session);
+
+  if (hasPermission(req.session.user.permissions, Permission.PROCESSOR)) {
+    const id = uploadSchema.api.get.input.params.parse(req.params).id;
+    const movie = await db.movie.findUnique({
+      where: { uploadId: id },
+      select: { id: true },
+    });
+    if (movie) return next();
+  }
+
+  await requireOwnerShip(req, res, next);
+};
+
 uploadRouter.post(
   "/",
   requireAuth(["UPLOADER"]),
@@ -41,8 +62,8 @@ uploadRouter.post(
 
 uploadRouter.get(
   "/:id",
-  requireAuth(["UPLOADER"]),
-  requireOwnerShip,
+  requireAuth(["UPLOADER", "PROCESSOR"]),
+  requireOwnerShipOrMovieProcessor,
   uploadController.getUpload,
 );
 

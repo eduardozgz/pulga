@@ -13,6 +13,7 @@ export const sessionSchema = z.object({
   userAgent: z.string().nullable(),
   token: z.string(),
   userId: z.string(),
+  expiresAt: z.coerce.date().optional(),
   createdAt: z.coerce.date(),
   updatedAt: z.coerce.date(),
 });

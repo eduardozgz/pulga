@@ -44,37 +44,26 @@ export function TranscodingOutputNode({
     progressById,
     onPerform,
     onCancel,
-    onComplete,
+    onJobEnded,
   } = useTranscodingSession();
-  const triggered = triggeredIds.has(data.id);
   const progress = progressById[data.id];
   const percent = progress?.percent ?? 0;
   const failureMessage = progress?.error ?? null;
+  // A job started from another page or before a reload has progress only.
+  const isActive =
+    triggeredIds.has(data.id) || (progress !== undefined && !progress.error);
 
   const isCompleted = completedIds.has(data.id) || data.ready;
-  const hasFailed = triggered && !isCompleted && failureMessage !== null;
-  const isTranscoding = triggered && !isCompleted && !hasFailed;
+  const hasFailed = !isCompleted && failureMessage !== null;
+  const isTranscoding = isActive && !isCompleted && !hasFailed;
 
   const lastProgressRef = useRef<TranscodingProgress | null>(null);
 
   useEffect(() => {
-    if (!triggered) {
-      lastProgressRef.current = null;
-      return;
-    }
     const prev = lastProgressRef.current;
-    if (progress) {
-      lastProgressRef.current = progress;
-      if (!progress.error && progress.percent >= 100) onComplete(data.id);
-      return;
-    }
-    if (prev && !prev.error) {
-      lastProgressRef.current = null;
-      onComplete(data.id);
-    } else if (prev?.error) {
-      lastProgressRef.current = null;
-    }
-  }, [triggered, progress, data.id, onComplete]);
+    lastProgressRef.current = progress ?? null;
+    if (!progress && prev && !prev.error) onJobEnded(data.id);
+  }, [progress, data.id, onJobEnded]);
 
   const [editOpen, setEditOpen] = useState(false);
 
