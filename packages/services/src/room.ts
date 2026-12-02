@@ -13,6 +13,9 @@ import { redis } from "@app/redis";
 import { GatewayService } from "./gateway";
 import { UserService } from "./user";
 
+const CHAT_USER_CACHE_MS = 60_000;
+const CHAT_USER_CACHE_MAX_ENTRIES = 10_000;
+
 export class RoomService {
   static async getMany(options: {
     skip?: number;
@@ -294,13 +297,43 @@ export class RoomService {
     RoomService.updateLastActivity(roomId);
   }
 
+  // The name and image of the users that write in a chat. Without it, each
+  // message reads its user from the database. A change of name or image
+  // shows in the chat after CHAT_USER_CACHE_MS at most.
+  private static chatUsers = new Map<
+    string,
+    { name: string; image: string | null; expires: number }
+  >();
+
+  private static async getChatUser(userId: string) {
+    const now = Date.now();
+    const cached = RoomService.chatUsers.get(userId);
+    if (cached && cached.expires > now) return cached;
+
+    const user = await UserService.get(userId);
+    const entry = {
+      name: user.name,
+      image: user.image,
+      expires: now + CHAT_USER_CACHE_MS,
+    };
+
+    if (RoomService.chatUsers.size >= CHAT_USER_CACHE_MAX_ENTRIES) {
+      for (const [id, value] of RoomService.chatUsers) {
+        if (value.expires <= now) RoomService.chatUsers.delete(id);
+      }
+    }
+    RoomService.chatUsers.set(userId, entry);
+
+    return entry;
+  }
+
   static async sendMessage(
     roomId: string,
     userId: string,
     message: string,
     nonce: string,
   ): Promise<void> {
-    const user = await UserService.get(userId);
+    const user = await RoomService.getChatUser(userId);
 
     GatewayService.getInstance().publish(
       roomSchema.gatewayPubSubChannel(roomId),
