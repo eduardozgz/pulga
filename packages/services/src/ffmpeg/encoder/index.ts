@@ -2,8 +2,8 @@ import { execFileSync } from "node:child_process";
 
 import logger from "@app/logger";
 
+import { env } from "../../../env";
 import { NVENCEncoder } from "./NVENC";
-import { QSVEncoder } from "./QSV";
 import { SoftwareEncoder } from "./Software";
 import { VAAPIEncoder } from "./VAAPI";
 import { VideoToolBoxEncoder } from "./VideoToolBox";
@@ -31,7 +31,6 @@ const SOFTWARE_ENCODER: Encoder = new SoftwareEncoder();
 const HW_ENCODERS: Encoder[] = [
   new VideoToolBoxEncoder(),
   new NVENCEncoder(),
-  new QSVEncoder(),
   new VAAPIEncoder(),
 ];
 
@@ -41,6 +40,48 @@ interface HwAccelState {
 }
 
 let cachedState: HwAccelState | null = null;
+
+// Arguments for a short test encode of each hardware encoder. The test uses
+// the same device and the same scale filter as a real transcoding.
+const HW_ENCODER_TESTS: Record<string, { init: string[]; filter: string }> = {
+  h264_videotoolbox: { init: [], filter: "format=nv12" },
+  h264_nvenc: {
+    init: [],
+    filter: "format=nv12,hwupload_cuda,scale_cuda=w=320:h=180",
+  },
+  h264_vaapi: {
+    init: ["-vaapi_device", "/dev/dri/renderD128"],
+    filter: "format=nv12,hwupload,scale_vaapi=w=320:h=180",
+  },
+};
+
+/**
+ * Encode two frames with the encoder. The list of encoders of ffmpeg shows
+ * what the build supports, not what the hardware of this machine supports.
+ */
+function encoderWorks(encoder: Encoder): boolean {
+  const test = HW_ENCODER_TESTS[encoder.name];
+  if (!test) return false;
+
+  try {
+    execFileSync(
+      "ffmpeg",
+      [
+        ...["-hide_banner", "-loglevel", "error"],
+        ...test.init,
+        ...["-f", "lavfi", "-i", "color=c=black:s=640x360:r=5"],
+        ...["-frames:v", "2"],
+        ...["-vf", test.filter],
+        ...["-c:v", encoder.name],
+        ...["-f", "null", "-"],
+      ],
+      { stdio: "ignore", timeout: 20_000 },
+    );
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 function detect(): HwAccelState {
   if (cachedState) return cachedState;
@@ -79,13 +120,20 @@ function detect(): HwAccelState {
     return cachedState;
   }
 
-  // Pick first HW encoder where both encoder and scale filter exist
+  // Pick the first hardware encoder that the build supports and that works
+  // on this machine. FFMPEG_ENCODER selects one encoder without the test.
   let selected: Encoder = SOFTWARE_ENCODER;
   for (const config of HW_ENCODERS) {
-    if (encoders.has(config.name) && filters.has(config.scaleFilterName)) {
-      selected = config;
-      break;
+    if (env.FFMPEG_ENCODER && config.name !== env.FFMPEG_ENCODER) continue;
+    if (!encoders.has(config.name) || !filters.has(config.scaleFilterName)) {
+      continue;
     }
+    if (!env.FFMPEG_ENCODER && !encoderWorks(config)) {
+      logger.info(`Encoder ${config.name} is not usable on this machine`);
+      continue;
+    }
+    selected = config;
+    break;
   }
 
   const hasHwTonemap = selected.combinedScaleTonemap

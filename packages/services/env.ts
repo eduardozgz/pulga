@@ -11,6 +11,9 @@ export const env = createEnv({
     S3_HLS_URL: s3UrlSchema,
     S3_HLS_BUCKET_PUBLIC_BASE_URL: publicBaseUrlSchema,
     TMDB_API_KEY: z.string(),
+    FFMPEG_ENCODER: z
+      .enum(["libx264", "h264_videotoolbox", "h264_nvenc", "h264_vaapi"])
+      .optional(),
   },
   runtimeEnv: process.env,
   emptyStringAsUndefined: true,
