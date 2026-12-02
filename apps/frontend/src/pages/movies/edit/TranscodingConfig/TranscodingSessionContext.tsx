@@ -1,6 +1,12 @@
 /* eslint-disable react-refresh/only-export-components */
 import type { z } from "zod/v4";
-import { createContext, useCallback, useContext, useMemo } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+} from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { transcodingSchema } from "@app/common/schemas/transcodings";
@@ -42,6 +48,8 @@ export function TranscodingSessionProvider({
 
   const [triggeredIds, triggeredActions] = useSet<string>();
   const [completedIds, completedActions] = useSet<string>();
+  // Jobs that the server accepted from this page
+  const [acceptedIds, acceptedActions] = useSet<string>();
 
   const progressQuery = useQuery({
     ...api.transcoding.getProgress.queryOptions(movieId),
@@ -64,10 +72,15 @@ export function TranscodingSessionProvider({
       for (const id of transcodingIds) {
         triggeredActions.add(id);
         completedActions.remove(id);
+        acceptedActions.remove(id);
       }
-      performTranscodings(transcodingIds);
+      performTranscodings(transcodingIds, {
+        onSuccess: () => {
+          for (const id of transcodingIds) acceptedActions.add(id);
+        },
+      });
     },
-    [performTranscodings, triggeredActions, completedActions],
+    [performTranscodings, triggeredActions, completedActions, acceptedActions],
   );
 
   const onPerform = useCallback(
@@ -98,6 +111,45 @@ export function TranscodingSessionProvider({
     },
     [queryClient, movieId, triggeredActions, completedActions],
   );
+
+  // A short job can end before the first progress request. Its progress then
+  // never appears, and only the ready flag shows the end. The server clears
+  // the ready flag before it accepts a job, so a ready job has ended.
+  const silentIds = [...acceptedIds]
+    .filter((id) => triggeredIds.has(id) && !progressById[id])
+    .join(",");
+  const markCompleted = completedActions.add;
+  const removeTriggered = triggeredActions.remove;
+  const removeAccepted = acceptedActions.remove;
+  useEffect(() => {
+    if (!silentIds) return;
+
+    const timer = setInterval(() => {
+      void queryClient
+        .fetchQuery({
+          ...api.transcoding.get.queryOptions(movieId),
+          staleTime: 0,
+        })
+        .then((transcodings) => {
+          for (const id of silentIds.split(",")) {
+            if (transcodings.some((t) => t.id === id && t.ready)) {
+              markCompleted(id);
+              removeTriggered(id);
+              removeAccepted(id);
+            }
+          }
+        });
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [
+    silentIds,
+    queryClient,
+    movieId,
+    markCompleted,
+    removeTriggered,
+    removeAccepted,
+  ]);
 
   const value = useMemo<TranscodingSession>(
     () => ({
