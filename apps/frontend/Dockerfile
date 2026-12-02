@@ -14,6 +14,10 @@ RUN rm -rf /app
 COPY --from=pruned-repo /app/out /app
 WORKDIR /app
 RUN pnpm install --frozen-lockfile --offline
+# Vite puts the backend address in the bundle. The build stops if the value
+# is empty. One image is for one backend address.
+ARG VITE_BACKEND_BASE_URL
+ENV VITE_BACKEND_BASE_URL=${VITE_BACKEND_BASE_URL}
 RUN pnpm run build
 
 FROM nginx:alpine

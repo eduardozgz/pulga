@@ -10,8 +10,12 @@ export const env = createEnv({
 
   clientPrefix: "VITE_",
   client: {
-    VITE_BACKEND_BASE_URL: z.string().default("http://localhost:3000"),
-    VITE_FRONTEND_BASE_URL: z.string().default("http://localhost:5173"),
+    // Required, with no default. The build stops if it is not set (see
+    // vite.config.ts), because a default gives a build that calls a wrong
+    // address.
+    VITE_BACKEND_BASE_URL: z.string().min(1),
+    // The origin of the page is always the address of the frontend.
+    VITE_FRONTEND_BASE_URL: z.string().default(window.location.origin),
   },
 
   runtimeEnv: import.meta.env,
