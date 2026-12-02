@@ -54,6 +54,14 @@ async function ensureBucketExists(
         await s3.send(new CreateBucketCommand({ Bucket: bucketName }));
         logger.info(`Created bucket: ${bucketName}`);
       } catch (createError) {
+        // The backend, the worker and gc start at the same time, and each one
+        // creates the missing buckets.
+        if (
+          createError instanceof Error &&
+          createError.name === "BucketAlreadyOwnedByYou"
+        ) {
+          return;
+        }
         logger.error(`Failed to create bucket ${bucketName}:`, createError);
         throw createError;
       }
