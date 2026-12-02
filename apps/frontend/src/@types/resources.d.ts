@@ -409,6 +409,7 @@ interface Resources {
       FORBIDDEN: "Forbidden";
       NOT_FOUND: "Not found";
       NO_READY_TRANSCODING: "Unable to publish without at least one transcoding finished";
+      TRANSCODINGS_FROZEN: "The transcodings of this movie are frozen and cannot be changed";
       UNAUTHORIZED: "Not authorized";
       UNKNOWN_ERROR: "Unknown error";
     };
