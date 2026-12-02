@@ -85,6 +85,8 @@ export class RoomService {
       .set(roomSchema.gatewayRedisKeys.lastActivity(id), JSON.stringify(now))
       .exec();
 
+    RoomService.publishListChange(id);
+
     return room;
   }
 
@@ -126,6 +128,7 @@ export class RoomService {
     });
 
     RoomService.updateLastActivity(id);
+    RoomService.publishListChange(id);
 
     return updatedRoom;
   }
@@ -150,6 +153,7 @@ export class RoomService {
       id: "room:delete",
       payload: undefined,
     });
+    RoomService.publishListChange(id);
   }
 
   static async join(userId: string, roomId: string) {
@@ -326,5 +330,12 @@ export class RoomService {
 
       return roomActivity.getTime() < olderThan.getTime();
     });
+  }
+
+  static publishListChange(roomId: string) {
+    GatewayService.getInstance().publish(
+      roomSchema.gatewayListPubSubChannel(),
+      { id: "rooms:stale-data", payload: { roomId } },
+    );
   }
 }

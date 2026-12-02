@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 
 import type { QueryKey } from "@tanstack/react-query";
@@ -91,6 +91,8 @@ export function useInfiniteScrollSection<
     data: queryData,
     fetchNextPage,
     hasNextPage,
+    isFetching,
+    isFetchNextPageError,
     isFetchingNextPage,
   } = useInfiniteQuery({
     queryKey: queryKey(queryParams),
@@ -114,11 +116,29 @@ export function useInfiniteScrollSection<
     enabled: isScrollContainerIntersecting,
   });
 
+  // A failed page keeps hasNextPage true. After a failure, try again only
+  // when the last item comes into view again or a refetch succeeds.
+  const triedWhileVisibleRef = useRef(false);
+
+  // By default fetchNextPage cancels a running refetch, and the fresh pages
+  // are lost. So wait for the refetch and never cancel it.
   useEffect(() => {
-    if (isLastItemIntersecting) {
-      void fetchNextPage();
+    if (!isLastItemIntersecting) {
+      triedWhileVisibleRef.current = false;
+      return;
     }
-  }, [isLastItemIntersecting, fetchNextPage]);
+    if (!hasNextPage || isFetching) return;
+    if (isFetchNextPageError && triedWhileVisibleRef.current) return;
+
+    triedWhileVisibleRef.current = true;
+    void fetchNextPage({ cancelRefetch: false });
+  }, [
+    isLastItemIntersecting,
+    hasNextPage,
+    isFetching,
+    isFetchNextPageError,
+    fetchNextPage,
+  ]);
 
   const items = useMemo(() => queryData?.pages.flat() ?? [], [queryData]);
 
@@ -150,7 +170,7 @@ export function useInfiniteScrollSection<
   // Automatically fetch next page when intersecting
   useEffect(() => {
     if (isScrollContainerIntersecting) {
-      void fetchNextPage();
+      void fetchNextPage({ cancelRefetch: false });
     }
   }, [isScrollContainerIntersecting, fetchNextPage]);
 

@@ -19,6 +19,7 @@ export const gatewayEventSchemaSub = z.discriminatedUnion("id", [
   roomSchema.gateway.users.sub,
   roomSchema.gateway.staleData.sub,
   roomSchema.gateway.delete.sub,
+  roomSchema.gateway.listStaleData.sub,
 ]);
 
 export type GatewayEventSub = z.infer<typeof gatewayEventSchemaSub>;
