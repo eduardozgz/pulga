@@ -3,6 +3,10 @@ ENV DO_NOT_TRACK=1
 ARG PNPM_HOME
 ENV PNPM_HOME=${PNPM_HOME:-/pnpm}
 ENV PATH="$PNPM_HOME:$PATH"
+# The Prisma query engine needs OpenSSL 3. Without it, Prisma looks for the
+# engine of OpenSSL 1.1, which the image does not have.
+RUN apt-get update -y && apt-get install -y --no-install-recommends openssl \
+    && rm -rf /var/lib/apt/lists/*
 RUN corepack enable \
     && corepack prepare pnpm@10.18.2 --activate
 

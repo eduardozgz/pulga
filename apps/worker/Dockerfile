@@ -97,6 +97,8 @@ LABEL org.opencontainers.image.licenses="MIT AND GPL-2.0-or-later" \
       ffmpeg.license-files="/usr/share/licenses/ffmpeg"
 WORKDIR /app
 COPY --from=build /app/apps/worker/dist ./dist
+# Prisma looks for its query engine in the folder of the bundle.
+COPY --from=build /app/packages/db/prisma/generated/libquery_engine-* ./dist/
 COPY --from=build /app/apps/worker/package.json ./package.json
 COPY --from=build /app/node_modules ./node_modules
 CMD ["node", "dist/index.js"]

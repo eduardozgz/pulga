@@ -19,6 +19,8 @@ RUN pnpm run build
 FROM base AS runtime
 WORKDIR /app
 COPY --from=build /app/apps/backend/dist ./dist
+# Prisma looks for its query engine in the folder of the bundle.
+COPY --from=build /app/packages/db/prisma/generated/libquery_engine-* ./dist/
 COPY --from=build /app/apps/backend/package.json ./package.json
 COPY --from=build /app/node_modules ./node_modules
 EXPOSE 3000
