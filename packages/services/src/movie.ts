@@ -5,6 +5,7 @@ import type { movieSchema, MovieUpdate } from "@app/common/schemas/movie";
 import type { Prisma, Upload } from "@app/db";
 import { KnownError } from "@app/common/errors";
 import { db } from "@app/db";
+import logger from "@app/logger";
 
 import { TmdbService } from "./tmdb";
 import { TranscodingService } from "./transcoding";
@@ -91,11 +92,19 @@ export class MovieService {
     let tmdbId = null;
     let tmdbGenresIds: number[] = [];
 
+    // The upload is already complete, so a TMDB error (bad key, outage) must
+    // not stop the movie. It keeps the file name data and can be imported later.
     const tmdbMovies = await TmdbService.searchMovies(
       altTitle,
       "en-US",
       year ?? undefined,
-    );
+    ).catch((error: unknown) => {
+      logger.warn(
+        `TMDB search failed for upload ${upload.id}, using the file name:`,
+        error,
+      );
+      return [];
+    });
 
     if (tmdbMovies[0]) {
       tmdbId = tmdbMovies[0].id;
