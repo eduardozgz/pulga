@@ -1,0 +1,44 @@
+# Static single-page application, served by NGINX inside the image.
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  namespace: pulga
+spec:
+  selector:
+    app: frontend
+  ports:
+    - port: 80
+      targetPort: 80
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: pulga
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      # A Service named "backend" makes Kubernetes add a BACKEND_PORT variable
+      # with a tcp:// value. Service links are off to prevent that conflict.
+      enableServiceLinks: false
+      containers:
+        - name: frontend
+          # This image is built for one backend address (build argument
+          # VITE_BACKEND_BASE_URL). Use an image that was built for the
+          # BACKEND_BASE_URL of this deployment.
+          image: ghcr.io/example/pulga/frontend:CHANGE_ME_COMMIT_SHA
+          ports:
+            - containerPort: 80
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            periodSeconds: 5

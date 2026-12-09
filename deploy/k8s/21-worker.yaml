@@ -1,0 +1,84 @@
+# Transcoding worker. It runs ffprobe and ffmpeg and writes HLS output to S3.
+# The worker has no network port. It receives jobs through Redis.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker
+  namespace: pulga
+spec:
+  # Add replicas to transcode in parallel. Workers share jobs through a Redis lock.
+  replicas: 1
+  selector:
+    matchLabels:
+      app: worker
+  template:
+    metadata:
+      labels:
+        app: worker
+    spec:
+      # A Service named "backend" makes Kubernetes add a BACKEND_PORT variable
+      # with a tcp:// value. Service links are off to prevent that conflict.
+      enableServiceLinks: false
+
+      # Example: run the worker only on the transcoding host.
+      # Label the node first:
+      #   kubectl label node <node-name> pulga.example.com/transcoding=true
+      # To keep all other pods away from that node, add a taint too:
+      #   kubectl taint node <node-name> pulga.example.com/transcoding=true:NoSchedule
+      # nodeSelector:
+      #   pulga.example.com/transcoding: "true"
+      # tolerations:
+      #   - key: pulga.example.com/transcoding
+      #     operator: Equal
+      #     value: "true"
+      #     effect: NoSchedule
+
+      # The worker image has FFmpeg with NVENC and VAAPI. The worker tests
+      # each hardware encoder and uses the software encoder if none works.
+      #
+      # Example: NVIDIA (NVENC). The node needs the NVIDIA driver, the NVIDIA
+      # Container Toolkit and the NVIDIA device plugin. The image needs no
+      # driver. Add the resource limit below, and this runtime class if the
+      # cluster does not use the NVIDIA runtime by default:
+      # runtimeClassName: nvidia
+
+      containers:
+        - name: worker
+          image: ghcr.io/example/pulga/worker:CHANGE_ME_COMMIT_SHA
+          envFrom:
+            - configMapRef:
+                name: pulga-config
+            - secretRef:
+                name: pulga-secrets
+          # Example: NVIDIA (NVENC).
+          # env:
+          #   - name: NVIDIA_DRIVER_CAPABILITIES
+          #     value: compute,video,utility
+          # resources:
+          #   limits:
+          #     nvidia.com/gpu: 1
+          volumeMounts:
+            # The worker downloads the upload parts and writes segments here.
+            - name: tmp
+              mountPath: /tmp
+
+            # Example: Intel or AMD (VAAPI). The worker uses the device
+            # /dev/dri/renderD128.
+            # - name: dri
+            #   mountPath: /dev/dri
+
+          # Example: Intel or AMD (VAAPI). The container needs the group of
+          # the render device of the node (see "ls -ln /dev/dri/renderD128"),
+          # or a privileged container.
+          # securityContext:
+          #   privileged: true
+      # securityContext:
+      #   supplementalGroups: [RENDER_GROUP_ID]
+      volumes:
+        - name: tmp
+          emptyDir: {}
+
+        # Example: Intel or AMD (VAAPI).
+        # - name: dri
+        #   hostPath:
+        #     path: /dev/dri

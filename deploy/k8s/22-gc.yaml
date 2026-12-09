@@ -1,0 +1,27 @@
+# Garbage collector. It removes old incomplete uploads and old rooms once a day.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gc
+  namespace: pulga
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: gc
+  template:
+    metadata:
+      labels:
+        app: gc
+    spec:
+      # A Service named "backend" makes Kubernetes add a BACKEND_PORT variable
+      # with a tcp:// value. Service links are off to prevent that conflict.
+      enableServiceLinks: false
+      containers:
+        - name: gc
+          image: ghcr.io/example/pulga/gc:CHANGE_ME_COMMIT_SHA
+          envFrom:
+            - configMapRef:
+                name: pulga-config
+            - secretRef:
+                name: pulga-secrets

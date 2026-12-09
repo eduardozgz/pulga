@@ -1,0 +1,13 @@
+# The certificate Secret must be in the same namespace as the Gateway.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: pulga-example-com
+  namespace: gateway
+spec:
+  secretName: pulga-example-com-tls
+  issuerRef:
+    name: letsencrypt-prod
+    kind: ClusterIssuer
+  dnsNames:
+    - pulga.example.com

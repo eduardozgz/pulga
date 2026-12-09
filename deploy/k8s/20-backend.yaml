@@ -1,0 +1,53 @@
+# REST API, authentication and WebSocket gateway.
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+  namespace: pulga
+spec:
+  selector:
+    app: backend
+  ports:
+    - port: 3000
+      targetPort: 3000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: pulga
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+    spec:
+      # A Service named "backend" makes Kubernetes add a BACKEND_PORT variable
+      # with a tcp:// value. Service links are off to prevent that conflict.
+      enableServiceLinks: false
+      containers:
+        - name: backend
+          # The CI pipeline tags each image with the commit SHA.
+          image: ghcr.io/example/pulga/backend:CHANGE_ME_COMMIT_SHA
+          envFrom:
+            - configMapRef:
+                name: pulga-config
+            - secretRef:
+                name: pulga-secrets
+          ports:
+            - containerPort: 3000
+          # The backend has no health endpoint. A TCP check is used.
+          readinessProbe:
+            tcpSocket:
+              port: 3000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: 3000
+            initialDelaySeconds: 30
+            periodSeconds: 20

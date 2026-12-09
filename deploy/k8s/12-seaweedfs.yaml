@@ -1,0 +1,75 @@
+# SeaweedFS with the S3 gateway. It stores the upload parts and the HLS output.
+# The application creates the buckets "uploads" and "hls" when it starts.
+apiVersion: v1
+kind: Service
+metadata:
+  name: seaweedfs
+  namespace: pulga
+spec:
+  selector:
+    app: seaweedfs
+  ports:
+    - name: s3
+      port: 8333
+      targetPort: 8333
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: seaweedfs
+  namespace: pulga
+spec:
+  serviceName: seaweedfs
+  replicas: 1
+  selector:
+    matchLabels:
+      app: seaweedfs
+  template:
+    metadata:
+      labels:
+        app: seaweedfs
+    spec:
+      containers:
+        - name: seaweedfs
+          # Pin an exact version for production. A node does not pull a newer
+          # image for a floating tag.
+          image: chrislusf/seaweedfs:latest
+          command: ["weed"]
+          args:
+            - server
+            - -s3
+            - -s3.config=/etc/seaweedfs/s3.json
+            - -dir=/data
+            # The number of volumes is the free disk space divided by the
+            # volume size (default 30 GB). The first collection that writes
+            # takes all of them, and a bucket can get none. The entrypoint of
+            # the image sets volumes of 1 GB, but this command does not use it.
+            - -volume.max=0
+            - -master.volumeSizeLimitMB=1024
+          ports:
+            - name: s3
+              containerPort: 8333
+          readinessProbe:
+            tcpSocket:
+              port: 8333
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: s3-config
+              mountPath: /etc/seaweedfs
+              readOnly: true
+      volumes:
+        - name: s3-config
+          secret:
+            secretName: seaweedfs-s3-config
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            # Set the size for your media library.
+            storage: 100Gi

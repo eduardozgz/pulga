@@ -1,0 +1,3 @@
+# Real secret manifests. Only the *.example.yaml templates go to the repository.
+secrets/*.yaml
+!secrets/*.example.yaml

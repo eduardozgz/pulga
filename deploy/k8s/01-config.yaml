@@ -1,0 +1,35 @@
+# Non-secret configuration. All application containers load this ConfigMap.
+# The variable names are the same as in .env.example.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: pulga-config
+  namespace: pulga
+data:
+  NODE_ENV: production
+  LOG_LEVEL: info
+
+  BACKEND_PORT: "3000"
+
+  # Public URLs. The gateway sends /api to the backend and removes the prefix.
+  FRONTEND_BASE_URL: https://pulga.example.com
+  BACKEND_BASE_URL: https://pulga.example.com/api
+
+  # The frontend image is built for one backend address. The value is the
+  # build argument VITE_BACKEND_BASE_URL (in the CI, a repository variable).
+  # It must be the same address as BACKEND_BASE_URL. A value here has no
+  # effect on a built image.
+
+  # DB_URI and REDIS_URL have a password, so they are in the Secret.
+
+  # Public address of the HLS bucket. The players read the HLS files from
+  # here. With the bundled SeaweedFS, it is the /hls/ route of the Gateway.
+  # With an external provider, it is the public address of the bucket or of
+  # its CDN, and the /hls/ route in 30-routes.yaml is not necessary.
+  S3_HLS_BUCKET_PUBLIC_BASE_URL: https://pulga.example.com/hls
+  # Optional. Video encoder of the worker: libx264, h264_nvenc or h264_vaapi.
+  # Without it, the worker tests each hardware encoder and uses the first one
+  # that works, or the software encoder (libx264).
+  # FFMPEG_ENCODER: libx264
+  # The connection URLs of the two buckets contain keys. They are in the
+  # Secret (secrets/pulga-secrets.example.yaml).

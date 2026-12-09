@@ -1,0 +1,123 @@
+# Network policies. Only the pods that need a service can connect to it.
+# MongoDB and Redis have a password. These rules are a second barrier
+# against other workloads in the cluster.
+#
+# The cluster must enforce NetworkPolicy. k3s does this by default (do not
+# install it with --disable-network-policy).
+#
+# The public traffic comes from the data plane pods of the Gateway. Change the
+# namespaces in the "from the Gateway" rules if your Gateway is in other ones.
+
+# Refuse every incoming connection that no other policy allows.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  namespace: pulga
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+---
+# MongoDB: the application, and the other members of the replica set.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mongo
+  namespace: pulga
+spec:
+  podSelector:
+    matchLabels:
+      app: mongo
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values: [backend, worker, gc, mongo]
+      ports:
+        - protocol: TCP
+          port: 27017
+---
+# Redis: the application only.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: redis
+  namespace: pulga
+spec:
+  podSelector:
+    matchLabels:
+      app: redis
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values: [backend, worker, gc]
+      ports:
+        - protocol: TCP
+          port: 6379
+---
+# SeaweedFS S3: the application, and the Gateway for the public /hls/ route.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: seaweedfs
+  namespace: pulga
+spec:
+  podSelector:
+    matchLabels:
+      app: seaweedfs
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values: [backend, worker, gc]
+        # From the Gateway
+        - namespaceSelector:
+            matchExpressions:
+              - key: kubernetes.io/metadata.name
+                operator: In
+                values: [gateway, nginx-gateway]
+      ports:
+        - protocol: TCP
+          port: 8333
+---
+# Backend and frontend: the Gateway only.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: public-services
+  namespace: pulga
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app
+        operator: In
+        values: [backend, frontend]
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        # From the Gateway
+        - namespaceSelector:
+            matchExpressions:
+              - key: kubernetes.io/metadata.name
+                operator: In
+                values: [gateway, nginx-gateway]
+      ports:
+        - protocol: TCP
+          port: 3000
+        - protocol: TCP
+          port: 80

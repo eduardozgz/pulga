@@ -1,0 +1,213 @@
+# MongoDB with authentication and a replica set (rs0), with one member.
+# Prisma needs a replica set for transactions.
+#
+# The start script prepares everything: the first pod starts the replica set
+# and creates the administrator and the user of the application. No manual
+# step and no job are necessary. The passwords and the key file are in the
+# Secret "mongo-auth".
+#
+# More members: increase "replicas". Each new pod adds itself to the replica
+# set. Use an odd number (3, 5), because a replica set needs a majority of
+# its members to accept writes. Then add every member to DB_URI:
+#   mongodb://USER:PASSWORD@mongo-0.mongo.pulga.svc.cluster.local:27017,mongo-1.mongo.pulga.svc.cluster.local:27017,mongo-2.mongo.pulga.svc.cluster.local:27017/pulga?replicaSet=rs0&authSource=pulga
+# Before you decrease "replicas", remove the member from the replica set
+# with rs.remove(), as the administrator on the primary.
+apiVersion: v1
+kind: Service
+metadata:
+  name: mongo
+  namespace: pulga
+spec:
+  # Headless Service. It gives the pod the stable name mongo-0.mongo.
+  clusterIP: None
+  # A pod must find its own name and the other members before it is ready:
+  # the start script uses these names for the replica set.
+  publishNotReadyAddresses: true
+  selector:
+    app: mongo
+  ports:
+    - port: 27017
+      targetPort: 27017
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mongo-start
+  namespace: pulga
+data:
+  start.sh: |
+    #!/bin/sh
+    # Start mongod with authentication, and prepare it:
+    # - The first pod (number 0) starts the replica set and creates the
+    #   administrator and the user of the application.
+    # - Each other pod adds itself to the replica set.
+    # The script is safe to run again on every start of a pod.
+    set -eu
+
+    # mongod refuses a key file that other users can read.
+    cp /etc/mongo-keyfile/keyfile /tmp/keyfile
+    chmod 400 /tmp/keyfile
+
+    # The number at the end of the pod name: 0 for mongo-0, 1 for mongo-1.
+    export MONGO_ORDINAL="${HOSTNAME##*-}"
+
+    prepare() {
+      until mongosh --quiet --eval 'db.adminCommand("ping")' >/dev/null 2>&1; do
+        sleep 1
+      done
+
+      if [ "$MONGO_ORDINAL" = "0" ]; then
+        # While no user exists, mongod accepts these commands from localhost only.
+        mongosh --quiet --eval '
+          const env = process.env;
+          if (!db.hello().setName) {
+            rs.initiate({ _id: "rs0", members: [{ _id: 0, host: env.MONGO_MEMBER_HOST }] });
+            print("Replica set started.");
+          }
+          // Wait until the replica set has a primary. A new member is a secondary
+          // for a moment before it becomes the primary, so wait for the result.
+          // After a restart, another member can be the primary. It has the users.
+          while (!db.hello().primary) sleep(500);
+          if (db.hello().primary !== db.hello().me) quit(0);
+          // This member won the election. It accepts writes a moment later.
+          while (!db.hello().isWritablePrimary) sleep(500);
+
+          const admin = db.getSiblingDB("admin");
+          try {
+            admin.createUser({ user: env.MONGO_ROOT_USERNAME, pwd: env.MONGO_ROOT_PASSWORD, roles: ["root"] });
+            print("Administrator created.");
+          } catch (e) {
+            // Unauthorized: an administrator exists already, so localhost has no special access.
+            if (e.codeName !== "Unauthorized") throw e;
+          }
+
+          admin.auth(env.MONGO_ROOT_USERNAME, env.MONGO_ROOT_PASSWORD);
+          const app = db.getSiblingDB(env.MONGO_APP_DATABASE);
+          if (!app.getUser(env.MONGO_APP_USERNAME)) {
+            app.createUser({
+              user: env.MONGO_APP_USERNAME,
+              pwd: env.MONGO_APP_PASSWORD,
+              roles: [{ role: "readWrite", db: env.MONGO_APP_DATABASE }],
+            });
+            print("Application user created.");
+          }
+        '
+      else
+        # Sign in on the replica set through the first pod. The shell finds the
+        # primary. Add this pod if it is not a member yet.
+        until mongosh --quiet "mongodb://$MONGO_FIRST_HOST/admin?replicaSet=rs0" \
+          -u "$MONGO_ROOT_USERNAME" -p "$MONGO_ROOT_PASSWORD" --eval '
+            const host = process.env.MONGO_MEMBER_HOST;
+            if (!rs.conf().members.some((m) => m.host === host)) {
+              rs.add(host);
+              print("Member added: " + host);
+            }
+          '; do
+          echo "The replica set is not reachable yet. Trying again."
+          sleep 3
+        done
+        # Wait until this member has the data and accepts connections.
+        until mongosh --quiet --eval 'quit(db.hello().secondary || db.hello().isWritablePrimary ? 0 : 1)' >/dev/null 2>&1; do
+          sleep 1
+        done
+      fi
+    }
+
+    ( prepare && echo "MongoDB is prepared." || echo "MongoDB preparation FAILED." ) &
+
+    # mongod replaces the shell and becomes process 1, so it gets the stop signal.
+    exec mongod --bind_ip_all --port 27017 --replSet rs0 --keyFile /tmp/keyfile
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mongo
+  namespace: pulga
+spec:
+  serviceName: mongo
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mongo
+  template:
+    metadata:
+      labels:
+        app: mongo
+    spec:
+      # Put each member on a different node when the cluster has sufficient
+      # nodes. Two members on one node stop together when that node stops.
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels:
+                    app: mongo
+      containers:
+        - name: mongo
+          image: mongo:8
+          command: ["sh", "/scripts/start.sh"]
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            # The address of this member in the replica set configuration.
+            - name: MONGO_MEMBER_HOST
+              value: $(POD_NAME).mongo.pulga.svc.cluster.local:27017
+            # The other pods find the replica set through the first pod.
+            - name: MONGO_FIRST_HOST
+              value: mongo-0.mongo.pulga.svc.cluster.local:27017
+            - name: MONGO_APP_DATABASE
+              value: pulga
+          envFrom:
+            - secretRef:
+                name: mongo-auth
+          ports:
+            - containerPort: 27017
+          # Ready when the user of the application can sign in. This is true
+          # only after the start script prepared the database.
+          readinessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - >-
+                  mongosh --quiet
+                  -u "$MONGO_APP_USERNAME" -p "$MONGO_APP_PASSWORD"
+                  --authenticationDatabase "$MONGO_APP_DATABASE"
+                  --eval "db.runCommand({ ping: 1 }).ok"
+                  "mongodb://localhost:27017/$MONGO_APP_DATABASE"
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 10
+          volumeMounts:
+            - name: data
+              mountPath: /data/db
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+            - name: keyfile
+              mountPath: /etc/mongo-keyfile
+              readOnly: true
+      volumes:
+        - name: scripts
+          configMap:
+            name: mongo-start
+        - name: keyfile
+          secret:
+            secretName: mongo-auth
+            items:
+              - key: keyfile
+                path: keyfile
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        # No storageClassName: the cluster default is used (local-path on k3s).
+        resources:
+          requests:
+            storage: 10Gi
