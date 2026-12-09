@@ -27,6 +27,8 @@ export const CHUNK_START_DELAY_MS = 250; // Delay before starting each chunk upl
 export const UPLOAD_STATUS_INTERVAL_MS = 1000; // How often the card is updated
 export const UPLOAD_SPEED_WINDOW_MS = 10_000; // Speed = bytes sent in this time
 export const UPLOAD_SPEED_MIN_WINDOW_MS = 3000; // No speed before this time
+export const PART_MAX_ATTEMPTS = 5; // How many times one part is sent before the upload stops
+export const PART_RETRY_FIRST_DELAY_MS = 1000; // Wait before the first retry. Each next wait is double.
 
 const performUpload = async (
   file: File,
@@ -37,9 +39,19 @@ const performUpload = async (
   const { onProgress, onStart, onUploadIdCreated, onComplete, onError } =
     callbacks;
 
+  // Aborted by a cancel of the caller, and when the upload stops with an
+  // error, so that the other parts stop being sent
+  const stopController = new AbortController();
+  const stop = () => stopController.abort();
+  abortSignal?.addEventListener("abort", stop);
+  if (abortSignal?.aborted) stop();
+  const signal = stopController.signal;
+  // A function, because a cancel can come between two checks
+  const isStopped = () => signal.aborted;
+
   try {
     // Check if already cancelled
-    if (abortSignal?.aborted) {
+    if (isStopped()) {
       throw new Error("Upload cancelled");
     }
 
@@ -61,7 +73,7 @@ const performUpload = async (
     }
 
     // Check cancellation after network request
-    if (abortSignal?.aborted) {
+    if (isStopped()) {
       throw new Error("Upload cancelled");
     }
 
@@ -106,7 +118,7 @@ const performUpload = async (
     // Helper to upload a single chunk
     const uploadChunk = async (chunkIndex: number) => {
       // Check cancellation
-      if (abortSignal?.aborted) {
+      if (isStopped()) {
         throw new Error("Upload cancelled");
       }
 
@@ -117,18 +129,43 @@ const performUpload = async (
       // Calculate SHA256 for this chunk
       const sha256sum = await calculateSHA256(chunk);
 
-      // Upload the chunk with progress tracking
-      await rawApi.uploads.uploadPart(
-        definedUploadId,
-        chunkIndex,
-        chunk,
-        sha256sum,
-        (progress) => {
-          chunkBytesSent.set(chunkIndex, (progress / 100) * chunk.size);
+      // Upload the chunk with progress tracking. An attempt that got no answer
+      // or a server error, for example while the backend restarts, is tried
+      // again after a short wait. Another answer, like 404 after a delete,
+      // would not change.
+      for (let attempt = 1; ; attempt++) {
+        try {
+          await rawApi.uploads.uploadPart(
+            definedUploadId,
+            chunkIndex,
+            chunk,
+            sha256sum,
+            (progress) => {
+              chunkBytesSent.set(chunkIndex, (progress / 100) * chunk.size);
+              reportProgress();
+            },
+            signal,
+          );
+          break;
+        } catch (error) {
+          const status =
+            error instanceof Error && "status" in error ? error.status : null;
+          const canRetry =
+            typeof status === "number" && (status === 0 || status >= 500);
+          if (!canRetry || isStopped() || attempt >= PART_MAX_ATTEMPTS)
+            throw error;
+
+          // The bytes of the failed attempt are sent again
+          chunkBytesSent.delete(chunkIndex);
           reportProgress();
-        },
-        abortSignal,
-      );
+          const delay = PART_RETRY_FIRST_DELAY_MS * 2 ** (attempt - 1);
+          await new Promise((resolve) => setTimeout(resolve, delay));
+
+          if (isStopped()) {
+            throw new Error("Upload cancelled");
+          }
+        }
+      }
 
       // Remove from progress tracking after completion
       chunkBytesSent.delete(chunkIndex);
@@ -172,7 +209,7 @@ const performUpload = async (
       }
 
       // Check cancellation
-      if (abortSignal?.aborted) {
+      if (isStopped()) {
         throw new Error("Upload cancelled");
       }
 
@@ -181,7 +218,7 @@ const performUpload = async (
           // When a chunk finishes, start the next one with a delay
           while (chunkIndex < chunksToUpload.length) {
             // Check cancellation
-            if (abortSignal?.aborted) {
+            if (isStopped()) {
               throw new Error("Upload cancelled");
             }
 
@@ -212,8 +249,11 @@ const performUpload = async (
 
     return uploadId;
   } catch (error) {
+    stop();
     onError?.(error as Error);
     throw error;
+  } finally {
+    abortSignal?.removeEventListener("abort", stop);
   }
 };
 
@@ -232,6 +272,8 @@ export const uploadFile = async (
     | Omit<UploadProgress, "uploadSpeed" | "timeRemaining">
     | undefined;
   let samples: { time: number; bytes: number }[] = [];
+  // A part still in flight must not change the card after the upload ended
+  let ended = false;
 
   // The speed is measured over the last seconds, not between two progress
   // events: the browser sends progress events in bursts, often several in the
@@ -279,12 +321,14 @@ export const uploadFile = async (
         updateUpload({ id });
       },
       onProgress: (progress) => {
+        if (ended) return;
         const isFirst = !latestProgress;
         latestProgress = progress;
         // Show at once the bytes that the server has when resuming
         if (isFirst) updateStatus();
       },
       onComplete: () => {
+        ended = true;
         clearInterval(statusInterval);
         updateUpload((prev) => ({
           status: {
@@ -294,6 +338,7 @@ export const uploadFile = async (
         }));
       },
       onError: () => {
+        ended = true;
         clearInterval(statusInterval);
         updateUpload((prev) => ({
           status: {

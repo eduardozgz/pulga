@@ -76,25 +76,43 @@ export class UploadService {
           Key: UploadService.getPartS3Key(upload, index),
         }),
       );
-      if (upload.uploadedParts.includes(index)) {
-        await db.upload.update({
-          where: { id },
-          data: {
-            uploadedParts: upload.uploadedParts.filter((i) => i !== index),
-          },
-        });
-      }
+      await UploadService.updateUploadedParts(id, "$pull", index);
       throw new KnownError("BAD_REQUEST");
     }
 
-    await db.upload.update({
-      where: { id },
-      data: {
-        uploadedParts: { push: index },
-      },
-    });
+    // A part sent again (a retry after a lost answer) is listed once
+    await UploadService.updateUploadedParts(id, "$addToSet", index);
 
     return upload;
+  }
+
+  /**
+   * Add a part to the list of stored parts, or remove it, in one atomic
+   * update. The list read at the start of a request is old by the time the
+   * part is stored, so two requests for the same part that end together
+   * would both add it, and a removal could undo the parts stored meanwhile.
+   */
+  private static async updateUploadedParts(
+    id: string,
+    change: "$addToSet" | "$pull",
+    index: number,
+  ) {
+    const result = await db.$runCommandRaw({
+      update: "upload",
+      updates: [
+        {
+          q: { _id: { $oid: id } },
+          u: {
+            [change]: { uploadedParts: { $numberLong: String(index) } },
+            // A raw command does not set @updatedAt, which the cleanup reads
+            $set: { updatedAt: { $date: new Date().toISOString() } },
+          },
+        },
+      ],
+    });
+
+    // The upload was deleted while the part was sent
+    if (result.n === 0) throw new KnownError("NOT_FOUND");
   }
 
   static async getPart(

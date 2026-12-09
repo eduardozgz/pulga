@@ -154,9 +154,13 @@ const rawApi = {
             return;
           }
 
-          // Listen for abort signal
-          abortSignal.addEventListener("abort", () => {
+          // Listen for abort signal while the request runs
+          const onAbort = () => {
             xhr.abort();
+          };
+          abortSignal.addEventListener("abort", onAbort);
+          xhr.addEventListener("loadend", () => {
+            abortSignal.removeEventListener("abort", onAbort);
           });
         }
 
@@ -173,13 +177,15 @@ const rawApi = {
           if (xhr.status >= 200 && xhr.status < 300) {
             resolve();
           } else {
-            reject(new Error(`Upload failed with status ${xhr.status}`));
+            const error = new Error(`Upload failed with status ${xhr.status}`);
+            reject(Object.assign(error, { status: xhr.status }));
           }
         });
 
-        // Setup error handler
+        // Setup error handler. Status 0 means that no answer came.
         xhr.addEventListener("error", () => {
-          reject(new Error("Network error occurred during upload"));
+          const error = new Error("Network error occurred during upload");
+          reject(Object.assign(error, { status: 0 }));
         });
 
         // Setup abort handler
