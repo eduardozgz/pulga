@@ -38,11 +38,20 @@ import { formatTime, getBufferedRanges, toggleFullscreen } from "./utils";
 export type { SettingsMenuItem } from "./settings/index";
 export { SettingsHeader } from "./settings/SettingsHeader";
 
+// Seconds of drift from syncPosition. Above a seek threshold the video jumps
+// (a start uses the lower one). Above the rate threshold it changes its speed.
+const SYNC_INTERVAL_MS = 1000;
+const SYNC_START_SEEK_THRESHOLD = 0.1;
+const SYNC_SEEK_THRESHOLD = 0.5;
+const SYNC_RATE_THRESHOLD = 0.05;
+const SYNC_RATE_CHANGE = 0.05;
+
 export default function Player({
   src,
   loading = false,
   playing = false,
   timestamp = 0,
+  syncPosition,
   disablePlayingChange = false,
   disableTimestampChange = false,
   onPlayingChange: onPlayingChangeProp,
@@ -133,13 +142,56 @@ export default function Player({
     }
   }, [playing]);
 
+  const startSyncPendingRef = useRef(true);
+
   // Handle timestamp changes from props
   useEffect(() => {
     const video = videoRef.current;
     if (!video || isSeeking) return;
 
     video.currentTime = timestamp;
+    startSyncPendingRef.current = true;
   }, [timestamp, isSeeking, loading]);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !syncPosition || loading || isSeeking) return;
+
+    const sync = () => {
+      if (
+        video.paused ||
+        video.seeking ||
+        video.readyState < HTMLMediaElement.HAVE_FUTURE_DATA
+      ) {
+        return;
+      }
+
+      const target = Math.max(0, syncPosition());
+      const drift = video.currentTime - target;
+      const seekThreshold = startSyncPendingRef.current
+        ? SYNC_START_SEEK_THRESHOLD
+        : SYNC_SEEK_THRESHOLD;
+      startSyncPendingRef.current = false;
+
+      let rate = 1;
+      if (Math.abs(drift) > seekThreshold) {
+        video.currentTime = target;
+      } else if (Math.abs(drift) > SYNC_RATE_THRESHOLD) {
+        rate = drift > 0 ? 1 - SYNC_RATE_CHANGE : 1 + SYNC_RATE_CHANGE;
+      }
+      if (video.playbackRate !== rate) {
+        video.playbackRate = rate;
+      }
+    };
+
+    video.addEventListener("playing", sync);
+    const interval = setInterval(sync, SYNC_INTERVAL_MS);
+
+    return () => {
+      video.removeEventListener("playing", sync);
+      clearInterval(interval);
+    };
+  }, [syncPosition, loading, isSeeking]);
 
   // Handle playback state changes
   useEffect(() => {

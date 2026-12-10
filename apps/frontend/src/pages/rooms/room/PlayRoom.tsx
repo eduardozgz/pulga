@@ -69,6 +69,11 @@ export default function PlayRoom({
     [roomManager.state.timestamp, issueTime, hlsUrl],
   );
 
+  const syncPosition = useCallback(
+    () => getStatePosition(roomManager.state),
+    [roomManager.state],
+  );
+
   const handlePlayingChange = useCallback(
     (playing: boolean) => {
       // The player also reports the play/pause that the room state caused
@@ -125,6 +130,7 @@ export default function PlayRoom({
           src={hlsUrl ?? ""}
           loading={!hlsUrl}
           timestamp={actualTimestamp}
+          syncPosition={syncPosition}
           playing={roomManager.state.playing}
           disablePlayingChange={!canModifyPlaying}
           disableTimestampChange={!canModifyTimestamp}

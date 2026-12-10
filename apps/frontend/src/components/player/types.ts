@@ -7,6 +7,11 @@ export interface PlayerProps {
   playing?: boolean;
   onPlayingChange?: (playing: boolean) => void;
   timestamp?: number;
+  /**
+   * The position in seconds where the video must be now. While the video
+   * plays, the player follows it.
+   */
+  syncPosition?: () => number;
   disablePlayingChange?: boolean;
   onTimestampChange?: (timestamp: number) => void;
   disableTimestampChange?: boolean;
