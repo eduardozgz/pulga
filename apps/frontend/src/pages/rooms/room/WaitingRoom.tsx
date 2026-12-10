@@ -5,8 +5,8 @@ import { useTranslation } from "react-i18next";
 
 import type { Room } from "@app/common/schemas/room";
 
+import RandomGradient from "~/components/RandomGradient";
 import { api } from "~/lib/api";
-import { useRandomGradient } from "~/lib/randomGradient";
 import { useMovieTags } from "~/lib/useMovieTags";
 import Poster from "~/pages/movies/components/Poster";
 import Chat from "./components/Chat";
@@ -19,7 +19,6 @@ interface WaitingRoomProps {
 export default function WaitingRoom({ room }: WaitingRoomProps) {
   const { i18n, t } = useTranslation();
   const { setInputRef, inputRef, submitMessage } = useChatInputState();
-  const randomGradient = useRandomGradient(room.id);
   const movieQuery = useQuery({
     ...api.movies.get.queryOptions(room.movieId ?? ""),
     enabled: !!room.movieId,
@@ -38,19 +37,14 @@ export default function WaitingRoom({ room }: WaitingRoomProps) {
   return (
     <div className="flex h-[calc(100dvh-88px)] grow flex-col">
       <div
-        className="relative -mt-24 max-h-[300px] min-h-[300px] grow bg-center bg-no-repeat"
+        className="relative -mt-24 max-h-[300px] min-h-[300px] grow overflow-hidden bg-cover bg-center bg-no-repeat"
         style={
           tmdbMovieQuery.data?.backdropUrl
-            ? {
-                backgroundImage: `url(${tmdbMovieQuery.data.backdropUrl})`,
-                backgroundSize: "cover",
-              }
-            : {
-                backgroundImage: randomGradient,
-                backgroundBlendMode: "screen",
-              }
+            ? { backgroundImage: `url(${tmdbMovieQuery.data.backdropUrl})` }
+            : undefined
         }
       >
+        {!tmdbMovieQuery.data?.backdropUrl && <RandomGradient seed={room.id} />}
         <div className="absolute bottom-0 h-[130px] w-full bg-linear-to-t/shorter from-[#1e1e1e] to-transparent"></div>
       </div>
       <div className="z-2 flex min-h-[150px] bg-[#1e1e1e]">

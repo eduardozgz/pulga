@@ -7,8 +7,8 @@ import { useTranslation } from "react-i18next";
 
 import type { Room } from "@app/common/schemas/room";
 
+import RandomGradient from "~/components/RandomGradient";
 import { api } from "~/lib/api";
-import { useRandomGradient } from "~/lib/randomGradient";
 import { useMovieTags } from "~/lib/useMovieTags";
 import Poster from "~/pages/movies/components/Poster";
 
@@ -21,7 +21,6 @@ interface RoomCardProps {
 const RoomCard = forwardRef<HTMLDivElement, RoomCardProps>(
   ({ room, onFocus, onMouseEnter }, forwardedRef) => {
     const { t } = useTranslation();
-    const randomGradient = useRandomGradient(room.id);
     const { i18n } = useTranslation();
 
     const { data: movie } = useQuery({
@@ -64,19 +63,15 @@ const RoomCard = forwardRef<HTMLDivElement, RoomCardProps>(
           gradientSeed={room.id}
         />
         <div
-          className="relative -mt-24 max-h-[300px] min-h-[300px] grow bg-center bg-no-repeat sm:hidden"
+          className="relative -mt-24 max-h-[300px] min-h-[300px] grow overflow-hidden bg-cover bg-center bg-no-repeat sm:hidden"
           style={
             tmdbMovie?.backdropUrl
-              ? {
-                  backgroundImage: `url(${tmdbMovie.backdropUrl})`,
-                  backgroundSize: "cover",
-                }
-              : {
-                  backgroundImage: randomGradient,
-                  backgroundBlendMode: "screen",
-                }
+              ? { backgroundImage: `url(${tmdbMovie.backdropUrl})` }
+              : undefined
           }
-        />
+        >
+          {!tmdbMovie?.backdropUrl && <RandomGradient seed={room.id} />}
+        </div>
 
         <CardContent className="flex flex-1 flex-col gap-2 p-4">
           {/* Title + Room Name */}
