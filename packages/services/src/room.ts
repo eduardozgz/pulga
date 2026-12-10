@@ -203,6 +203,8 @@ export class RoomService {
       roomSchema.gatewayPubSubChannel(roomId),
       { id: "room:users", payload: await this.getUsers(roomId) },
     );
+
+    RoomService.publishListChange(roomId);
   }
 
   static async leave(userId: string, roomId: string): Promise<void> {
@@ -229,6 +231,7 @@ export class RoomService {
     );
 
     RoomService.updateLastActivity(roomId);
+    RoomService.publishListChange(roomId);
   }
 
   static async getUsers(
@@ -308,6 +311,10 @@ export class RoomService {
     );
 
     RoomService.updateLastActivity(roomId);
+
+    if (stateToSave.onWaitingRoom !== currentState.onWaitingRoom) {
+      RoomService.publishListChange(roomId);
+    }
   }
 
   // The name and image of the users that write in a chat. Without it, each

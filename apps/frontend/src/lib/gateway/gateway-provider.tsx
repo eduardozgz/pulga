@@ -61,6 +61,12 @@ export default function GatewayProvider({
         void queryClient.invalidateQueries({
           queryKey: api.rooms.getMany.queryKey({}),
         });
+        void queryClient.invalidateQueries({
+          queryKey: api.rooms.getUsers.queryKey(data.payload.roomId),
+        });
+        void queryClient.invalidateQueries({
+          queryKey: api.rooms.getState.queryKey(data.payload.roomId),
+        });
       } else if (data.id.startsWith(roomSchema.GATEWAY_EVENT_ID_PREFIX)) {
         roomManager._handleMessage(data);
       }
