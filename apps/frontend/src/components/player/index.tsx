@@ -281,7 +281,16 @@ export default function Player({
 
   // Play/pause handler
   useEventListener("play", () => onPlayingChange?.(true), videoRef);
-  useEventListener("pause", () => onPlayingChange?.(false), videoRef);
+  useEventListener(
+    "pause",
+    () => {
+      // The pause that comes with "ended" would pause a room for the others
+      // a moment before their own end
+      if (videoRef.current?.ended) return;
+      onPlayingChange?.(false);
+    },
+    videoRef,
+  );
 
   // Fullscreen change handlers (standard and webkit for iOS)
   useEventListener(
