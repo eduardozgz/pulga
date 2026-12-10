@@ -18,6 +18,7 @@ export class MovieService {
    *   "JohnWickChapter2 2017 BDRip x264.mp4" -> "John Wick Chapter 2 (2017)"
    *   "Up2009Movie.BluRay.1080p.mp4" -> "Up (2009)"
    *   "InsideOut.2015.BDRip.x264.mp4" -> "Inside Out (2015)"
+   *   "Tarde.de.Lluvia.2019.mkv" -> "Tarde de Lluvia (2019)"
    */
   private static cleanupFilename(filename: string): [string, number | null] {
     // Remove file extension
@@ -74,12 +75,6 @@ export class MovieService {
 
     // Remove extra whitespace and trim
     name = name.replace(/\s+/g, " ").trim();
-
-    // Capitalize first letter of each word
-    name = name
-      .split(" ")
-      .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
-      .join(" ");
 
     // The name was only a year, so it is the title ("1917.mkv")
     if (!name && year) return [year, null];
