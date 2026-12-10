@@ -2,11 +2,16 @@ import { useEffect, useMemo, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import useWebSocket, { ReadyState } from "react-use-websocket-lite";
 
-import { gatewayEventSchemaSub } from "@app/common/schemas/geteway";
+import { hasPermission, Permission } from "@app/common/permissions";
+import {
+  gatewayEventSchemaSub,
+  gatewayRefusedCloseCodes,
+} from "@app/common/schemas/geteway";
 import { roomSchema } from "@app/common/schemas/room";
 
 import { env } from "~/env";
 import { api } from "../api";
+import { authClient } from "../auth";
 import { showError } from "../showError";
 import { GatewayContext } from "./gateway";
 import { useRoomManager } from "./use-room-manager";
@@ -31,9 +36,19 @@ export default function GatewayProvider({
     return url.toString();
   }, []);
 
+  // The server refuses a user that is not signed in or not activated, so
+  // connect only for the others. It connects when the session changes.
+  const { data: session } = authClient.useSession();
+  const canConnect =
+    !!session && hasPermission(session.user.permissions, Permission.BASIC);
+
   const { sendMessage, readyState } = useWebSocket({
     url,
-    shouldReconnect: true,
+    connect: canConnect,
+    // A refused connection opens and then closes, and the open resets the
+    // count of attempts. So stop on the close codes of a refusal.
+    shouldReconnect: (event) =>
+      !Object.values(gatewayRefusedCloseCodes).includes(event.code),
     reconnectInterval: 1000,
     maxReconnectAttempts: 10,
     onError: (error: unknown) => {

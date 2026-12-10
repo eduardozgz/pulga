@@ -1,5 +1,6 @@
 import { z } from "zod/v4";
 
+import type { KnownErrorNames } from "../error-names";
 import { roomSchema } from "./room";
 
 export const gatewayEventSchemaPub = z.discriminatedUnion("id", [
@@ -23,3 +24,12 @@ export const gatewayEventSchemaSub = z.discriminatedUnion("id", [
 ]);
 
 export type GatewayEventSub = z.infer<typeof gatewayEventSchemaSub>;
+
+// Close codes of a connection that the server refuses. The client does not
+// reconnect after one of them, because the next try gets the same answer.
+export const gatewayRefusedCloseCodes: Partial<
+  Record<KnownErrorNames, number>
+> = {
+  UNAUTHORIZED: 4401,
+  FORBIDDEN: 4403,
+};

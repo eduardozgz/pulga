@@ -8,6 +8,8 @@ import QueryString from "qs";
 import { WebSocketServer } from "ws";
 
 import { auth } from "@app/auth";
+import { KnownError } from "@app/common/errors";
+import { gatewayRefusedCloseCodes } from "@app/common/schemas/geteway";
 import logger from "@app/logger";
 import { GatewayService } from "@app/services/gateway";
 
@@ -65,7 +67,14 @@ wss.on(
       .onConnection(socket, req)
       .catch((error) => {
         logger.error("Failed to handle WebSocket connection:", error);
-        socket.close();
+        if (
+          error instanceof KnownError &&
+          gatewayRefusedCloseCodes[error.message]
+        ) {
+          socket.close(gatewayRefusedCloseCodes[error.message], error.message);
+        } else {
+          socket.close();
+        }
       }),
 );
 
