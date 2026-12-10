@@ -51,11 +51,13 @@ export default function Poster({
       onClick={onClick}
     >
       {children ??
-        (!movie?.tmdbId && (
+        (!tmdbMovie?.posterUrl && (
           <div className="relative h-full w-full">
-            <div className="absolute top-0 right-0 bottom-0 left-0 flex flex-col items-center justify-center gap-2">
-              <span className="text-4xl mix-blend-overlay">?</span>
-            </div>
+            {!movie?.tmdbId && (
+              <div className="absolute top-0 right-0 bottom-0 left-0 flex flex-col items-center justify-center gap-2">
+                <span className="text-4xl mix-blend-overlay">?</span>
+              </div>
+            )}
 
             <div className="absolute right-0 bottom-0 left-0 flex flex-col items-center justify-center gap-1 pb-2">
               <span className="max-w-full overflow-hidden px-2 text-sm text-ellipsis whitespace-nowrap text-white mix-blend-overlay">
