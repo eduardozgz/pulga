@@ -101,7 +101,7 @@ export default function PlayRoom({
   );
   // Handle video ended
   const handleEnded = useCallback(() => {
-    if (!canModifyPlaying) return;
+    if (!isOwner) return;
 
     roomManager.setState({
       onWaitingRoom: true,
@@ -109,7 +109,7 @@ export default function PlayRoom({
       timestamp: 0,
       timestampIssueDate: new Date(),
     });
-  }, [canModifyPlaying, roomManager]);
+  }, [isOwner, roomManager]);
 
   // Define chat settings menu item
   const chatSettingsMenuItem: SettingsMenuItem = useMemo(

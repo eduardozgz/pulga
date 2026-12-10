@@ -4,6 +4,7 @@ import type { WebSocket } from "ws";
 import type { z } from "zod/v4";
 
 import type { GatewayHandler } from "@app/services/gateway";
+import { KnownError } from "@app/common/errors";
 import { roomSchema } from "@app/common/schemas/room";
 import { GatewayService } from "@app/services/gateway";
 import { RoomService } from "@app/services/room";
@@ -88,12 +89,44 @@ export const getRoomState = async (req: Request, res: Response) => {
 };
 
 const socketsRoom = new Map<WebSocket, string>();
+
+const sendRefusal = (
+  socket: WebSocket,
+  event: z.infer<typeof roomSchema.gateway.error.sub>["payload"]["event"],
+  roomId: string,
+  error: KnownError,
+) => {
+  socket.send(
+    JSON.stringify({
+      id: "room:error",
+      payload: { event, roomId, error: error.message },
+    } satisfies z.infer<typeof roomSchema.gateway.error.sub>),
+  );
+};
+
+const sendState = async (socket: WebSocket, roomId: string) => {
+  socket.send(
+    JSON.stringify({
+      id: "room:state",
+      payload: await RoomService.getState(roomId),
+    } satisfies z.infer<typeof roomSchema.gateway.state.sub>),
+  );
+};
+
 export const handleRoomGatewayEvent: GatewayHandler = {
   incomingMessage: async (socket, { id, payload }, userId) => {
     switch (id) {
       case "room:join": {
         // Throws NOT_FOUND for a deleted or unknown room
-        await RoomService.get(payload.roomId);
+        try {
+          await RoomService.get(payload.roomId);
+        } catch (error) {
+          if (error instanceof KnownError) {
+            sendRefusal(socket, id, payload.roomId, error);
+            return;
+          }
+          throw error;
+        }
 
         GatewayService.getInstance().subscribe(
           socket,
@@ -104,12 +137,7 @@ export const handleRoomGatewayEvent: GatewayHandler = {
 
         socketsRoom.set(socket, payload.roomId);
 
-        socket.send(
-          JSON.stringify({
-            id: "room:state",
-            payload: await RoomService.getState(payload.roomId),
-          } satisfies z.infer<typeof roomSchema.gateway.state.sub>),
-        );
+        await sendState(socket, payload.roomId);
 
         break;
       }
@@ -144,7 +172,18 @@ export const handleRoomGatewayEvent: GatewayHandler = {
         const roomId = socketsRoom.get(socket);
         if (!roomId) return;
 
-        await RoomService.updateState(roomId, payload, userId);
+        try {
+          await RoomService.updateState(roomId, payload, userId);
+        } catch (error) {
+          if (error instanceof KnownError) {
+            sendRefusal(socket, id, roomId, error);
+
+            // The client already shows its own change
+            await sendState(socket, roomId);
+            return;
+          }
+          throw error;
+        }
         break;
       }
     }

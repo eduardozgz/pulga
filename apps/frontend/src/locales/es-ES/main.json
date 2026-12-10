@@ -333,6 +333,7 @@
         "notFound": "Esta sala no existe o ha sido eliminada",
         "backToRooms": "Volver a las salas",
         "deleted": "La sala ha sido eliminada",
+        "stateRefused": "No tienes permiso para cambiar la reproducción en esta sala",
         "roomTitle": "Sala «{{name}}»",
         "chat": {
           "placeholder": "Escribe tu mensaje y presiona Enter para enviar",

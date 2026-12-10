@@ -1,5 +1,7 @@
 import { z } from "zod/v4";
 
+import { KnownErrorNames } from "../error-names";
+
 const roomObjectSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -144,6 +146,19 @@ export const roomSchema = {
       sub: z.object({
         id: z.literal(`${GATEWAY_EVENT_ID_PREFIX}delete`),
         payload: z.void(),
+      }),
+    },
+    error: {
+      sub: z.object({
+        id: z.literal(`${GATEWAY_EVENT_ID_PREFIX}error`),
+        payload: z.object({
+          event: z.enum([
+            `${GATEWAY_EVENT_ID_PREFIX}join`,
+            `${GATEWAY_EVENT_ID_PREFIX}state`,
+          ]),
+          roomId: z.string(),
+          error: z.enum(KnownErrorNames),
+        }),
       }),
     },
     listStaleData: {

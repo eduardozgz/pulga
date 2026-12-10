@@ -1,6 +1,8 @@
 import type { z } from "zod/v4";
 import { useCallback, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import i18next from "i18next";
+import { enqueueSnackbar } from "notistack";
 import { v4 as uuidv4 } from "uuid";
 
 import type {
@@ -11,6 +13,7 @@ import type { roomSchema, stateObjectSchema } from "@app/common/schemas/room";
 
 import { api } from "../api";
 import { authClient } from "../auth";
+import { showError } from "../showError";
 
 export type RoomLog = (
   | z.infer<typeof roomSchema.gateway.join.sub>
@@ -73,6 +76,23 @@ export const useRoomManager = () => {
             break;
           case "room:delete":
             setDeleted(true);
+            break;
+          case "room:error":
+            if (data.payload.error === "NOT_FOUND") {
+              // The room page shows that the room does not exist
+              void queryClient.invalidateQueries({
+                queryKey: api.rooms.get.queryKey(data.payload.roomId),
+              });
+            } else if (
+              data.payload.event === "room:state" &&
+              data.payload.error === "FORBIDDEN"
+            ) {
+              enqueueSnackbar(i18next.t("page.rooms.room.stateRefused"), {
+                variant: "error",
+              });
+            } else {
+              showError(new Error(data.payload.error));
+            }
             break;
         }
       }

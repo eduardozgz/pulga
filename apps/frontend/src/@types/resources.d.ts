@@ -308,6 +308,7 @@ interface Resources {
             startSearching: "Start typing to search for movies";
             title: "Room Settings";
           };
+          stateRefused: "You do not have permission to change the playback in this room";
         };
         roomCard: {
           viewing: "Viewing";
