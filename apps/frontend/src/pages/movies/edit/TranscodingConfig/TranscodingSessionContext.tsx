@@ -26,7 +26,7 @@ export interface TranscodingSession {
   movieId: string;
   frozen: boolean;
   triggeredIds: ReadonlySet<string>;
-  completedIds: ReadonlySet<string>;
+  isReady: (output: { id: string; ready: boolean }) => boolean;
   progressById: Record<string, TranscodingProgress | undefined>;
   onPerform: (transcodingId: string) => void;
   onPerformMany: (transcodingIds: string[]) => void;
@@ -53,7 +53,17 @@ export function TranscodingSessionProvider({
   );
 
   const [triggeredIds, triggeredActions] = useSet<string>();
-  const [completedIds, completedActions] = useSet<string>();
+  // The ready flag of an output, when this page knows a newer value than the
+  // one that the editor loaded
+  const [readyById, setReadyById] = useState<Record<string, boolean>>({});
+  const setReady = useCallback((id: string, ready: boolean) => {
+    setReadyById((prev) => ({ ...prev, [id]: ready }));
+  }, []);
+  const isReady = useCallback(
+    (output: { id: string; ready: boolean }) =>
+      readyById[output.id] ?? output.ready,
+    [readyById],
+  );
   // Jobs that the server accepted from this page
   const [acceptedIds, acceptedActions] = useSet<string>();
 
@@ -92,7 +102,6 @@ export function TranscodingSessionProvider({
       if (transcodingIds.length === 0) return;
       for (const id of transcodingIds) {
         triggeredActions.add(id);
-        completedActions.remove(id);
         acceptedActions.remove(id);
       }
       setRefusedById((prev) =>
@@ -104,7 +113,11 @@ export function TranscodingSessionProvider({
         .then(() => performTranscodings(transcodingIds))
         .then(
           () => {
-            for (const id of transcodingIds) acceptedActions.add(id);
+            for (const id of transcodingIds) {
+              acceptedActions.add(id);
+              // The server cleared the ready flag before it started the job
+              setReady(id, false);
+            }
           },
           (error: unknown) => {
             const refused: TranscodingProgress = {
@@ -123,7 +136,7 @@ export function TranscodingSessionProvider({
           },
         );
     },
-    [performTranscodings, triggeredActions, completedActions, acceptedActions],
+    [performTranscodings, triggeredActions, acceptedActions, setReady],
   );
 
   const onPerform = useCallback(
@@ -148,11 +161,11 @@ export function TranscodingSessionProvider({
         .then((transcodings) => {
           triggeredActions.remove(transcodingId);
           if (transcodings.some((t) => t.id === transcodingId && t.ready)) {
-            completedActions.add(transcodingId);
+            setReady(transcodingId, true);
           }
         });
     },
-    [queryClient, movieId, triggeredActions, completedActions],
+    [queryClient, movieId, triggeredActions, setReady],
   );
 
   // A short job can end before the first progress request. Its progress then
@@ -161,7 +174,6 @@ export function TranscodingSessionProvider({
   const silentIds = [...acceptedIds]
     .filter((id) => triggeredIds.has(id) && !progressById[id])
     .join(",");
-  const markCompleted = completedActions.add;
   const removeTriggered = triggeredActions.remove;
   const removeAccepted = acceptedActions.remove;
   useEffect(() => {
@@ -176,7 +188,7 @@ export function TranscodingSessionProvider({
         .then((transcodings) => {
           for (const id of silentIds.split(",")) {
             if (transcodings.some((t) => t.id === id && t.ready)) {
-              markCompleted(id);
+              setReady(id, true);
               removeTriggered(id);
               removeAccepted(id);
             }
@@ -189,7 +201,7 @@ export function TranscodingSessionProvider({
     silentIds,
     queryClient,
     movieId,
-    markCompleted,
+    setReady,
     removeTriggered,
     removeAccepted,
   ]);
@@ -199,7 +211,7 @@ export function TranscodingSessionProvider({
       movieId,
       frozen,
       triggeredIds,
-      completedIds,
+      isReady,
       progressById,
       onPerform,
       onPerformMany,
@@ -211,7 +223,7 @@ export function TranscodingSessionProvider({
       movieId,
       frozen,
       triggeredIds,
-      completedIds,
+      isReady,
       progressById,
       onPerform,
       onPerformMany,

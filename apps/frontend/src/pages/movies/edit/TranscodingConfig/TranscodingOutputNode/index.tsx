@@ -41,7 +41,7 @@ export function TranscodingOutputNode({
   const {
     frozen,
     triggeredIds,
-    completedIds,
+    isReady,
     progressById,
     onPerform,
     onCancel,
@@ -54,7 +54,7 @@ export function TranscodingOutputNode({
   const isActive =
     triggeredIds.has(data.id) || (progress !== undefined && !progress.error);
 
-  const isCompleted = completedIds.has(data.id) || data.ready;
+  const isCompleted = !isActive && isReady(data);
   const hasFailed = !isCompleted && failureMessage !== null;
   const isTranscoding = isActive && !isCompleted && !hasFailed;
 

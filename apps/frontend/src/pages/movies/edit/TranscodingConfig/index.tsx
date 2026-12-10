@@ -98,12 +98,10 @@ function TranscodingConfigInner({
     AppNodeType,
     AppEdgeType
   >();
-  const { onPerformMany, frozen, triggeredIds, completedIds, progressById } =
+  const { onPerformMany, frozen, triggeredIds, isReady, progressById } =
     useTranscodingSession();
   const readyCount = nodes.filter(
-    (n) =>
-      n.type === TranscodingOutputNodeType &&
-      (n.data.ready || completedIds.has(n.data.id)),
+    (n) => n.type === TranscodingOutputNodeType && isReady(n.data),
   ).length;
   const busy =
     isSaving ||
