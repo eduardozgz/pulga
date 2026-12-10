@@ -90,12 +90,22 @@ export function TranscodingSessionProvider({
     [refusedById, progressQueryData],
   );
 
+  // A refused change can mean that the movie was frozen in the meantime
+  const refetchFrozen = useCallback(() => {
+    void queryClient.invalidateQueries({
+      queryKey: api.transcoding.getFrozen.queryKey(movieId),
+    });
+  }, [queryClient, movieId]);
+
   // The worker reads the saved list. Saves run one after another, and a
   // start waits for the saves sent before it, so the worker finds the job.
   const savesRef = useRef<Promise<unknown>>(Promise.resolve());
-  const queueSave = useCallback((save: () => Promise<unknown>) => {
-    savesRef.current = savesRef.current.then(save).catch(() => undefined);
-  }, []);
+  const queueSave = useCallback(
+    (save: () => Promise<unknown>) => {
+      savesRef.current = savesRef.current.then(save).catch(refetchFrozen);
+    },
+    [refetchFrozen],
+  );
 
   const onPerformMany = useCallback(
     (transcodingIds: string[]) => {
@@ -133,10 +143,29 @@ export function TranscodingSessionProvider({
               ...prev,
               ...Object.fromEntries(transcodingIds.map((id) => [id, refused])),
             }));
+            refetchFrozen();
+            // The server starts the outputs one by one and clears the ready
+            // flag before it asks a worker. A refused start can have cleared
+            // some flags.
+            void queryClient
+              .fetchQuery(api.transcoding.get.queryOptions(movieId))
+              .then((saved) => {
+                for (const t of saved) {
+                  if (transcodingIds.includes(t.id)) setReady(t.id, t.ready);
+                }
+              });
           },
         );
     },
-    [performTranscodings, triggeredActions, acceptedActions, setReady],
+    [
+      performTranscodings,
+      triggeredActions,
+      acceptedActions,
+      setReady,
+      refetchFrozen,
+      queryClient,
+      movieId,
+    ],
   );
 
   const onPerform = useCallback(

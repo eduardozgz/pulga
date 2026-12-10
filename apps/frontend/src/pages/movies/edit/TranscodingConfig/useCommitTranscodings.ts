@@ -57,7 +57,7 @@ export function useCommitTranscodings({
   // Counter that increments on every successful save; SaveIndicator just
   // watches for changes, it doesn't need the real timestamp.
   const [savedAt, setSavedAt] = useState<number | null>(null);
-  const { queueSave } = useTranscodingSession();
+  const { queueSave, frozen } = useTranscodingSession();
   const { mutateAsync, isPending } = useMutation(
     api.transcoding.update.mutationOptions(movieId)({
       invalidate: false,
@@ -73,7 +73,7 @@ export function useCommitTranscodings({
   const lastSentRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || frozen) return;
     const serialized = stableStringify(derived);
 
     if (lastSentRef.current === null) {
@@ -86,7 +86,7 @@ export function useCommitTranscodings({
 
     lastSentRef.current = serialized;
     queueSave(() => mutateAsync(derived));
-  }, [ready, derived, mutateAsync, queueSave]);
+  }, [ready, frozen, derived, mutateAsync, queueSave]);
 
   return { isSaving: isPending, savedAt };
 }

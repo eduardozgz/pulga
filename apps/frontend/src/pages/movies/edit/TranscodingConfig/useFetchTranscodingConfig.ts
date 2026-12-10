@@ -10,6 +10,7 @@ import { mediaTypeMeta } from "./mediaTypeMeta";
 import { EMPTY_SETTINGS } from "./presets/helpers";
 import { StreamInputNodeType } from "./StreamInputNode";
 import { TranscodingOutputNodeType } from "./TranscodingOutputNode";
+import { useTranscodingSession } from "./TranscodingSessionContext";
 
 type UploadData = Awaited<ReturnType<typeof api.uploads.get.queryFn>>;
 type TranscodingData = Awaited<ReturnType<typeof api.transcoding.get.queryFn>>;
@@ -28,6 +29,7 @@ export function useFetchTranscodingConfig({
   movieId: string;
 }) {
   const queryClient = useQueryClient();
+  const { frozen } = useTranscodingSession();
   const [nodes, setNodes] = useState<AppNodeType[]>([]);
   const [edges, setEdges] = useState<AppEdgeType[]>([]);
   const [streams, setStreams] = useState<Stream[]>([]);
@@ -38,7 +40,9 @@ export function useFetchTranscodingConfig({
 
     void Promise.all([
       queryClient.ensureQueryData(api.uploads.get.queryOptions(uploadId)),
-      queryClient.ensureQueryData(api.transcoding.get.queryOptions(movieId)),
+      // Saves do not update the cached list, so read the saved outputs. A
+      // freeze reads them again, without the changes the server refused.
+      queryClient.fetchQuery(api.transcoding.get.queryOptions(movieId)),
     ]).then(([upload, transcodings]) => {
       if (cancelled) return;
 
@@ -52,7 +56,7 @@ export function useFetchTranscodingConfig({
     return () => {
       cancelled = true;
     };
-  }, [queryClient, uploadId, movieId]);
+  }, [queryClient, uploadId, movieId, frozen]);
 
   return { nodes, setNodes, edges, setEdges, streams, ready };
 }

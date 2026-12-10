@@ -141,7 +141,7 @@ export function TranscodingOutputNode({
 
       {/* Mounted only while open: Cancel drops the edits, and each opening
           starts from the node settings */}
-      {editOpen && (
+      {editOpen && !frozen && (
         <EditDialog
           open
           data={data}
