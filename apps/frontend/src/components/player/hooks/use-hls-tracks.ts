@@ -69,8 +69,21 @@ export function useHLSTracks(
         setActiveAudioTrackState(hls.audioTrack);
       };
 
-      const handleAudioTrackSwitch = (_event: string, data: { id: number }) => {
+      let wasAlternate = false;
+      const handleAudioTrackSwitch = (
+        _event: string,
+        data: { id: number; url: string },
+      ) => {
         setActiveAudioTrackState(data.id);
+
+        // Back from an alternate audio to the audio inside the stream (a
+        // stream without video), hls.js loads the stream again only after a
+        // seek
+        if (wasAlternate && !data.url && hls.media) {
+          const time = hls.media.currentTime;
+          hls.media.currentTime = time;
+        }
+        wasAlternate = !!data.url;
       };
 
       // Listen to various events to catch when tracks become available
