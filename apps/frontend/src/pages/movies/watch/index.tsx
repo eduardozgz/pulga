@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
+import { Button } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useTypedParams } from "react-router-typesafe-routes";
@@ -7,6 +8,9 @@ import LoadingScreen from "~/components/LoadingScreen";
 import PageBar from "~/components/PageBar";
 import Player from "~/components/player";
 import { api, rawApi } from "~/lib/api";
+import { attemptErrorTranslation } from "~/lib/attemptErrorTranslation";
+import { isKnownError } from "~/lib/isKnownError";
+import { pageShowsNotFound } from "~/lib/react-query";
 import { showError } from "~/lib/showError";
 import { routes } from "~/routes";
 
@@ -20,6 +24,7 @@ export default function WatchMovie() {
   // Get movie data
   const movieQuery = useQuery({
     ...api.movies.get.queryOptions(id),
+    ...pageShowsNotFound,
     enabled: !!id,
   });
   const movie = movieQuery.data;
@@ -33,6 +38,7 @@ export default function WatchMovie() {
   // Get transcodings for the movie
   const transcodingsQuery = useQuery({
     ...api.transcoding.get.queryOptions(id),
+    ...pageShowsNotFound,
     enabled: !!id,
   });
 
@@ -73,6 +79,36 @@ export default function WatchMovie() {
     }
     return t("page.movies.watch.title") as string;
   }, [movie, tmdbQuery.data, t]);
+
+  const error = movieQuery.error ?? transcodingsQuery.error;
+  if (error && (!movie || !transcodingsQuery.data)) {
+    return (
+      <>
+        <PageBar title={t("page.movies.watch.title")} />
+        <div className="flex h-[calc(100dvh-88px)] flex-col items-center justify-center p-10">
+          {isKnownError(error, "NOT_FOUND") ? (
+            <>
+              <h1 className="mb-4 text-4xl font-bold">
+                {t("page.notFound.title")}
+              </h1>
+              <p className="text-center text-lg">
+                {t("page.notFound.description")}
+              </p>
+            </>
+          ) : (
+            <p className="text-center text-lg">
+              {attemptErrorTranslation(t, error.message)}
+            </p>
+          )}
+          <div className="mt-4 flex gap-2">
+            <Button variant="contained" href={routes.$path()}>
+              {t("page.notFound.goHome")}
+            </Button>
+          </div>
+        </div>
+      </>
+    );
+  }
 
   // Show loading state
   if (!movie || !transcodingsQuery.data) {
