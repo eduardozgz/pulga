@@ -14,6 +14,7 @@ const authLogger = logger.child({ component: "better-auth" });
 export const auth = betterAuth({
   appName: "PULGA",
   basePath: "/auth",
+  secret: env.AUTH_SECRET,
   database: prismaAdapter(db, {
     provider: "mongodb",
   }),
