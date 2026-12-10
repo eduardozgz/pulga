@@ -21,6 +21,10 @@ export type RoomLog = (
   | z.infer<typeof roomSchema.gateway.message.sub>
 ) & { nonce: string };
 
+const MAX_LOGS = 500;
+const appendLog = (logs: RoomLog[], log: RoomLog): RoomLog[] =>
+  [...logs, log].slice(-MAX_LOGS);
+
 export const useRoomManager = () => {
   const [_sendMessage, _setSendMessage] = useState<
     (message: string, queueable?: boolean) => void
@@ -57,17 +61,17 @@ export const useRoomManager = () => {
                   log.payload.nonce === data.payload.nonce,
               )
                 ? prev
-                : [...prev, { ...data, nonce: eventNonce }];
+                : appendLog(prev, { ...data, nonce: eventNonce });
             });
             break;
           case "room:users":
             setUsers(data.payload);
             break;
           case "room:join":
-            setLogs((prev) => [...prev, { ...data, nonce: eventNonce }]);
+            setLogs((prev) => appendLog(prev, { ...data, nonce: eventNonce }));
             break;
           case "room:leave":
-            setLogs((prev) => [...prev, { ...data, nonce: eventNonce }]);
+            setLogs((prev) => appendLog(prev, { ...data, nonce: eventNonce }));
             break;
           case "room:stale-data":
             void queryClient.invalidateQueries({
@@ -139,9 +143,8 @@ export const useRoomManager = () => {
       }
 
       const nonce = Math.random().toString(36).substring(2, 15);
-      setLogs((prev) => [
-        ...prev,
-        {
+      setLogs((prev) =>
+        appendLog(prev, {
           nonce,
           id: "room:message",
           payload: {
@@ -153,8 +156,8 @@ export const useRoomManager = () => {
             },
             content,
           },
-        },
-      ]);
+        }),
+      );
 
       sendToGateway({
         id: "room:message",

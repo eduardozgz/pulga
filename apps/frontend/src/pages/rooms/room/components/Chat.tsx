@@ -103,14 +103,21 @@ export default function Chat({
   const messagesContainerRef = useRef<HTMLDivElement>(null);
   const [shouldAutoScroll, setShouldAutoScroll] = useState(true);
   const [newMessageNonces, newMessageNoncesActions] = useSet<string>();
-  const previousLogsLength = useRef(roomManager.logs.length);
+  const lastSeenNonce = useRef(
+    roomManager.logs[roomManager.logs.length - 1]?.nonce,
+  );
 
   useEffect(() => {
-    const currentLength = roomManager.logs.length;
+    const logs = roomManager.logs;
+
+    // The list is capped, so its length cannot tell which messages are new
+    const lastSeenIndex = logs.findIndex(
+      (log) => log.nonce === lastSeenNonce.current,
+    );
 
     // Check if new messages were added
-    if (currentLength > previousLogsLength.current) {
-      const newMessages = roomManager.logs.slice(previousLogsLength.current);
+    if (lastSeenIndex < logs.length - 1) {
+      const newMessages = logs.slice(lastSeenIndex + 1);
 
       newMessages.forEach((msg) => {
         newMessageNoncesActions.add(msg.nonce);
@@ -129,7 +136,7 @@ export default function Chat({
       });
     }
 
-    previousLogsLength.current = currentLength;
+    lastSeenNonce.current = logs[logs.length - 1]?.nonce;
   }, [newMessageNoncesActions, roomManager.logs]);
 
   // Check if user is scrolled to bottom
