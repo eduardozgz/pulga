@@ -20,7 +20,7 @@
   },
   "main-layout": {
     "drawer": {
-      "movies": "Catalogo",
+      "movies": "Catálogo",
       "rooms": "Salas",
       "users": "Usuarios",
       "logout": "Cerrar sesión"
