@@ -295,6 +295,9 @@ function TranscodingConfigInner({
               isValidConnection={isValidConnection}
               deleteKeyCode={frozen ? null : deleteKeyCodes}
               fitView
+              // The default of 0.5 stops "Fit view" before a file with many
+              // tracks fits
+              minZoom={0.05}
               defaultEdgeOptions={defaultEdgeOptions}
               nodeTypes={nodeTypes}
               nodesDraggable={!locked}
