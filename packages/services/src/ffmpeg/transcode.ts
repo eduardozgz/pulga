@@ -15,6 +15,52 @@ import { getTranscodeParameters } from "./params";
 
 const SEGMENT_SCAN_INTERVAL_MS = 1000;
 
+// The audio of a file is often a few milliseconds longer than a multiple of
+// the segment length. FFmpeg then ends the output with a segment of one or
+// two frames, which hls.js cannot read, so the playback never ends.
+const SHORT_LAST_SEGMENT_SECONDS = 0.05;
+
+/**
+ * Remove a last segment shorter than SHORT_LAST_SEGMENT_SECONDS from the
+ * playlist, delete its file, and return its file name. It holds nothing that
+ * can be heard or seen.
+ */
+async function dropShortLastSegment(
+  playlistPath: string,
+): Promise<string | null> {
+  const playlist = await fsp.readFile(playlistPath, "utf8");
+
+  const lines = playlist.split("\n");
+  const segmentIndexes = lines.flatMap((line, index) =>
+    line.trim().endsWith(".ts") ? [index] : [],
+  );
+  const last = segmentIndexes.at(-1);
+  const before = segmentIndexes.at(-2);
+  if (last === undefined || before === undefined) return null;
+
+  const extinf = lines.findIndex(
+    (line, index) =>
+      index > before && index < last && line.startsWith("#EXTINF:"),
+  );
+  const seconds = parseFloat(lines[extinf]?.slice("#EXTINF:".length) ?? "");
+  const filename = lines[last]?.trim();
+  if (
+    filename === undefined ||
+    extinf === -1 ||
+    !(seconds < SHORT_LAST_SEGMENT_SECONDS)
+  ) {
+    return null;
+  }
+
+  lines.splice(extinf, last - extinf + 1);
+  await fsp.writeFile(playlistPath, lines.join("\n"));
+  // An earlier scan can have uploaded and removed it already
+  await fsp.rm(path.join(path.dirname(playlistPath), filename), {
+    force: true,
+  });
+  return filename;
+}
+
 function parseProgressStats(
   progressData: Record<string, string>,
   duration: number,
@@ -233,6 +279,12 @@ subtitles.vtt
           }
           if (code !== 0) {
             throw new Error(`ffmpeg exited with code ${code}`);
+          }
+          const dropped = await dropShortLastSegment(
+            path.join(tmpDir, "index.m3u8"),
+          );
+          if (dropped) {
+            logger.info(`Dropped the short last segment ${dropped}`);
           }
         }
 
