@@ -15,6 +15,7 @@ import type {
   UserUpdate,
 } from "@app/common/schemas/user";
 import { appSettingsSchema } from "@app/common/schemas/appSettings";
+import { authSchema } from "@app/common/schemas/auth";
 import { movieSchema } from "@app/common/schemas/movie";
 import { roomSchema } from "@app/common/schemas/room";
 import { tmdbSchema } from "@app/common/schemas/tmdb";
@@ -70,6 +71,14 @@ const request = async (
 };
 
 const rawApi = {
+  auth: {
+    getAuthProviders: async () => {
+      return await request("GET", "auth-providers").then((data) =>
+        authSchema.api.getAuthProviders.output.parse(data),
+      );
+    },
+  },
+
   users: {
     list: async (
       options: GetManyUsersInput,
@@ -377,6 +386,13 @@ export { rawApi };
 
 // API with React Query integration
 export const api = {
+  auth: {
+    getAuthProviders: createQueryBuilder(
+      ["auth", "getAuthProviders"],
+      rawApi.auth.getAuthProviders,
+    ),
+  },
+
   users: {
     list: createQueryBuilder(["users", "list"], rawApi.users.list),
     get: createQueryBuilder(["users", "get"], rawApi.users.get),

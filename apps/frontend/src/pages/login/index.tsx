@@ -1,9 +1,11 @@
 import { Card, CardContent, Stack, Typography } from "@mui/material";
+import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Navigate } from "react-router";
 
 import LanguageSelector from "~/components/LanguageSelector";
 import { env } from "~/env";
+import { api } from "~/lib/api";
 import { authClient } from "~/lib/auth";
 import { routes } from "~/routes";
 import LoginWithDiscord from "./providers/discord";
@@ -12,6 +14,9 @@ import LoginWithGoogle from "./providers/google";
 export default function Login() {
   const { t } = useTranslation();
   const { data: session } = authClient.useSession();
+  const { data: providers } = useQuery(
+    api.auth.getAuthProviders.queryOptions(),
+  );
 
   if (session) {
     return <Navigate to={routes.$path()} />;
@@ -37,24 +42,28 @@ export default function Login() {
               {t("page.authentication.login.pleaseSignIn")}
             </Typography>
             <Stack direction="column" spacing={2} className="w-full">
-              <LoginWithDiscord
-                label={t("page.authentication.login.signInWithDiscord")}
-                onClick={() =>
-                  authClient.signIn.social({
-                    provider: "discord",
-                    callbackURL: getAbsoluteUrl(routes.$path()),
-                  })
-                }
-              />
-              <LoginWithGoogle
-                label={t("page.authentication.login.signInWithGoogle")}
-                onClick={() =>
-                  authClient.signIn.social({
-                    provider: "google",
-                    callbackURL: getAbsoluteUrl(routes.$path()),
-                  })
-                }
-              />
+              {providers?.includes("discord") && (
+                <LoginWithDiscord
+                  label={t("page.authentication.login.signInWithDiscord")}
+                  onClick={() =>
+                    authClient.signIn.social({
+                      provider: "discord",
+                      callbackURL: getAbsoluteUrl(routes.$path()),
+                    })
+                  }
+                />
+              )}
+              {providers?.includes("google") && (
+                <LoginWithGoogle
+                  label={t("page.authentication.login.signInWithGoogle")}
+                  onClick={() =>
+                    authClient.signIn.social({
+                      provider: "google",
+                      callbackURL: getAbsoluteUrl(routes.$path()),
+                    })
+                  }
+                />
+              )}
             </Stack>
           </CardContent>
         </Card>

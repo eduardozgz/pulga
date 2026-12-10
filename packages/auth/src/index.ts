@@ -115,3 +115,7 @@ export const auth = betterAuth({
   },
   disabledPaths: [""],
 });
+
+export const enabledSocialProviders = Object.keys(
+  auth.options.socialProviders,
+) as (keyof typeof auth.options.socialProviders)[];
