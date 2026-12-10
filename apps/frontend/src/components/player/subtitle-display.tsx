@@ -102,10 +102,13 @@ export function SubtitleDisplay({
     };
 
     video.addEventListener("timeupdate", handleTimeUpdate);
+    // After a seek, "timeupdate" comes only when the new position has loaded
+    video.addEventListener("seeking", handleTimeUpdate);
     handleTimeUpdate(); // Initial check
 
     return () => {
       video.removeEventListener("timeupdate", handleTimeUpdate);
+      video.removeEventListener("seeking", handleTimeUpdate);
     };
   }, [videoRef, visible, allCues, activeCues.length]);
 
