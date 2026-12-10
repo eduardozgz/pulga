@@ -22,9 +22,9 @@ export type RoomLog = (
 ) & { nonce: string };
 
 export const useRoomManager = () => {
-  const [_sendMessage, _setSendMessage] = useState<(message: string) => void>(
-    () => () => void 0,
-  );
+  const [_sendMessage, _setSendMessage] = useState<
+    (message: string, queueable?: boolean) => void
+  >(() => () => void 0);
 
   const queryClient = useQueryClient();
 
@@ -101,8 +101,8 @@ export const useRoomManager = () => {
   );
 
   const sendToGateway = useCallback(
-    (message: z.infer<typeof gatewayEventSchemaPub>) => {
-      _sendMessage(JSON.stringify(message));
+    (message: z.infer<typeof gatewayEventSchemaPub>, queueable = true) => {
+      _sendMessage(JSON.stringify(message), queueable);
     },
     [_sendMessage],
   );
@@ -117,7 +117,9 @@ export const useRoomManager = () => {
   );
 
   const leave = useCallback(() => {
-    sendToGateway({ id: "room:leave", payload: undefined });
+    // A leave queued while the socket connects would go out after the next
+    // join, and leave that room
+    sendToGateway({ id: "room:leave", payload: undefined }, false);
     setRoomId(null);
     setUsers([]);
     setLogs([]);

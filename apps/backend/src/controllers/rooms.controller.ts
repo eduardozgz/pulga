@@ -146,6 +146,7 @@ export const handleRoomGatewayEvent: GatewayHandler = {
         const roomId = socketsRoom.get(socket);
         if (!roomId) return;
 
+        socketsRoom.delete(socket);
         GatewayService.getInstance().unsubscribe(
           socket,
           roomSchema.gatewayPubSubChannel(roomId),

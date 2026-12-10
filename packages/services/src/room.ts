@@ -182,17 +182,22 @@ export class RoomService {
   }
 
   static async join(userId: string, roomId: string) {
-    await redis.sadd(roomSchema.gatewayRedisKeys.users(roomId), userId);
-
-    const user = await UserService.get(userId);
-
-    GatewayService.getInstance().publish(
-      roomSchema.gatewayPubSubChannel(roomId),
-      {
-        id: "room:join",
-        payload: { user: { id: userId, name: user.name } },
-      },
+    const added = await redis.sadd(
+      roomSchema.gatewayRedisKeys.users(roomId),
+      userId,
     );
+
+    if (added > 0) {
+      const user = await UserService.get(userId);
+
+      GatewayService.getInstance().publish(
+        roomSchema.gatewayPubSubChannel(roomId),
+        {
+          id: "room:join",
+          payload: { user: { id: userId, name: user.name } },
+        },
+      );
+    }
 
     GatewayService.getInstance().publish(
       roomSchema.gatewayPubSubChannel(roomId),
@@ -201,14 +206,22 @@ export class RoomService {
   }
 
   static async leave(userId: string, roomId: string): Promise<void> {
-    await redis.srem(roomSchema.gatewayRedisKeys.users(roomId), userId);
-
-    const user = await UserService.get(userId);
-
-    GatewayService.getInstance().publish(
-      roomSchema.gatewayPubSubChannel(roomId),
-      { id: "room:leave", payload: { user: { id: userId, name: user.name } } },
+    const removed = await redis.srem(
+      roomSchema.gatewayRedisKeys.users(roomId),
+      userId,
     );
+
+    if (removed > 0) {
+      const user = await UserService.get(userId);
+
+      GatewayService.getInstance().publish(
+        roomSchema.gatewayPubSubChannel(roomId),
+        {
+          id: "room:leave",
+          payload: { user: { id: userId, name: user.name } },
+        },
+      );
+    }
 
     GatewayService.getInstance().publish(
       roomSchema.gatewayPubSubChannel(roomId),
