@@ -7,11 +7,13 @@ import { useTypedParams } from "react-router-typesafe-routes";
 import LoadingScreen from "~/components/LoadingScreen";
 import PageBar from "~/components/PageBar";
 import Player from "~/components/player";
-import { api, rawApi } from "~/lib/api";
+import { api } from "~/lib/api";
 import { attemptErrorTranslation } from "~/lib/attemptErrorTranslation";
+import { getPlaylistUrl } from "~/lib/getPlaylistUrl";
 import { isKnownError } from "~/lib/isKnownError";
 import { pageShowsNotFound } from "~/lib/react-query";
 import { showError } from "~/lib/showError";
+import Poster from "~/pages/movies/components/Poster";
 import { routes } from "~/routes";
 
 export default function WatchMovie() {
@@ -46,15 +48,7 @@ export default function WatchMovie() {
   const hlsUrl = useMemo(() => {
     if (!id || !transcodingsQuery.data) return null;
 
-    // Get ready transcodings
-    const readyTranscodings = transcodingsQuery.data.filter((t) => t.ready);
-
-    if (readyTranscodings.length === 0) return null;
-
-    return rawApi.movies.generatePlaylistUrl(
-      id,
-      readyTranscodings.map((t) => t.id),
-    );
+    return getPlaylistUrl(id, transcodingsQuery.data);
   }, [id, transcodingsQuery.data]);
 
   // Handle video ended
@@ -120,7 +114,7 @@ export default function WatchMovie() {
     );
   }
 
-  // Show error if no transcodings are ready
+  // Show error if no video or audio transcoding is ready
   if (!hlsUrl) {
     return (
       <>
@@ -147,6 +141,7 @@ export default function WatchMovie() {
           onTimestampChange={setTimestamp}
           onEnded={handleEnded}
           onError={handleError}
+          poster={<Poster movie={movie} tmdbMovie={tmdbQuery.data} />}
         />
       </div>
     </>

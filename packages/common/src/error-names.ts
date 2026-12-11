@@ -9,5 +9,6 @@ export const KnownErrorNames = [
   "TRANSCODINGS_FROZEN",
   "TRANSCODING_NOT_FOUND",
   "INVALID_MEDIA_FILE",
+  "NO_PLAYABLE_STREAM",
 ] as const;
 export type KnownErrorNames = (typeof KnownErrorNames)[number];

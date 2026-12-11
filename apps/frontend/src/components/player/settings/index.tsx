@@ -17,6 +17,7 @@ import {
 } from "@mui/material";
 import { useTranslation } from "react-i18next";
 
+import { usePlayerContext } from "../player-context";
 import { AudioTrackSettings } from "./AudioTrackSettings";
 import { SettingsHeader } from "./SettingsHeader";
 import { SubtitleSettings } from "./SubtitleSettings";
@@ -47,6 +48,7 @@ export function PlayerSettings({
   menuItems = [],
 }: PlayerSettingsProps) {
   const { t } = useTranslation();
+  const { noVideo } = usePlayerContext();
   const [menuStack, setMenuStack] = useState<string[]>(["main"]);
 
   // Current menu is the last item in the stack
@@ -72,9 +74,10 @@ export function PlayerSettings({
         icon: <HighQualityIcon />,
         label: t("player.settings.videoQuality"),
         slot: () => <VideoQualitySettings />,
+        showInMainMenu: !noVideo,
       },
     ],
-    [t],
+    [t, noVideo],
   );
 
   // Merge default and custom menu items

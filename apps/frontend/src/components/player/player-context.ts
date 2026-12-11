@@ -23,6 +23,7 @@ export interface SubtitleTrack {
 export interface PlayerContextValue {
   showControls: boolean;
   playing: boolean;
+  noVideo: boolean;
 
   // Audio tracks
   audioTracks: AudioTrack[];

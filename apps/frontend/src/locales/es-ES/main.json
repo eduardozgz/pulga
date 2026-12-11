@@ -13,7 +13,8 @@
     "NO_READY_TRANSCODING": "No es posible publicar si no hay al menos una transcodificación completada",
     "TRANSCODINGS_FROZEN": "Las transcodificaciones de esta película están congeladas y no se pueden modificar",
     "TRANSCODING_NOT_FOUND": "La transcodificación no está guardada. Recarga la página y vuelve a intentarlo.",
-    "INVALID_MEDIA_FILE": "El archivo no es un vídeo que se pueda leer. Se ha eliminado la subida."
+    "INVALID_MEDIA_FILE": "El archivo no es un vídeo que se pueda leer. Se ha eliminado la subida.",
+    "NO_PLAYABLE_STREAM": "Un enlace de reproducción necesita al menos una pista de vídeo o de audio"
   },
   "common": {
     "confirmUnsavedChanges": "Tienes cambios sin guardar. ¿Estás seguro de que quieres continuar?"
@@ -134,7 +135,7 @@
           "selectAll": "Seleccionar Todo",
           "deselectAll": "Deseleccionar Todo",
           "generatedLink": "Enlace Generado",
-          "noStreamsSelected": "Por favor selecciona al menos una pista",
+          "noPlayableStreamSelected": "Por favor selecciona al menos una pista de vídeo o de audio",
           "noStreamsAvailable": "No hay pistas disponibles para esta película",
           "linkCopied": "Enlace copiado al portapapeles",
           "error": "Error al cargar las pistas",

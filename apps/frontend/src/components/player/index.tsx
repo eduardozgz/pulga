@@ -49,6 +49,7 @@ const SYNC_RATE_CHANGE = 0.05;
 export default function Player({
   src,
   loading = false,
+  loadingMessage,
   playing = false,
   timestamp = 0,
   syncPosition,
@@ -63,6 +64,7 @@ export default function Player({
   topSlot,
   bottomLeftSlot,
   settingsMenuItems,
+  poster,
 }: PlayerProps) {
   // Without a source the video cannot play. Do not report that as a pause.
   const onPlayingChange = loading ? undefined : onPlayingChangeProp;
@@ -78,6 +80,7 @@ export default function Player({
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showControls, setShowControls] = useState(true);
   const [isSeeking, setIsSeeking] = useState(false);
+  const [noVideo, setNoVideo] = useState(false);
   const [settingsAnchorEl, setSettingsAnchorEl] =
     useState<HTMLButtonElement | null>(null);
   const frameRateRef = useFrameRateDetection(videoRef);
@@ -269,6 +272,19 @@ export default function Player({
   useEventListener("loadedmetadata", updateBufferedRanges, videoRef);
   useEventListener("progress", updateBufferedRanges, videoRef);
 
+  // A stream without video has a picture of no size
+  const updateNoVideo = useCallback(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    setNoVideo(
+      video.readyState >= HTMLMediaElement.HAVE_METADATA &&
+        video.videoWidth === 0,
+    );
+  }, []);
+  useEventListener("loadedmetadata", updateNoVideo, videoRef);
+  useEventListener("resize", updateNoVideo, videoRef);
+  useEventListener("emptied", updateNoVideo, videoRef);
+
   // Ended handler
   useEventListener(
     "ended",
@@ -410,6 +426,7 @@ export default function Player({
     () => ({
       showControls,
       playing,
+      noVideo,
       audioTracks,
       activeAudioTrack,
       setActiveAudioTrack: handleSetActiveAudioTrack,
@@ -423,6 +440,7 @@ export default function Player({
     [
       showControls,
       playing,
+      noVideo,
       audioTracks,
       activeAudioTrack,
       handleSetActiveAudioTrack,
@@ -472,9 +490,21 @@ export default function Player({
             }}
           />
 
-          {loading && (
+          {noVideo && poster && (
             <Box className="pointer-events-none absolute inset-0 flex items-center justify-center">
-              <CircularProgress size={60} />
+              {poster}
+            </Box>
+          )}
+
+          {loading && (
+            <Box className="pointer-events-none absolute inset-0 flex items-center justify-center p-10">
+              {loadingMessage ? (
+                <Typography className="text-center" variant="h6">
+                  {loadingMessage}
+                </Typography>
+              ) : (
+                <CircularProgress size={60} />
+              )}
             </Box>
           )}
 

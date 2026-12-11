@@ -13,21 +13,26 @@ import { getStatePosition } from "@app/common/schemas/room";
 
 import type { SettingsMenuItem } from "~/components/player";
 import Player from "~/components/player";
-import { api, rawApi } from "~/lib/api";
+import { api } from "~/lib/api";
 import { useGateway } from "~/lib/gateway/gateway";
+import { getPlaylistUrl } from "~/lib/getPlaylistUrl";
 import { useAssertedSession } from "~/lib/useAssertedSession";
 import { ChatSettingsProvider } from "./components/chat-settings-provider";
 import { ChatSettings } from "./components/ChatSettings";
 import PlayerChat from "./components/PlayerChat";
 
+const NOT_READY_REFETCH_MS = 5000;
+
 export default function PlayRoom({
   room,
   className,
   topSlot,
+  poster,
 }: {
   room: Room;
   className?: string;
   topSlot?: React.ReactNode;
+  poster?: React.ReactNode;
 }) {
   const { t } = useTranslation();
   const { roomManager } = useGateway();
@@ -38,6 +43,12 @@ export default function PlayRoom({
   const transcodingsQuery = useQuery({
     ...api.transcoding.get.queryOptions(room.movieId ?? ""),
     enabled: !!room.movieId,
+    refetchInterval: (query) =>
+      room.movieId &&
+      query.state.data &&
+      !getPlaylistUrl(room.movieId, query.state.data)
+        ? NOT_READY_REFETCH_MS
+        : false,
   });
 
   // Check permissions
@@ -49,16 +60,9 @@ export default function PlayRoom({
   const hlsUrl = useMemo(() => {
     if (!room.movieId || !transcodingsQuery.data) return null;
 
-    // Get ready transcodings
-    const readyTranscodings = transcodingsQuery.data.filter((t) => t.ready);
-
-    if (readyTranscodings.length === 0) return null;
-
-    return rawApi.movies.generatePlaylistUrl(
-      room.movieId,
-      readyTranscodings.map((t) => t.id),
-    );
+    return getPlaylistUrl(room.movieId, transcodingsQuery.data);
   }, [room, transcodingsQuery.data]);
+  const notReady = !!transcodingsQuery.data && !hlsUrl;
 
   // Calculate actual timestamp based on when it was issued.
   // A movie change can keep timestamp 0 and change only the issue date.
@@ -129,6 +133,9 @@ export default function PlayRoom({
           className="grow"
           src={hlsUrl ?? ""}
           loading={!hlsUrl}
+          loadingMessage={
+            notReady ? t("page.movies.watch.noTranscodings") : undefined
+          }
           timestamp={actualTimestamp}
           syncPosition={syncPosition}
           playing={roomManager.state.playing}
@@ -138,6 +145,7 @@ export default function PlayRoom({
           onTimestampChange={handleTimestampChange}
           onEnded={handleEnded}
           topSlot={topSlot}
+          poster={poster}
           bottomRightActions={
             <Tooltip
               title={

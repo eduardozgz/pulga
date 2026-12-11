@@ -103,10 +103,15 @@ export function GeneratePlayLinkButton({
   };
 
   const handleCopyToClipboard = () => {
-    if (selectedIds.size === 0) {
-      enqueueSnackbar(t("page.movies.details.playLink.noStreamsSelected"), {
-        variant: "warning",
-      });
+    if (
+      ![...grouped.video, ...grouped.audio].some((transcoding) =>
+        selectedIds.has(transcoding.id),
+      )
+    ) {
+      enqueueSnackbar(
+        t("page.movies.details.playLink.noPlayableStreamSelected"),
+        { variant: "warning" },
+      );
       return;
     }
 

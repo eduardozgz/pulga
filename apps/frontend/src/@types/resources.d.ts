@@ -55,8 +55,8 @@ interface Resources {
             generate: "Generate Link";
             generatedLink: "Generated Link";
             linkCopied: "Link copied to clipboard";
+            noPlayableStreamSelected: "Please select at least one video or audio stream";
             noStreamsAvailable: "No ready streams available for this movie";
-            noStreamsSelected: "Please select at least one stream";
             selectAll: "Select All";
             subtitleStreams: "Subtitle Streams";
             table: {
@@ -427,6 +427,7 @@ interface Resources {
       FORBIDDEN: "Forbidden";
       INVALID_MEDIA_FILE: "The file is not a video that can be read. The upload was removed.";
       NOT_FOUND: "Not found";
+      NO_PLAYABLE_STREAM: "A play link needs at least one video or audio stream";
       NO_READY_TRANSCODING: "Unable to publish without at least one transcoding finished";
       TRANSCODINGS_FROZEN: "The transcodings of this movie are frozen and cannot be changed";
       TRANSCODING_NOT_FOUND: "The transcoding is not saved. Reload the page and try again.";

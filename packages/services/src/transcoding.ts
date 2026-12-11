@@ -464,6 +464,13 @@ export class TranscodingService {
       (info) => info?.streamType === MediaType.VIDEO,
     );
 
+    // Without video, the first audio output is the stream
+    const streams =
+      videoStreams.length > 0 ? videoStreams : audioStreams.slice(0, 1);
+    if (streams.length === 0) {
+      throw new KnownError("NO_PLAYABLE_STREAM");
+    }
+
     // Add audio renditions first
     for (const info of audioStreams) {
       if (!info) continue;
@@ -479,7 +486,11 @@ export class TranscodingService {
         info.transcoding.id,
         "index.m3u8",
       );
-      playlist += `#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="audio",NAME="${info.transcoding.name}",LANGUAGE="${uploadStream.language}",DEFAULT=NO,AUTOSELECT=NO,URI="${uri}"\n`;
+      // The audio of the stream itself has no URI (RFC 8216, 4.3.4.2.1)
+      const media = streams.includes(info)
+        ? "DEFAULT=YES,AUTOSELECT=YES"
+        : `DEFAULT=NO,AUTOSELECT=NO,URI="${uri}"`;
+      playlist += `#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="audio",NAME="${info.transcoding.name}",LANGUAGE="${uploadStream.language}",${media}\n`;
     }
 
     // Add subtitle renditions
@@ -499,8 +510,8 @@ export class TranscodingService {
       playlist += `#EXT-X-MEDIA:TYPE=SUBTITLES,GROUP-ID="subs",NAME="${info.transcoding.name}",LANGUAGE="${uploadStream.language}",DEFAULT=NO,AUTOSELECT=NO,URI="${uri}"\n`;
     }
 
-    // Add video streams with references to audio and subtitle groups
-    for (const info of videoStreams) {
+    // Add the streams with references to audio and subtitle groups
+    for (const info of streams) {
       if (!info?.streamInfo) continue;
 
       // Build attributes

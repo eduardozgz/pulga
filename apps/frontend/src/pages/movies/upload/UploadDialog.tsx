@@ -203,7 +203,7 @@ const UploadDialog = forwardRef<UploadDialogRef>((_, ref) => {
                       hidden
                       multiple={false}
                       onChange={handleFileSelect}
-                      accept="video/*"
+                      accept="video/*,audio/*"
                     />
                   </Button>
                   <Button
@@ -236,7 +236,7 @@ const UploadDialog = forwardRef<UploadDialogRef>((_, ref) => {
                 hidden
                 multiple={!resumingUpload}
                 onChange={handleFileSelect}
-                accept="video/*"
+                accept="video/*,audio/*"
               />
             </Button>
           )}

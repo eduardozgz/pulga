@@ -17,6 +17,7 @@ import { isKnownError } from "~/lib/isKnownError";
 import { useNavigate } from "~/lib/navigation";
 import { pageShowsNotFound } from "~/lib/react-query";
 import { useAssertedSession } from "~/lib/useAssertedSession";
+import Poster from "~/pages/movies/components/Poster";
 import { routes } from "~/routes";
 import PlayerPageBar from "./components/PlayerPageBar";
 import RoomSettingsDialog from "./components/RoomSettingsDialog";
@@ -158,6 +159,13 @@ export default function Room() {
             className="flex h-dvh grow"
             topSlot={
               <PlayerPageBar title={roomName}>{ownerActions}</PlayerPageBar>
+            }
+            poster={
+              <Poster
+                movie={movieQuery.data}
+                tmdbMovie={tmdbMovieQuery.data}
+                gradientSeed={room.data.id}
+              />
             }
           />
         )}
