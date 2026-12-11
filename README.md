@@ -98,7 +98,7 @@ Pulga is a monorepo (pnpm workspaces + Turborepo) with four applications and six
 
 ## Development Setup
 
-`docker-compose.dev.yaml` is for development only. For production, see [Production Deployment](#production-deployment).
+`deploy/docker/docker-compose.dev.yaml` is for development only. For production, see [Production Deployment](#production-deployment).
 
 ### 1. Clone the repository
 
@@ -129,7 +129,7 @@ This also generates the Prisma client.
 pnpm dev:docker:up
 ```
 
-This starts MongoDB, Redis, SeaweedFS, Nginx and RedisInsight from `docker-compose.dev.yaml`. The MongoDB replica set is initialized automatically.
+This starts MongoDB, Redis, SeaweedFS, Nginx and RedisInsight from `deploy/docker/docker-compose.dev.yaml`. The MongoDB replica set is initialized automatically.
 
 The application does not create the database indexes when it starts. Create them once, and again when the Prisma schema changes:
 
@@ -233,7 +233,7 @@ The project has no automated tests.
 pnpm build
 ```
 
-The container images are defined in `Dockerfile`, in the `Dockerfile` of each application and in `docker-bake.hcl`, and the CI/CD pipeline builds them. The cache settings in `docker-bake.hcl` point to a registry, so a local build with that file needs the image name variables (`BASE_IMAGE_NAME`, `FULL_IMAGE_NAME`, `FRONTEND_IMAGE_NAME`, `BACKEND_IMAGE_NAME`, `WORKER_IMAGE_NAME`, `GC_IMAGE_NAME`) set to a registry that you can push to. To build the images on one machine without a registry, see the notes at the end of `docker-compose.yaml`. The frontend build needs `VITE_BACKEND_BASE_URL`.
+The container images are defined in `Dockerfile`, in the `Dockerfile` of each application and in `docker-bake.hcl`, and the CI/CD pipeline builds them. The cache settings in `docker-bake.hcl` point to a registry, so a local build with that file needs the image name variables (`BASE_IMAGE_NAME`, `FULL_IMAGE_NAME`, `FRONTEND_IMAGE_NAME`, `BACKEND_IMAGE_NAME`, `WORKER_IMAGE_NAME`, `GC_IMAGE_NAME`) set to a registry that you can push to. To build the images on one machine without a registry, see the notes at the end of `deploy/docker/docker-compose.yaml`. The frontend build needs `VITE_BACKEND_BASE_URL`.
 
 ### Translations
 
@@ -247,9 +247,9 @@ pnpm codegen
 Production runs on Kubernetes (k3s):
 
 - Manifests: [`deploy/k8s/`](./deploy/k8s/)
-- Manual: [`docs/deployment.md`](./docs/deployment.md)
+- Manual: [`deploy/k8s/README.md`](./deploy/k8s/README.md)
 
-For one machine without Kubernetes, [`docker-compose.yaml`](./docker-compose.yaml) runs the production images with Docker Compose. It serves plain HTTP, so put a TLS reverse proxy in front of it. The comments in that file explain how to use it.
+For one machine without Kubernetes, [`deploy/docker/docker-compose.yaml`](./deploy/docker/docker-compose.yaml) runs the production images with Docker Compose. It serves plain HTTP, so put a TLS reverse proxy in front of it. The comments in that file explain how to use it.
 
 The CI/CD pipeline (`.github/workflows/ci.yml`) runs lint, type check and format check, then builds the images and pushes them to the GitHub Container Registry, in `ghcr.io/eduardozgz/pulga`. Each image has the commit SHA as its tag, and `latest` on the `main` branch.
 
@@ -285,10 +285,9 @@ pulga/
 │   ├── eslint/               # Shared ESLint config
 │   ├── prettier/             # Shared Prettier config
 │   └── typescript/           # Shared TypeScript config
-├── deploy/k8s/               # Kubernetes manifests (production)
-├── docs/deployment.md        # Deployment manual
-├── docker-compose.dev.yaml   # Development services
-├── docker-compose.yaml       # Production stack on one machine
+├── deploy/
+│   ├── docker/               # Docker Compose: development services, and production on one machine
+│   └── k8s/                  # Kubernetes manifests and the deployment manual (production)
 ├── docker-bake.hcl           # Image build targets
 ├── Dockerfile                # Base images for all services
 └── turbo.json                # Turborepo configuration

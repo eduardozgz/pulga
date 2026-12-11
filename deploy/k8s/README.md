@@ -5,9 +5,10 @@ cluster (k3s). The steps after the cluster installation work on any Kubernetes
 cluster that meets the requirements of section 3.
 
 For one machine without Kubernetes, the repository also has a production
-Docker Compose file, `docker-compose.yaml`. The comments in that file explain
-how to use it. It serves plain HTTP, so it needs a TLS reverse proxy in front.
-The file `docker-compose.dev.yaml` is for development only.
+Docker Compose file, [`deploy/docker/docker-compose.yaml`](../docker/docker-compose.yaml).
+The comments in that file explain how to use it. It serves plain HTTP, so it
+needs a TLS reverse proxy in front. The file `docker-compose.dev.yaml` in the
+same folder is for development only.
 
 The sample manifests are in the `deploy/k8s/` folder of the repository. Run
 the commands from the root of a copy of the repository:

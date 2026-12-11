@@ -7,8 +7,11 @@
 # run in containers, so the addresses of MongoDB, Redis and SeaweedFS in .env
 # must use the service names (mongo, redis, seaweedfs), not localhost.
 #
-#   docker compose pull     # the images that CI publishes in ghcr.io
-#   docker compose up -d
+# Run the commands from the root of the repository, so that the paths in this
+# file and the .env file are found there:
+#
+#   docker compose --project-directory . -f deploy/docker/docker-compose.yaml pull     # the images that CI publishes in ghcr.io
+#   docker compose --project-directory . -f deploy/docker/docker-compose.yaml up -d
 #
 # To build the images on this machine, see the notes at the end of this file.
 #
@@ -313,6 +316,6 @@ networks:
 # from the "base" and "full" images, so build those two first:
 #   docker build --target base -t ghcr.io/eduardozgz/pulga/base:latest .
 #   docker build --target full -t ghcr.io/eduardozgz/pulga/full:latest .
-#   docker compose build
+#   docker compose --project-directory . -f deploy/docker/docker-compose.yaml build
 # The frontend build needs VITE_BACKEND_BASE_URL in .env. The first build of
 # the worker image compiles FFmpeg, which takes some minutes.

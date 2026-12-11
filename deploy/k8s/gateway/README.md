@@ -11,4 +11,4 @@ Apply order:
 2. `gateway.yaml`
 3. `certificate.yaml`
 
-See `docs/deployment.md` for the full procedure.
+See [`../README.md`](../README.md) for the full procedure.

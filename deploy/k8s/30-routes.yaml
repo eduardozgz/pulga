@@ -8,7 +8,7 @@
 # gives the HTTPS listener another name, change sectionName below.
 #
 # These routes do the same work as the NGINX configuration of the development
-# environment (docker-compose.dev.yaml):
+# environment (deploy/docker/docker-compose.dev.yaml):
 #   /api/  -> backend, prefix removed, WebSocket, large uploads without buffer
 #   /hls/  -> SeaweedFS S3, GET and HEAD only
 #   /      -> frontend
