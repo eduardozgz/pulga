@@ -19,7 +19,7 @@ spec:
       enableServiceLinks: false
       containers:
         - name: gc
-          image: ghcr.io/example/pulga/gc:CHANGE_ME_COMMIT_SHA
+          image: ghcr.io/eduardozgz/pulga/gc:latest
           envFrom:
             - configMapRef:
                 name: pulga-config

@@ -32,7 +32,7 @@ spec:
       containers:
         - name: backend
           # The CI pipeline tags each image with the commit SHA.
-          image: ghcr.io/example/pulga/backend:CHANGE_ME_COMMIT_SHA
+          image: ghcr.io/eduardozgz/pulga/backend:latest
           envFrom:
             - configMapRef:
                 name: pulga-config

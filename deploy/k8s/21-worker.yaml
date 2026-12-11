@@ -44,7 +44,7 @@ spec:
 
       containers:
         - name: worker
-          image: ghcr.io/example/pulga/worker:CHANGE_ME_COMMIT_SHA
+          image: ghcr.io/eduardozgz/pulga/worker:latest
           envFrom:
             - configMapRef:
                 name: pulga-config

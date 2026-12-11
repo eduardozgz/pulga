@@ -31,7 +31,7 @@ spec:
       enableServiceLinks: false
       containers:
         - name: frontend
-          image: ghcr.io/example/pulga/frontend:CHANGE_ME_COMMIT_SHA
+          image: ghcr.io/eduardozgz/pulga/frontend:latest
           env:
             - name: BACKEND_BASE_URL
               valueFrom:
