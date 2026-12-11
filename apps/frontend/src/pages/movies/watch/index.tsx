@@ -13,7 +13,7 @@ import { getPlaylistUrl } from "~/lib/getPlaylistUrl";
 import { isKnownError } from "~/lib/isKnownError";
 import { pageShowsNotFound } from "~/lib/react-query";
 import { showError } from "~/lib/showError";
-import Poster from "~/pages/movies/components/Poster";
+import AudioCover from "~/pages/movies/components/AudioCover";
 import { routes } from "~/routes";
 
 export default function WatchMovie() {
@@ -141,7 +141,7 @@ export default function WatchMovie() {
           onTimestampChange={setTimestamp}
           onEnded={handleEnded}
           onError={handleError}
-          poster={<Poster movie={movie} tmdbMovie={tmdbQuery.data} />}
+          poster={<AudioCover movie={movie} tmdbMovie={tmdbQuery.data} />}
         />
       </div>
     </>
