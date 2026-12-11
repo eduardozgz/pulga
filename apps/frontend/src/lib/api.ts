@@ -50,10 +50,15 @@ const request = async (
       headers: body ? { "Content-Type": "application/json" } : undefined,
       body: body ? JSON.stringify(body) : undefined,
     },
-  );
+  ).catch(() => {
+    throw new Error("UNKNOWN_ERROR");
+  });
 
-  if (!response.headers.get("Content-Type")?.includes("application/json"))
+  if (!response.headers.get("Content-Type")?.includes("application/json")) {
+    // A failed answer that is not JSON comes from a proxy, not the backend
+    if (!response.ok) throw new Error("UNKNOWN_ERROR");
     return;
+  }
 
   const json: unknown = await response.json();
 

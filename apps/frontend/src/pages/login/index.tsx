@@ -11,12 +11,18 @@ import { routes } from "~/routes";
 import LoginWithDiscord from "./providers/discord";
 import LoginWithGoogle from "./providers/google";
 
+const SERVER_RETRY_MS = 3000;
+
 export default function Login() {
   const { t } = useTranslation();
   const { data: session } = authClient.useSession();
-  const { data: providers } = useQuery(
-    api.auth.getAuthProviders.queryOptions(),
-  );
+  const { data: providers, isError } = useQuery({
+    ...api.auth.getAuthProviders.queryOptions(),
+    retry: false,
+    refetchInterval: (query) =>
+      query.state.status === "error" ? SERVER_RETRY_MS : false,
+    meta: { handledErrors: ["UNKNOWN_ERROR"] },
+  });
 
   if (session) {
     return <Navigate to={routes.$path()} />;
@@ -42,6 +48,11 @@ export default function Login() {
               {t("page.authentication.login.pleaseSignIn")}
             </Typography>
             <Stack direction="column" spacing={2} className="w-full">
+              {isError && !providers && (
+                <Typography className="text-center">
+                  {t("page.authentication.serverUnavailable")}
+                </Typography>
+              )}
               {providers?.includes("discord") && (
                 <LoginWithDiscord
                   label={t("page.authentication.login.signInWithDiscord")}

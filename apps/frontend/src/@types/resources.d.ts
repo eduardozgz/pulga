@@ -23,6 +23,7 @@ interface Resources {
           signInWithGoogle: "Sign in with Google";
           welcomeBack: "Welcome Back";
         };
+        serverUnavailable: "The server does not answer. Trying again…";
       };
       movies: {
         cancelUpload: {

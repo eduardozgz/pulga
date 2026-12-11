@@ -85,6 +85,7 @@
   },
   "page": {
     "authentication": {
+      "serverUnavailable": "El servidor no responde. Reintentando…",
       "login": {
         "pleaseSignIn": "Por favor inicia sesión para continuar",
         "signInWithDiscord": "Iniciar sesión con Discord",

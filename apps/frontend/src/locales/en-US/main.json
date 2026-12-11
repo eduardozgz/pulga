@@ -85,6 +85,7 @@
   },
   "page": {
     "authentication": {
+      "serverUnavailable": "The server does not answer. Trying again…",
       "login": {
         "welcomeBack": "Welcome Back",
         "pleaseSignIn": "Please sign in to continue",
