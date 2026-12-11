@@ -171,6 +171,7 @@ interface Resources {
                 failed: "Transcoding failed";
                 notReady: "Not ready";
                 progress: "{{percent}}%";
+                queued: "In the queue";
                 ready: "Ready";
               };
               unnamed: "(unnamed)";

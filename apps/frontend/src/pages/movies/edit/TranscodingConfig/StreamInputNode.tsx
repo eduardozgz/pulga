@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import type z from "zod";
 import { Typography } from "@mui/material";
 import { Handle, Position } from "@xyflow/react";
@@ -12,7 +13,6 @@ import { mediaTypeMeta } from "./mediaTypeMeta";
 import { HANDLE_STYLE, NodeCard } from "./NodeCard";
 
 type StreamSchema = z.infer<typeof uploadSchema.object>["streams"][number];
-type Tr = ReturnType<typeof useTranslation>["t"];
 
 export const StreamInputNodeType = "StreamInputNode";
 export type StreamInputNodeType = `${typeof StreamInputNodeType}`;
@@ -50,7 +50,7 @@ export function StreamInputNode({ data }: NodeProps<StreamInputNode>) {
   );
 }
 
-function streamRows(data: StreamSchema, t: Tr): DetailRow[] {
+function streamRows(data: StreamSchema, t: TFunction): DetailRow[] {
   const rows: DetailRow[] = [
     [t("page.movies.edit.transcoding.fields.codec"), data.codec],
   ];

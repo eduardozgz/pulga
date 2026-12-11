@@ -46,6 +46,7 @@ export const transcodingProgressSchema = z.object({
   totalDuration: z.number().optional(),
   updatedAt: z.string(),
   error: z.string().nullable().optional(),
+  waiting: z.boolean().optional(),
 });
 
 export const transcodingSchema = {

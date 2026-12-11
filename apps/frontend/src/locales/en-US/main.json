@@ -239,6 +239,7 @@
               "ready": "Ready",
               "notReady": "Not ready",
               "failed": "Transcoding failed",
+              "queued": "In the queue",
               "progress": "{{percent}}%"
             }
           },

@@ -97,6 +97,7 @@ export function TranscodingOutputNode({
           <StatusIndicator
             isCompleted={isCompleted}
             isTranscoding={isTranscoding}
+            isWaiting={progress?.waiting ?? false}
             hasFailed={hasFailed}
             failureMessage={failureMessage}
             percent={percent}

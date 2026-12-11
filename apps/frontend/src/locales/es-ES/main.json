@@ -237,6 +237,7 @@
               "ready": "Listo",
               "notReady": "No listo",
               "failed": "La transcodificación ha fallado",
+              "queued": "En cola",
               "progress": "{{percent}}%"
             }
           },

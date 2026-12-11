@@ -287,7 +287,11 @@ export class TranscodingService {
           getTranscodingJobId(movieId, t.id),
         );
         if (state !== "unknown") {
-          out[t.id] = { percent: 0, updatedAt: new Date().toISOString() };
+          out[t.id] = {
+            percent: 0,
+            updatedAt: new Date().toISOString(),
+            waiting: state !== "active",
+          };
         }
       }),
     );
