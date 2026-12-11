@@ -1,15 +1,14 @@
 # Pulga
 
-A self-hosted watch-together platform for your personal movie library. Upload your movies, watch them with friends in synchronized rooms, with transcoding to HLS and TMDB metadata integration.
+A self-hosted watch-together platform for your personal movie library. Upload your movies and watch them with friends in synchronized rooms.
 
 ## Features
 
 - **Movie Library Management** - Upload and organize your personal movie collection
 - **Watch Together** - Create synchronized watch rooms with a text chat
 - **HLS Streaming** - HTTP Live Streaming with several qualities for adaptive playback
-- **Multiple Audio & Subtitle Tracks** - Several audio tracks and text subtitles for each movie
-- **Audio-only Content** - Podcasts and other audio files play with their poster, name and synopsis in the player
 - **External Players** - A public playlist URL for VLC, VRChat and other HLS players
+- **Multiple Audio & Subtitle Tracks** - Several audio tracks and text subtitles for each movie
 
 ## Architecture
 
@@ -79,9 +78,9 @@ Pulga is a monorepo (pnpm workspaces + Turborepo) with four applications and six
 - MongoDB 8 (replica set `rs0`)
 - Redis
 - SeaweedFS (S3-compatible storage)
-- Nginx (reverse proxy in the Docker Compose files)
+- Nginx
 - Docker Compose for development, and for production on one machine
-- Kubernetes (k3s) for production, with NGINX Gateway Fabric
+- Kubernetes (k3s) for production
 
 ### Media Processing
 
@@ -89,11 +88,11 @@ Pulga is a monorepo (pnpm workspaces + Turborepo) with four applications and six
 - HLS (HTTP Live Streaming) with 4-second segments
 - WebVTT for subtitles
 
-## Requirements
+## Requirements for development
 
 - Node.js >= 24.22.1 (see `.nvmrc`)
 - pnpm >= 10.18.2
-- Docker with Docker Compose, for the development services
+- Docker with Docker Compose
 - `ffmpeg` and `ffprobe` in the `PATH` of the machine that runs the worker
 
 ## Development Setup
@@ -141,15 +140,6 @@ pnpm db:push
 
 ```bash
 pnpm dev
-```
-
-To start only one application:
-
-```bash
-pnpm -F @app/frontend dev
-pnpm -F @app/backend dev
-pnpm -F @app/worker dev
-pnpm -F @app/gc dev
 ```
 
 ### 6. Access the application
@@ -233,7 +223,7 @@ The project has no automated tests.
 pnpm build
 ```
 
-The container images are defined in `Dockerfile`, in the `Dockerfile` of each application and in `docker-bake.hcl`, and the CI/CD pipeline builds them. The cache settings in `docker-bake.hcl` point to a registry, so a local build with that file needs the image name variables (`BASE_IMAGE_NAME`, `FULL_IMAGE_NAME`, `FRONTEND_IMAGE_NAME`, `BACKEND_IMAGE_NAME`, `WORKER_IMAGE_NAME`, `GC_IMAGE_NAME`) set to a registry that you can push to. To build the images on one machine without a registry, see the notes at the end of `deploy/docker/docker-compose.yaml`. The frontend build needs `VITE_BACKEND_BASE_URL`.
+The container images are defined in `Dockerfile`, in the `Dockerfile` of each application and in `docker-bake.hcl`, and the CI/CD pipeline builds them. The cache settings in `docker-bake.hcl` point to a registry, so a local build with that file needs the image name variables (`BASE_IMAGE_NAME`, `FULL_IMAGE_NAME`, `FRONTEND_IMAGE_NAME`, `BACKEND_IMAGE_NAME`, `WORKER_IMAGE_NAME`, `GC_IMAGE_NAME`) set to a registry that you can push to. To build the images on one machine without a registry, see the notes at the end of `deploy/docker/docker-compose.yaml`.
 
 ### Translations
 
@@ -252,18 +242,6 @@ Production runs on Kubernetes (k3s):
 For one machine without Kubernetes, [`deploy/docker/docker-compose.yaml`](./deploy/docker/docker-compose.yaml) runs the production images with Docker Compose. It serves plain HTTP, so put a TLS reverse proxy in front of it. The comments in that file explain how to use it.
 
 The CI/CD pipeline (`.github/workflows/ci.yml`) runs lint, type check and format check, then builds the images and pushes them to the GitHub Container Registry, in `ghcr.io/eduardozgz/pulga`. Each image has the commit SHA as its tag, and `latest` on the `main` branch.
-
-### Known limitations
-
-- **Private use.** PULGA was built for a small group of friends. By default, new accounts need the activation of an administrator. The free use of the TMDB API is for non-commercial use only.
-- **No automated tests.** There is no test suite. The CI checks only lint, types and formatting.
-- **HTTPS required.** The upload uses a browser function that is available only in a secure context: HTTPS, or `localhost`.
-- **Backend address fixed at build time.** Vite writes `VITE_BACKEND_BASE_URL` into the frontend when the frontend is built, and the build stops if the value is empty. The CI reads it from the repository variable `VITE_BACKEND_BASE_URL`. One frontend image works for one address only.
-- **MongoDB has no authentication in the Docker Compose files.** Keep it reachable only from the internal network. The Kubernetes manifests enable authentication.
-- **Permissions on an open WebSocket.** The WebSocket checks the `BASIC` permission when it connects. If the permission is removed later, the open connection stays until it closes.
-- **One user in two tabs of a room.** A room counts users, not tabs. When a user who has the room open in two tabs closes one, the room shows that the user left, and the other tab still plays.
-- **Slow connections in a room.** When a movie arrives slower than it plays, the player of that viewer jumps again and again to follow the room, until the connection is fast enough. The other viewers are not affected.
-- **Hardware encoders.** Only `libx264` and VideoToolbox were tested. NVENC and VAAPI are implemented and not tested yet.
 
 ## Project Structure
 
@@ -345,27 +323,6 @@ The callback URLs for the provider configuration are:
 
 - `<BACKEND_BASE_URL>/auth/callback/discord`
 - `<BACKEND_BASE_URL>/auth/callback/google`
-
-## API
-
-The backend serves the routes below at its root. In development and in production, the reverse proxy publishes them under `/api` and removes that prefix.
-
-| Route                  | Purpose                                            | Permission                                   |
-| ---------------------- | -------------------------------------------------- | -------------------------------------------- |
-| `/auth/*`              | Better Auth (login, callback, session, logout)     | Public                                       |
-| `/auth-providers`      | The OAuth2 providers that are enabled              | Public                                       |
-| `/users`               | User management                                    | `ADMIN` (`DELETE /users/me`: any user)       |
-| `/appsettings`         | Application settings (user auto-activation)        | `ADMIN`                                      |
-| `/uploads`             | Upload in parts                                    | `UPLOADER`, and the upload must be yours     |
-| `/movies`              | Catalog, details, edit and delete                  | `BASIC` to read, `PROCESSOR` to change       |
-| `/movies/:id/playlist` | HLS playlist for players                           | Public                                       |
-| `/transcodings`        | Transcoding configuration, start, cancel, progress | `PROCESSOR`. `BASIC` reads the configuration |
-| `/rooms`               | Watch-together rooms                               | `BASIC`. Only the owner can change or delete |
-| `/tmdb`                | TMDB genres, search and movie details              | `BASIC`                                      |
-
-A user with `PROCESSOR` can also read the upload of a movie with `GET /uploads/:id`.
-
-The WebSocket server listens on the same port as the HTTP server and has no path of its own. The frontend connects to the backend base URL with the `ws:` or `wss:` protocol. The connection needs a valid session and the `BASIC` permission.
 
 ## Storage
 
