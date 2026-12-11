@@ -126,16 +126,6 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # The frontend image is built for one backend address.
-      - name: Check the backend address for the frontend image
-        env:
-          VITE_BACKEND_BASE_URL: ${{ vars.VITE_BACKEND_BASE_URL }}
-        run: |
-          if [ -z "$VITE_BACKEND_BASE_URL" ]; then
-            echo "::error::Set the repository variable VITE_BACKEND_BASE_URL (Settings > Secrets and variables > Actions > Variables)."
-            exit 1
-          fi
-
       # Build and push with commit SHA
       - name: Build and push app images (SHA tag)
         uses: docker/bake-action@v5
@@ -146,7 +136,6 @@ jobs:
           BACKEND_IMAGE_NAME: ${{ env.REGISTRY }}/${{ github.repository }}/backend
           WORKER_IMAGE_NAME: ${{ env.REGISTRY }}/${{ github.repository }}/worker
           GC_IMAGE_NAME: ${{ env.REGISTRY }}/${{ github.repository }}/gc
-          VITE_BACKEND_BASE_URL: ${{ vars.VITE_BACKEND_BASE_URL }}
         with:
           files: docker-bake.hcl
           push: true
@@ -187,7 +176,6 @@ jobs:
           BACKEND_IMAGE_NAME: ${{ env.REGISTRY }}/${{ github.repository }}/backend
           WORKER_IMAGE_NAME: ${{ env.REGISTRY }}/${{ github.repository }}/worker
           GC_IMAGE_NAME: ${{ env.REGISTRY }}/${{ github.repository }}/gc
-          VITE_BACKEND_BASE_URL: ${{ vars.VITE_BACKEND_BASE_URL }}
           TAG: latest
         with:
           files: docker-bake.hcl

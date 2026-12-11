@@ -32,9 +32,8 @@ services:
       context: ./apps/frontend
       args:
         <<: *app-build-args
-        # The frontend image is built for one backend address. The build
-        # stops if this value is empty.
-        VITE_BACKEND_BASE_URL: ${VITE_BACKEND_BASE_URL:-}
+    environment:
+      BACKEND_BASE_URL: ${BACKEND_BASE_URL}
     restart: always
     networks:
       - pulga
@@ -317,5 +316,5 @@ networks:
 #   docker build --target base -t ghcr.io/eduardozgz/pulga/base:latest .
 #   docker build --target full -t ghcr.io/eduardozgz/pulga/full:latest .
 #   docker compose --project-directory . -f deploy/docker/docker-compose.yaml build
-# The frontend build needs VITE_BACKEND_BASE_URL in .env. The first build of
-# the worker image compiles FFmpeg, which takes some minutes.
+# The first build of the worker image compiles FFmpeg, which takes some
+# minutes.

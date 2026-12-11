@@ -3,12 +3,12 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import tsconfigPaths from "vite-tsconfig-paths";
 
-export default defineConfig(({}) => {
-  // Vite puts this value in the bundle at build time. Stop now if it is not
-  // set. Without this check, the error appears only in the browser.
-  if (!process.env.VITE_BACKEND_BASE_URL) {
+export default defineConfig(({ command }) => {
+  // A build gets the backend address from /config.js when its container
+  // starts. The development server has only this variable.
+  if (command === "serve" && !process.env.VITE_BACKEND_BASE_URL) {
     throw new Error(
-      "VITE_BACKEND_BASE_URL is not set. Set it to the public address of the backend, for example https://pulga.example.com/api.",
+      "VITE_BACKEND_BASE_URL is not set. Set it to the address of the backend, for example http://localhost:8080/api.",
     );
   }
 

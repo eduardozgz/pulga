@@ -10,15 +10,19 @@ export const env = createEnv({
 
   clientPrefix: "VITE_",
   client: {
-    // Required, with no default. The build stops if it is not set (see
-    // vite.config.ts), because a default gives a build that calls a wrong
-    // address.
     VITE_BACKEND_BASE_URL: z.string().min(1),
     // The origin of the page is always the address of the frontend.
     VITE_FRONTEND_BASE_URL: z.string().default(window.location.origin),
   },
 
-  runtimeEnv: import.meta.env,
+  runtimeEnv: {
+    ...import.meta.env,
+    // The container image writes its backend address in /config.js when it
+    // starts. The value of the build is for development.
+    VITE_BACKEND_BASE_URL:
+      window.__PULGA_CONFIG__?.backendBaseUrl ??
+      import.meta.env.VITE_BACKEND_BASE_URL,
+  },
   skipValidation: !!import.meta.env.SKIP_ENV_VALIDATION,
   emptyStringAsUndefined: true,
 });

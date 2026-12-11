@@ -15,11 +15,6 @@ data:
   FRONTEND_BASE_URL: https://pulga.example.com
   BACKEND_BASE_URL: https://pulga.example.com/api
 
-  # The frontend image is built for one backend address. The value is the
-  # build argument VITE_BACKEND_BASE_URL (in the CI, a repository variable).
-  # It must be the same address as BACKEND_BASE_URL. A value here has no
-  # effect on a built image.
-
   # DB_URI and REDIS_URL have a password, so they are in the Secret.
 
   # Public address of the HLS bucket. The players read the HLS files from

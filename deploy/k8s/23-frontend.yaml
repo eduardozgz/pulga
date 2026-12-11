@@ -31,10 +31,13 @@ spec:
       enableServiceLinks: false
       containers:
         - name: frontend
-          # This image is built for one backend address (build argument
-          # VITE_BACKEND_BASE_URL). Use an image that was built for the
-          # BACKEND_BASE_URL of this deployment.
           image: ghcr.io/example/pulga/frontend:CHANGE_ME_COMMIT_SHA
+          env:
+            - name: BACKEND_BASE_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: pulga-config
+                  key: BACKEND_BASE_URL
           ports:
             - containerPort: 80
           readinessProbe:

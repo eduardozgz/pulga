@@ -39,12 +39,6 @@ variable "FRONTEND_IMAGE_NAME" {
   default = "frontend"
 }
 
-# Public address of the backend. Vite puts it in the frontend bundle at build
-# time. The frontend build stops if it is empty.
-variable "VITE_BACKEND_BASE_URL" {
-  default = ""
-}
-
 target "frontend" {
   context = "./apps/frontend"
   dockerfile = "Dockerfile"
@@ -52,7 +46,6 @@ target "frontend" {
     BASE_IMAGE_NAME = "${BASE_IMAGE_NAME}"
     FULL_IMAGE_NAME = "${FULL_IMAGE_NAME}"
     TAG = "${TAG}"
-    VITE_BACKEND_BASE_URL = "${VITE_BACKEND_BASE_URL}"
   }
   pull = true
   tags = ["${FRONTEND_IMAGE_NAME}:${TAG}"]
