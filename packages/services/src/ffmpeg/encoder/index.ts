@@ -83,7 +83,11 @@ function encoderWorks(encoder: Encoder): boolean {
   }
 }
 
-function detect(): HwAccelState {
+/**
+ * Find what this machine can use. The worker calls it at its start, so that
+ * the log shows the encoder before the first job.
+ */
+export function detect(): HwAccelState {
   if (cachedState) return cachedState;
 
   let encoders: Set<string>;
@@ -121,16 +125,27 @@ function detect(): HwAccelState {
   }
 
   // Pick the first hardware encoder that the build supports and that works
-  // on this machine. FFMPEG_ENCODER selects one encoder without the test.
+  // on this machine. FFMPEG_ENCODER selects one encoder also when its test
+  // fails: the test can be wrong, and the setting is an order.
   let selected: Encoder = SOFTWARE_ENCODER;
   for (const config of HW_ENCODERS) {
     if (env.FFMPEG_ENCODER && config.name !== env.FFMPEG_ENCODER) continue;
     if (!encoders.has(config.name) || !filters.has(config.scaleFilterName)) {
+      if (env.FFMPEG_ENCODER) {
+        logger.warn(
+          `FFMPEG_ENCODER is ${config.name}, but this FFmpeg does not have it. The worker uses ${SOFTWARE_ENCODER.name}.`,
+        );
+      }
       continue;
     }
-    if (!env.FFMPEG_ENCODER && !encoderWorks(config)) {
-      logger.info(`Encoder ${config.name} is not usable on this machine`);
-      continue;
+    if (!encoderWorks(config)) {
+      if (!env.FFMPEG_ENCODER) {
+        logger.info(`Encoder ${config.name} is not usable on this machine`);
+        continue;
+      }
+      logger.warn(
+        `FFMPEG_ENCODER is ${config.name}, but a test encode with it failed on this machine. Video jobs can fail.`,
+      );
     }
     selected = config;
     break;

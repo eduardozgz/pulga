@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 import logger from "@app/logger";
+import { detect } from "@app/services/ffmpeg/encoder/index";
 
 import { startProbeWorker } from "./probeWorker";
 import { startTranscodingWorker } from "./transcodingWorker";
 
+detect();
 const probeWorker = startProbeWorker();
 const transcodingWorker = await startTranscodingWorker();
 
