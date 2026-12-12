@@ -80,7 +80,11 @@ function parseProgressStats(
   const fps = number(progressData.fps);
   const speed = number(progressData.speed);
 
-  const percent = Math.min(100, Math.max(0, (currentTime / duration) * 100));
+  // The last output time can be a little under the duration of the file
+  const percent =
+    progressData.progress === "end"
+      ? 100
+      : Math.min(100, Math.max(0, (currentTime / duration) * 100));
 
   return {
     percent,
@@ -182,7 +186,14 @@ export async function* transcode(
 
       if (trimmedLine.startsWith("progress=")) {
         const now = Date.now();
-        if (now - lastProgressReport < progressThrottleMs) continue;
+        // The last block always counts: a fast job ends within a second of
+        // the block before it
+        if (
+          progressData.progress !== "end" &&
+          now - lastProgressReport < progressThrottleMs
+        ) {
+          continue;
+        }
         lastProgressReport = now;
 
         const progress = parseProgressStats(progressData, duration);
