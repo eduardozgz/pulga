@@ -8,6 +8,7 @@ import { getEncoder } from "./encoder";
 function getTranscodeParametersForVideo(
   transcodingSettings: TranscodingSettings,
   encoder: Encoder,
+  hdrToSdr: boolean,
 ): string[] {
   const parameters: string[] = [];
 
@@ -16,7 +17,6 @@ function getTranscodeParametersForVideo(
   parameters.push(...encoder.getProfileParams());
 
   // Build video filter chain
-  const hdrToSdr = transcodingSettings.hdrToSdr ?? false;
   const filters = encoder.buildVideoFilters({
     width: transcodingSettings.width,
     height: transcodingSettings.height,
@@ -61,7 +61,10 @@ export function getTranscodeParameters(
   transcodingSettings: TranscodingSettings,
   tmpDir: string,
 ): string[] {
-  const hdrToSdr = transcodingSettings.hdrToSdr ?? false;
+  // The switch means something only for an HDR stream: on an SDR stream the
+  // tone map fails ("no path between colorspaces")
+  const hdrToSdr =
+    (transcodingSettings.hdrToSdr ?? false) && uploadStream.isHdr === true;
   const encoder =
     uploadStream.type === MediaType.VIDEO ? getEncoder(hdrToSdr) : null;
 
@@ -75,7 +78,7 @@ export function getTranscodeParameters(
 
   if (uploadStream.type === MediaType.VIDEO && encoder) {
     parameters.push(
-      ...getTranscodeParametersForVideo(transcodingSettings, encoder),
+      ...getTranscodeParametersForVideo(transcodingSettings, encoder, hdrToSdr),
     );
   } else if (uploadStream.type === MediaType.AUDIO) {
     parameters.push(...getTranscodeParametersForAudio(transcodingSettings));
