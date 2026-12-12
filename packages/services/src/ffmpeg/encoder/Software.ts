@@ -9,7 +9,8 @@ export class SoftwareEncoder implements Encoder {
   pixFmt: string | null = "yuv420p";
 
   buildVideoFilters({ width, height, hdrToSdr }: BuildVideoFiltersOptions) {
-    const filters: string[] = [];
+    // Only frames marked as interlaced; progressive frames pass unchanged
+    const filters = ["bwdif=mode=send_frame:deint=interlaced"];
     if (width && height) {
       filters.push(`scale=${width}:${height}:flags=lanczos`);
     }

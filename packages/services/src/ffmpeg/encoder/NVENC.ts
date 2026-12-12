@@ -23,7 +23,8 @@ export class NVENCEncoder implements Encoder {
         hdrToSdr,
       });
     }
-    const filters = ["format=nv12"];
+    // Only frames marked as interlaced; progressive frames pass unchanged
+    const filters = ["bwdif=mode=send_frame:deint=interlaced", "format=nv12"];
     if (width && height) {
       filters.push(
         "hwupload_cuda",
