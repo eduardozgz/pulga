@@ -18,7 +18,7 @@ export const auth = betterAuth({
   database: prismaAdapter(db, {
     provider: "mongodb",
   }),
-  trustedOrigins: [env.FRONTEND_BASE_URL],
+  trustedOrigins: [new URL(env.FRONTEND_BASE_URL).origin],
   socialProviders: {
     ...(env.OAUTH2_DISCORD_CLIENT_ID && env.OAUTH2_DISCORD_CLIENT_SECRET
       ? {

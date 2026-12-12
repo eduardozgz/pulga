@@ -28,7 +28,7 @@ app.set("trust proxy", true);
 
 app.use(
   cors({
-    origin: [env.FRONTEND_BASE_URL],
+    origin: [new URL(env.FRONTEND_BASE_URL).origin],
     methods: ["GET", "POST", "PUT", "DELETE", "PATCH"],
     credentials: true,
   }),
