@@ -1,6 +1,8 @@
 import assert from "node:assert";
+import type { Job } from "bullmq";
 import { WaitingError, Worker } from "bullmq";
 
+import type { TranscodingProgress } from "@app/common/schemas/transcodings";
 import type { TranscodingJob } from "@app/services/transcodingQueue";
 import baseLogger from "@app/logger";
 import { redis } from "@app/redis";
@@ -38,12 +40,17 @@ export async function startTranscodingWorker() {
       // A job taken while the worker closes goes back at once
       if (worker.closing === undefined) {
         try {
-          return await runTranscoding(job.data, signal);
+          return await runTranscoding(job, signal);
         } catch (error) {
-          if (signal.reason !== WORKER_CLOSING) {
-            if (signal.aborted) jobLogger.info("Transcoding cancelled");
-            else jobLogger.error("Transcoding failed:", error);
+          if (!signal.aborted) {
+            jobLogger.error("Transcoding failed:", error);
             throw error;
+          }
+          if (signal.reason !== WORKER_CLOSING) {
+            // A cancelled job ends without an error, so that it leaves the
+            // queue. A failed job stays there.
+            jobLogger.info("Transcoding cancelled");
+            return;
           }
         }
       }
@@ -90,42 +97,35 @@ export async function startTranscodingWorker() {
     for (const jobId of jobIds) worker.cancelJob(jobId);
   });
 
-  // A job that stalled too often fails without a run of runTranscoding
+  // A job that stalled too often fails without a run of the processor
   worker.on("failed", (job, error) => {
-    if (!job?.deferredFailure) return;
-    baseLogger.child(job.data).error("Transcoding failed:", error);
-    TranscodingService.markAsFailed(
-      job.data.movieId,
-      job.data.transcodingId,
-      error.message,
-    ).catch((markError: unknown) => {
-      baseLogger.error("Failed to mark the transcoding as failed:", markError);
-    });
+    if (job?.deferredFailure) {
+      baseLogger.child(job.data).error("Transcoding failed:", error);
+    }
   });
 
   return worker;
 }
 
 async function runTranscoding(
-  { movieId, transcodingId }: TranscodingJob,
+  job: Job<TranscodingJob>,
   signal: AbortSignal,
 ): Promise<void> {
+  const { movieId, transcodingId } = job.data;
   const logger = baseLogger.child({
     movieId,
     transcodingId,
     component: "runTranscoding",
   });
 
+  // The job can hold the progress of a run that did not end
+  await job.updateProgress(0);
+
   await TranscodingService.checkNotFrozen(movieId);
   const movie = await MovieService.get(movieId);
   const transcodings = await TranscodingService.get(movieId);
 
   let source: PartsServer | null = null;
-  // Progress writes run one after another. Before the job writes its end
-  // state, it stops them and waits for the last one: a late write would show
-  // the job as running again.
-  let progressWrite: Promise<void> = Promise.resolve();
-  let progressStopped = false;
   try {
     const transcoding = transcodings.find((t) => t.id === transcodingId);
     assert(transcoding);
@@ -151,18 +151,15 @@ async function runTranscoding(
       signal,
       (progress) => {
         // FFmpeg writes a last progress after the cancel stops it
-        if (progressStopped || signal.aborted) return;
+        if (signal.aborted) return;
         logger.info(
           `Transcoding progress: ${progress.percent.toFixed(2)}% (${progress.fps} fps, ${progress.speed}x speed)`,
         );
-        progressWrite = progressWrite
-          .then(() =>
-            TranscodingService.updateProgress(
-              movieId,
-              transcoding.id,
-              progress,
-            ),
-          )
+        job
+          .updateProgress({
+            ...progress,
+            updatedAt: new Date().toISOString(),
+          } satisfies TranscodingProgress)
           .catch((error: unknown) => {
             logger.warn("Failed to update progress in Redis:", error);
           });
@@ -191,24 +188,7 @@ async function runTranscoding(
     logger.info(`Transcoding complete!`);
 
     logger.info(`Marking transcoding as ready: ${transcodingId}`);
-    progressStopped = true;
-    await progressWrite;
     await TranscodingService.markAsReady(movieId, transcoding.id);
-  } catch (error) {
-    progressStopped = true;
-    await progressWrite;
-    if (!signal.aborted) {
-      await TranscodingService.markAsFailed(
-        movieId,
-        transcodingId,
-        error instanceof Error ? error.message : String(error),
-      );
-    } else if (signal.reason === WORKER_CLOSING) {
-      // The job starts again from the beginning. A cancel removes the
-      // progress itself, once the job has left the queue.
-      await TranscodingService.clearProgress(movieId, transcodingId);
-    }
-    throw error;
   } finally {
     await source?.close();
   }

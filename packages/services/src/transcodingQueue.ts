@@ -27,8 +27,12 @@ let queue: Queue<TranscodingJob> | undefined;
 export function getTranscodingQueue() {
   queue ??= new Queue<TranscodingJob>(TRANSCODING_QUEUE_NAME, {
     connection: redis.duplicate(),
-    // A job leaves the queue at its end, so that a new start can use its id
-    defaultJobOptions: { removeOnComplete: true, removeOnFail: true },
+    // A failed job stays for a day, so that the editor can show its error.
+    // A new start of the output removes it first.
+    defaultJobOptions: {
+      removeOnComplete: true,
+      removeOnFail: { age: 86_400 },
+    },
   }).on("error", (error) => {
     logger.error("Transcoding queue error:", error);
   });

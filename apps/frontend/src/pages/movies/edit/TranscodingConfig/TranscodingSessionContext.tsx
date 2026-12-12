@@ -60,11 +60,6 @@ export function TranscodingSessionProvider({
   const setReady = useCallback((id: string, ready: boolean) => {
     setReadyById((prev) => ({ ...prev, [id]: ready }));
   }, []);
-  const isReady = useCallback(
-    (output: { id: string; ready: boolean }) =>
-      readyById[output.id] ?? output.ready,
-    [readyById],
-  );
   // Jobs that the server accepted from this page
   const [acceptedIds, acceptedActions] = useSet<string>();
 
@@ -82,6 +77,13 @@ export function TranscodingSessionProvider({
         : 5000,
   });
   const progressQueryData = progressQuery.data;
+  // The server reports progress only for an output that is not ready: its
+  // job waits, runs or failed, also when another page started it
+  const isReady = useCallback(
+    (output: { id: string; ready: boolean }) =>
+      !progressQueryData?.[output.id] && (readyById[output.id] ?? output.ready),
+    [readyById, progressQueryData],
+  );
   // Jobs that the server refused to start, shown as failed on their node
   const [refusedById, setRefusedById] = useState<
     Record<string, TranscodingProgress>
@@ -108,10 +110,15 @@ export function TranscodingSessionProvider({
     [refetchFrozen],
   );
 
+  // Starts that the server has not answered yet. During a start the server
+  // removes the previous job of the output, and its progress goes away.
+  const pendingStartsRef = useRef(new Set<string>());
+
   const onPerformMany = useCallback(
     (transcodingIds: string[]) => {
       if (transcodingIds.length === 0) return;
       for (const id of transcodingIds) {
+        pendingStartsRef.current.add(id);
         triggeredActions.add(id);
         acceptedActions.remove(id);
       }
@@ -156,7 +163,10 @@ export function TranscodingSessionProvider({
                 }
               });
           },
-        );
+        )
+        .finally(() => {
+          for (const id of transcodingIds) pendingStartsRef.current.delete(id);
+        });
     },
     [
       performTranscodings,
@@ -182,11 +192,13 @@ export function TranscodingSessionProvider({
     [cancelTranscodings, triggeredActions],
   );
 
-  // The server removes the progress on success and on cancel.
+  // The server removes the progress on success and on cancel, and the error
+  // of a failed job when a save or a delete removes the job.
   // Only the ready flag tells them apart. A start from another page cleared
   // the flag that this page holds.
   const onJobEnded = useCallback(
     (transcodingId: string) => {
+      if (pendingStartsRef.current.has(transcodingId)) return;
       setReady(transcodingId, false);
       void queryClient
         .fetchQuery(api.transcoding.get.queryOptions(movieId))

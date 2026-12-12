@@ -1,7 +1,6 @@
 import assert, { deepStrictEqual } from "node:assert";
 import { setTimeout as sleep } from "node:timers/promises";
 import type { Readable } from "node:stream";
-import type { z } from "zod/v4";
 import {
   DeleteObjectsCommand,
   GetObjectCommand,
@@ -9,7 +8,10 @@ import {
   PutObjectCommand,
 } from "@aws-sdk/client-s3";
 
-import type { TranscodingUpdate } from "@app/common/schemas/transcodings";
+import type {
+  TranscodingProgress,
+  TranscodingUpdate,
+} from "@app/common/schemas/transcodings";
 import { KnownError } from "@app/common/errors";
 import { transcodingProgressSchema } from "@app/common/schemas/transcodings";
 import { db, MediaType } from "@app/db";
@@ -216,8 +218,6 @@ export class TranscodingService {
       // A newer run of the output can have the id now
       if ((await queue.getJob(jobId))?.timestamp !== job.timestamp) break;
     }
-
-    await this.clearProgress(movieId, transcodingId);
   }
 
   static async cancelTranscodings(movieId: string, transcodingIds: string[]) {
@@ -226,99 +226,41 @@ export class TranscodingService {
     );
   }
 
-  static getProgressKey(movieId: string, transcodingId: string) {
-    return `movie:${movieId}:transcoding:${transcodingId}:progress`;
-  }
-
-  static async updateProgress(
-    movieId: string,
-    transcodingId: string,
-    progress: {
-      percent: number;
-      fps?: number;
-      speed?: number;
-      currentTime?: number;
-      totalDuration?: number;
-    },
-  ) {
-    const key = this.getProgressKey(movieId, transcodingId);
-    await redis.set(
-      key,
-      JSON.stringify({
-        ...progress,
-        updatedAt: new Date().toISOString(),
-      } satisfies z.infer<typeof transcodingProgressSchema>),
-      "EX",
-      3600, // Expire after 1 hour
-    );
-  }
-
-  static async getProgress(movieId: string, transcodingId: string) {
-    const key = this.getProgressKey(movieId, transcodingId);
-    const data = await redis.get(key);
-    if (!data) return null;
-
-    const parsed = transcodingProgressSchema.parse(JSON.parse(data));
-    return parsed;
-  }
-
   static async getAllProgress(
     movieId: string,
-  ): Promise<Record<string, z.infer<typeof transcodingProgressSchema>>> {
+  ): Promise<Record<string, TranscodingProgress>> {
     const transcodings = await this.get(movieId);
-    if (transcodings.length === 0) return {};
+    const queue = getTranscodingQueue();
 
-    const keys = transcodings.map((t) => this.getProgressKey(movieId, t.id));
-    const values = await redis.mget(keys);
-
-    const out: Record<string, z.infer<typeof transcodingProgressSchema>> = {};
+    const out: Record<string, TranscodingProgress> = {};
     await Promise.all(
-      transcodings.map(async (t, i) => {
-        const raw = values[i];
-        if (raw) {
-          out[t.id] = transcodingProgressSchema.parse(JSON.parse(raw));
-          return;
-        }
-        // A job in the queue shows as started until it writes its progress.
-        // markAsReady sets the ready flag before it clears the progress, so a
-        // job that has just ended does not show as started again.
+      transcodings.map(async (t) => {
+        // The worker sets the ready flag before its job leaves the queue
         if (t.ready) return;
-        const state = await getTranscodingQueue().getJobState(
-          getTranscodingJobId(movieId, t.id),
-        );
-        if (state !== "unknown") {
-          out[t.id] = {
-            percent: 0,
-            updatedAt: new Date().toISOString(),
-            waiting: state !== "active",
-          };
+        const jobId = getTranscodingJobId(movieId, t.id);
+        const state = await queue.getJobState(jobId);
+        if (state === "unknown") return;
+
+        const progress: TranscodingProgress = {
+          percent: 0,
+          updatedAt: new Date().toISOString(),
+        };
+        if (state === "active" || state === "failed") {
+          const job = await queue.getJob(jobId);
+          if (!job) return;
+          // A run that has not reported yet holds 0, not an object
+          Object.assign(
+            progress,
+            transcodingProgressSchema.safeParse(job.progress).data,
+          );
+          if (state === "failed") progress.error = job.failedReason;
+        } else {
+          progress.waiting = true;
         }
+        out[t.id] = progress;
       }),
     );
     return out;
-  }
-
-  static async clearProgress(movieId: string, transcodingId: string) {
-    await redis.del(this.getProgressKey(movieId, transcodingId));
-  }
-
-  static async markAsFailed(
-    movieId: string,
-    transcodingId: string,
-    errorMessage: string,
-  ) {
-    const key = this.getProgressKey(movieId, transcodingId);
-    const existing = await this.getProgress(movieId, transcodingId);
-    const payload: z.infer<typeof transcodingProgressSchema> = {
-      percent: existing?.percent ?? 0,
-      fps: existing?.fps,
-      speed: existing?.speed,
-      currentTime: existing?.currentTime,
-      totalDuration: existing?.totalDuration,
-      updatedAt: new Date().toISOString(),
-      error: errorMessage,
-    };
-    await redis.set(key, JSON.stringify(payload), "EX", 86_400);
   }
 
   static async saveSegment(
@@ -370,8 +312,6 @@ export class TranscodingService {
         },
       },
     });
-
-    await this.clearProgress(movieId, transcodingId);
   }
 
   static async deleteAllSegments(movieId: string) {

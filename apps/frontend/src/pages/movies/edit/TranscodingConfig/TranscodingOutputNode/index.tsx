@@ -79,7 +79,7 @@ export function TranscodingOutputNode({
   useEffect(() => {
     const prev = lastProgressRef.current;
     lastProgressRef.current = progress ?? null;
-    if (!progress && prev && !prev.error) onJobEnded(data.id);
+    if (!progress && prev) onJobEnded(data.id);
   }, [progress, data.id, onJobEnded]);
 
   const [editOpen, setEditOpen] = useState(false);

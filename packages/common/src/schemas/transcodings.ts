@@ -49,6 +49,8 @@ export const transcodingProgressSchema = z.object({
   waiting: z.boolean().optional(),
 });
 
+export type TranscodingProgress = z.infer<typeof transcodingProgressSchema>;
+
 export const transcodingSchema = {
   object: transcodingObjectSchema,
   update: transcodingUpdateSchema,
