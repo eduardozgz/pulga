@@ -62,7 +62,7 @@ export async function startTranscodingWorker() {
     },
     {
       connection: redis.duplicate({ maxRetriesPerRequest: null }),
-      concurrency: env.WORKER_MAX_JOBS_CONCURRENCY,
+      concurrency: env.WORKER_MAX_TRANSCODING_JOBS_CONCURRENCY,
       // The job of a worker that died runs again on a live worker, within
       // about a minute. A job that stalls a second time fails, because it can
       // be what stops the worker.

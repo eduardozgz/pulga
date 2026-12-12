@@ -213,7 +213,7 @@ application.
 | Serve more than about 2 000 users at once  | Raise `nginx.config.workerConnections` of NGINX Gateway Fabric. Each user takes two connections. With 16384, a test held 15 000 users. |
 | Run the worker on one node                 | Label the node and remove the comment marks from `nodeSelector` in `21-worker.yaml`. The file also has `tolerations`.                  |
 | Use a GPU                                  | Give the worker pod the device. `21-worker.yaml` has commented examples. `FFMPEG_ENCODER` selects the encoder.                         |
-| Run more workers, or more jobs in each one | `replicas` in `21-worker.yaml`, and `WORKER_MAX_JOBS_CONCURRENCY` in `01-config.yaml`.                                                 |
+| Run more workers, or more jobs in each one | `replicas` in `21-worker.yaml`, and `WORKER_MAX_TRANSCODING_JOBS_CONCURRENCY` in `01-config.yaml`.                                     |
 | Keep the videos on an external S3 provider | Set `S3_HLS_URL` and `S3_HLS_BUCKET_PUBLIC_BASE_URL`, give the bucket public read access and CORS, and remove `/hls/` from the routes. |
 | Run MongoDB with more members              | Raise `replicas` in `10-mongo.yaml` to an odd number and add each member to `DB_URI`. The comment at the top of the file shows how.    |
 | Keep one version of the application        | Replace `latest` with the identifier of a commit in the four application files.                                                        |
