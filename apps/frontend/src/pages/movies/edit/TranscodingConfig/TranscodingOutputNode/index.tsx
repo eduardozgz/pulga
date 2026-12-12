@@ -21,6 +21,21 @@ import { EditDialog } from "./EditDialog";
 import { StatusIndicator } from "./StatusIndicator";
 
 type TranscodingSchema = z.infer<typeof transcodingSchema.object>;
+type Settings = TranscodingSchema["settings"];
+
+// Compared as the server compares them, with a missing value as null
+function sameSettings(a: Settings, b: Settings) {
+  const keys: (keyof Settings)[] = [
+    "bitrate",
+    "width",
+    "height",
+    "codec",
+    "hdrToSdr",
+    "audioChannels",
+    "audioNormalize",
+  ];
+  return keys.every((key) => (a[key] ?? null) === (b[key] ?? null));
+}
 
 export const TranscodingOutputNodeType = "TranscodingOutputNode";
 export type TranscodingOutputNodeType = `${typeof TranscodingOutputNodeType}`;
@@ -46,6 +61,7 @@ export function TranscodingOutputNode({
     onPerform,
     onCancel,
     onJobEnded,
+    onSettingsChanged,
   } = useTranscodingSession();
   const progress = progressById[data.id];
   const percent = progress?.percent ?? 0;
@@ -146,7 +162,12 @@ export function TranscodingOutputNode({
           open
           data={data}
           onClose={() => setEditOpen(false)}
-          onSave={(patch) => updateNodeData(id, patch)}
+          onSave={(patch) => {
+            updateNodeData(id, patch);
+            if (!sameSettings(patch.settings, data.settings)) {
+              onSettingsChanged(data.id);
+            }
+          }}
         />
       )}
     </NodeCard>

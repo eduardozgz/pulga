@@ -1,4 +1,4 @@
-# Redis: sessions, room state, cache, worker locks and pub/sub.
+# Redis: sessions, room state, cache, job queues and pub/sub.
 apiVersion: v1
 kind: Service
 metadata:

@@ -50,15 +50,23 @@ export async function probe(input: string): Promise<{
     { stdio: ["ignore", "pipe", "pipe"] },
   );
 
-  const exitCode = new Promise<number | null>((resolve, reject) => {
+  const exit = new Promise<{
+    code: number | null;
+    signal: NodeJS.Signals | null;
+  }>((resolve, reject) => {
     proc.once("error", reject);
-    proc.once("close", resolve);
+    proc.once("close", (code, signal) => {
+      resolve({ code, signal });
+    });
   });
-  const [stdout, stderr, code] = await Promise.all([
+  const [stdout, stderr, { code, signal }] = await Promise.all([
     proc.stdout.toArray(),
     proc.stderr.toArray(),
-    exitCode,
+    exit,
   ]);
+
+  // A stopped ffprobe says nothing about the file, which must not be deleted
+  if (signal) throw new Error(`ffprobe was stopped by ${signal}`);
 
   let output: unknown = null;
   try {

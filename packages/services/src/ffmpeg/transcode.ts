@@ -150,7 +150,8 @@ export async function* transcode(
       code?.toString() ?? "unknown code",
       exitSignal?.toString() ?? "unknown signal",
     );
-    if (code !== 0 && code !== null) {
+    // ffmpeg exits with code 255 after the SIGTERM of a cancel
+    if (code !== 0 && code !== null && !signal?.aborted) {
       logger.error("FFmpeg stderr output: " + stderrOutput);
     }
   });
@@ -170,7 +171,7 @@ export async function* transcode(
       if (!trimmedLine) continue;
 
       if (trimmedLine.toLowerCase().includes("error")) {
-        logger.error("FFmpeg error:", trimmedLine);
+        logger.error(`FFmpeg error: ${trimmedLine}`);
       }
 
       const [key, ...valueParts] = trimmedLine.split("=");

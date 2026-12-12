@@ -2,14 +2,6 @@ import { z } from "zod/v4";
 
 import { mediaTypeSchema } from "./mediaType";
 
-export const transcodingPerformPayloadSchema = z.object({
-  movieId: z.string(),
-  transcodingId: z.string(),
-});
-
-export const transcodingCancelPayloadSchema =
-  transcodingPerformPayloadSchema.extend({});
-
 export const transcodingSettingsSchema = z.object({
   bitrate: z.number().nullable(),
   width: z.number().nullable(),

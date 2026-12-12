@@ -23,7 +23,6 @@
   },
   "prettier": "@app/prettier-config",
   "dependencies": {
-    "@sesamecare-oss/redlock": "^1.4.0",
     "@t3-oss/env-core": "catalog:",
     "ioredis": "^5.8.2"
   }

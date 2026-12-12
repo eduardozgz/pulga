@@ -14,8 +14,8 @@ import { KnownError } from "@app/common/errors";
 import { db } from "@app/db";
 
 import { MovieService } from "./movie";
+import { requestProbe } from "./probeQueue";
 import { storage } from "./s3";
-import { WorkerService } from "./worker";
 
 export class UploadService {
   static async create(filename: string, uploaderId: string) {
@@ -184,20 +184,16 @@ export class UploadService {
       where: { id },
     });
 
-    const probeResult = await WorkerService.getInstance()
-      .request("probeUpload", {
-        uploadId: id,
-      })
-      .catch(async (error: unknown) => {
-        // The file can never become a movie, so remove the upload now.
-        if (
-          error instanceof KnownError &&
-          error.message === "INVALID_MEDIA_FILE"
-        ) {
-          await UploadService.delete(id);
-        }
-        throw error;
-      });
+    const probeResult = await requestProbe(id).catch(async (error: unknown) => {
+      // The file can never become a movie, so remove the upload now.
+      if (
+        error instanceof KnownError &&
+        error.message === "INVALID_MEDIA_FILE"
+      ) {
+        await UploadService.delete(id);
+      }
+      throw error;
+    });
 
     const upload = await db.upload.update({
       where: { id },

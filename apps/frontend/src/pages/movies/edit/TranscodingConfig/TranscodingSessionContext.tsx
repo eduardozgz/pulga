@@ -32,6 +32,7 @@ export interface TranscodingSession {
   onPerformMany: (transcodingIds: string[]) => void;
   onCancel: (transcodingId: string) => void;
   onJobEnded: (transcodingId: string) => void;
+  onSettingsChanged: (transcodingId: string) => void;
   queueSave: (save: () => Promise<unknown>) => void;
 }
 
@@ -125,7 +126,7 @@ export function TranscodingSessionProvider({
           () => {
             for (const id of transcodingIds) {
               acceptedActions.add(id);
-              // The server cleared the ready flag before it started the job
+              // The server cleared the ready flag before it queued the job
               setReady(id, false);
             }
           },
@@ -145,7 +146,7 @@ export function TranscodingSessionProvider({
             }));
             refetchFrozen();
             // The server starts the outputs one by one and clears the ready
-            // flag before it asks a worker. A refused start can have cleared
+            // flag before it queues the job. A refused start can have cleared
             // some flags.
             void queryClient
               .fetchQuery(api.transcoding.get.queryOptions(movieId))
@@ -182,19 +183,28 @@ export function TranscodingSessionProvider({
   );
 
   // The server removes the progress on success and on cancel.
-  // Only the ready flag tells them apart.
+  // Only the ready flag tells them apart. A start from another page cleared
+  // the flag that this page holds.
   const onJobEnded = useCallback(
     (transcodingId: string) => {
+      setReady(transcodingId, false);
       void queryClient
         .fetchQuery(api.transcoding.get.queryOptions(movieId))
         .then((transcodings) => {
           triggeredActions.remove(transcodingId);
-          if (transcodings.some((t) => t.id === transcodingId && t.ready)) {
-            setReady(transcodingId, true);
-          }
+          setReady(
+            transcodingId,
+            transcodings.some((t) => t.id === transcodingId && t.ready),
+          );
         });
     },
     [queryClient, movieId, triggeredActions, setReady],
+  );
+
+  // The server makes an output not ready when a save changes its settings
+  const onSettingsChanged = useCallback(
+    (transcodingId: string) => setReady(transcodingId, false),
+    [setReady],
   );
 
   // A short job can end before the first progress request. Its progress then
@@ -246,6 +256,7 @@ export function TranscodingSessionProvider({
       onPerformMany,
       onCancel,
       onJobEnded,
+      onSettingsChanged,
       queueSave,
     }),
     [
@@ -258,6 +269,7 @@ export function TranscodingSessionProvider({
       onPerformMany,
       onCancel,
       onJobEnded,
+      onSettingsChanged,
       queueSave,
     ],
   );

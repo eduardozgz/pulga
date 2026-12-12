@@ -1,10 +1,26 @@
 #!/usr/bin/env node
-import { WorkerService } from "@app/services/worker";
+import logger from "@app/logger";
 
-import { performTranscoding } from "./lib/performTranscoding";
-import { probeUpload } from "./lib/probeUpload";
+import { startProbeWorker } from "./probeWorker";
+import { startTranscodingWorker } from "./transcodingWorker";
 
-await WorkerService.getInstance().setupServer({
-  probeUpload,
-  performTranscoding,
-});
+const probeWorker = startProbeWorker();
+const transcodingWorker = await startTranscodingWorker();
+
+let closing = false;
+for (const signal of ["SIGTERM", "SIGINT"] as const) {
+  process.on(signal, () => {
+    // A second signal does not wait for the running jobs
+    if (closing) process.exit(1);
+    closing = true;
+    logger.info(`${signal} received, closing the worker`);
+    // A running probe is short: close() lets it end
+    Promise.all([transcodingWorker.close(), probeWorker.close()])
+      // The Redis clients would keep the process alive
+      .then(() => process.exit(0))
+      .catch((error: unknown) => {
+        logger.error("Failed to close the worker:", error);
+        process.exit(1);
+      });
+  });
+}

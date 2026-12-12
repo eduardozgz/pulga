@@ -31,5 +31,8 @@ data:
   # Without it, the worker tests each hardware encoder and uses the first one
   # that works, or the software encoder (libx264).
   # FFMPEG_ENCODER: libx264
+  # Optional. Transcoding jobs that one worker runs at the same time. More
+  # jobs wait in a queue in Redis. Default: 1.
+  # WORKER_MAX_JOBS_CONCURRENCY: "1"
   # The connection URLs of the two buckets contain keys. They are in the
   # Secret (secrets/pulga-secrets.example.yaml).

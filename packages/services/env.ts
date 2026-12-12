@@ -14,6 +14,7 @@ export const env = createEnv({
     FFMPEG_ENCODER: z
       .enum(["libx264", "h264_videotoolbox", "h264_nvenc", "h264_vaapi"])
       .optional(),
+    WORKER_MAX_JOBS_CONCURRENCY: z.coerce.number().int().min(1).default(1),
   },
   runtimeEnv: process.env,
   emptyStringAsUndefined: true,

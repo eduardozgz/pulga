@@ -6,7 +6,7 @@ metadata:
   name: worker
   namespace: pulga
 spec:
-  # Add replicas to transcode in parallel. Workers share jobs through a Redis lock.
+  # Add replicas to transcode in parallel. Workers take jobs from a queue in Redis.
   replicas: 1
   selector:
     matchLabels:

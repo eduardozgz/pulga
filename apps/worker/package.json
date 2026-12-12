@@ -30,6 +30,7 @@
     "@app/logger": "workspace:*",
     "@app/redis": "workspace:*",
     "@app/services": "workspace:^",
-    "@aws-sdk/client-s3": "^3.917.0"
+    "@aws-sdk/client-s3": "^3.917.0",
+    "bullmq": "^6.7.13"
   }
 }

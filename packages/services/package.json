@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "exports": {
+    "./env": "./env.ts",
     "./*": "./src/*.ts"
   },
   "license": "MIT",
@@ -22,6 +23,7 @@
     "@app/redis": "workspace:*",
     "@aws-sdk/client-s3": "^3.917.0",
     "@t3-oss/env-core": "catalog:",
+    "bullmq": "^6.7.13",
     "tmdb-ts": "^2.0.2",
     "zod": "catalog:"
   },

@@ -11,5 +11,3 @@ const globalForRedis = globalThis as unknown as {
 export const redis = globalForRedis.redis ?? createRedisClient();
 
 if (env.NODE_ENV !== "production") globalForRedis.redis = redis;
-
-export * from "@sesamecare-oss/redlock";

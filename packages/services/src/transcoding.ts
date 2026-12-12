@@ -1,4 +1,5 @@
 import assert, { deepStrictEqual } from "node:assert";
+import { setTimeout as sleep } from "node:timers/promises";
 import type { Readable } from "node:stream";
 import type { z } from "zod/v4";
 import {
@@ -8,23 +9,24 @@ import {
   PutObjectCommand,
 } from "@aws-sdk/client-s3";
 
-import type {
-  transcodingCancelPayloadSchema,
-  TranscodingUpdate,
-} from "@app/common/schemas/transcodings";
+import type { TranscodingUpdate } from "@app/common/schemas/transcodings";
 import { KnownError } from "@app/common/errors";
 import { transcodingProgressSchema } from "@app/common/schemas/transcodings";
 import { db, MediaType } from "@app/db";
 import { redis } from "@app/redis";
 
+import type { TranscodingJob } from "./transcodingQueue";
 import { MovieService } from "./movie";
 import { storage } from "./s3";
+import {
+  getTranscodingJobId,
+  getTranscodingQueue,
+  TRANSCODING_CANCEL_CHANNEL,
+  TRANSCODING_LOCK_MS,
+} from "./transcodingQueue";
 import { UploadService } from "./upload";
-import { WorkerService } from "./worker";
 
 export class TranscodingService {
-  static TRANSCODING_CANCEL_CHANNEL = "movie:transcoding:cancel";
-
   static async checkNotFrozen(movieId: string): Promise<void> {
     const movieTranscodings = await db.movieTranscodings.findFirst({
       where: { movieId },
@@ -90,8 +92,9 @@ export class TranscodingService {
         }
       }
 
-      // If this is an existing transcoding with different settings, cancel the job and reset status
-      if (existingTranscoding && settingsChanged && existingTranscoding.ready) {
+      // If this is an existing transcoding with different settings, cancel the job and reset status.
+      // A job that waits or runs would mark the output ready with the old settings.
+      if (existingTranscoding && settingsChanged) {
         transcodingsToCancel.push(incoming.id);
       }
 
@@ -151,6 +154,8 @@ export class TranscodingService {
 
   static async performTranscoding(movieId: string, transcodingId: string) {
     await this.checkNotFrozen(movieId);
+    // The queue ignores a job whose id it holds. The cancel returns when the
+    // previous run has left the queue.
     await this.cancelTranscoding(movieId, transcodingId);
 
     // Reset the ready status when re-performing a transcoding
@@ -169,10 +174,11 @@ export class TranscodingService {
       },
     });
 
-    await WorkerService.getInstance().request("performTranscoding", {
-      movieId,
-      transcodingId: transcodingId,
-    });
+    await getTranscodingQueue().add(
+      "transcode",
+      { movieId, transcodingId },
+      { jobId: getTranscodingJobId(movieId, transcodingId) },
+    );
   }
 
   static async performTranscodings(movieId: string, transcodingIds: string[]) {
@@ -183,20 +189,33 @@ export class TranscodingService {
       throw new KnownError("TRANSCODING_NOT_FOUND");
     }
 
-    // One request at a time: the worker takes every request under one shared
-    // lock and drops a request that waits too long for it
     for (const id of transcodingIds) {
       await this.performTranscoding(movieId, id);
     }
   }
 
   static async cancelTranscoding(movieId: string, transcodingId: string) {
-    await redis.publish(
-      this.TRANSCODING_CANCEL_CHANNEL,
-      JSON.stringify({ movieId, transcodingId } satisfies z.infer<
-        typeof transcodingCancelPayloadSchema
-      >),
-    );
+    const queue = getTranscodingQueue();
+    const jobId = getTranscodingJobId(movieId, transcodingId);
+    const job = await queue.getJob(jobId);
+
+    // remove() refuses a running job: only its worker can stop it. A job that
+    // has just started can miss the cancel, so it is sent until the job has
+    // left the queue. The lock of a worker that died expires, and remove()
+    // takes its job then.
+    const deadline = Date.now() + TRANSCODING_LOCK_MS + 5000;
+    while (job && (await queue.remove(jobId)) === 0) {
+      if (Date.now() > deadline) {
+        throw new Error("The previous run of this transcoding did not stop");
+      }
+      await redis.publish(
+        TRANSCODING_CANCEL_CHANNEL,
+        JSON.stringify({ movieId, transcodingId } satisfies TranscodingJob),
+      );
+      await sleep(250);
+      // A newer run of the output can have the id now
+      if ((await queue.getJob(jobId))?.timestamp !== job.timestamp) break;
+    }
 
     await this.clearProgress(movieId, transcodingId);
   }
@@ -249,16 +268,29 @@ export class TranscodingService {
     const transcodings = await this.get(movieId);
     if (transcodings.length === 0) return {};
 
-    const ids = transcodings.map((t) => t.id);
-    const keys = ids.map((id) => this.getProgressKey(movieId, id));
+    const keys = transcodings.map((t) => this.getProgressKey(movieId, t.id));
     const values = await redis.mget(keys);
 
     const out: Record<string, z.infer<typeof transcodingProgressSchema>> = {};
-    for (const [i, id] of ids.entries()) {
-      const raw = values[i];
-      if (!raw) continue;
-      out[id] = transcodingProgressSchema.parse(JSON.parse(raw));
-    }
+    await Promise.all(
+      transcodings.map(async (t, i) => {
+        const raw = values[i];
+        if (raw) {
+          out[t.id] = transcodingProgressSchema.parse(JSON.parse(raw));
+          return;
+        }
+        // A job in the queue shows as started until it writes its progress.
+        // markAsReady sets the ready flag before it clears the progress, so a
+        // job that has just ended does not show as started again.
+        if (t.ready) return;
+        const state = await getTranscodingQueue().getJobState(
+          getTranscodingJobId(movieId, t.id),
+        );
+        if (state !== "unknown") {
+          out[t.id] = { percent: 0, updatedAt: new Date().toISOString() };
+        }
+      }),
+    );
     return out;
   }
 
