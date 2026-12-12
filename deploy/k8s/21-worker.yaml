@@ -36,10 +36,11 @@ spec:
       # The worker image has FFmpeg with NVENC and VAAPI. The worker tests
       # each hardware encoder and uses the software encoder if none works.
       #
-      # Example: NVIDIA (NVENC). The node needs the NVIDIA driver, the NVIDIA
-      # Container Toolkit and the NVIDIA device plugin. The image needs no
-      # driver. Add the resource limit below, and this runtime class if the
-      # cluster does not use the NVIDIA runtime by default:
+      # Example: NVIDIA (NVENC). The node needs the NVIDIA driver with its
+      # video libraries (libnvidia-encode and libnvidia-decode: separate
+      # packages on Ubuntu) and the NVIDIA Container Toolkit. The image needs
+      # no driver. Use this runtime class if the cluster does not use the
+      # NVIDIA runtime by default:
       # runtimeClassName: nvidia
 
       containers:
@@ -50,13 +51,24 @@ spec:
                 name: pulga-config
             - secretRef:
                 name: pulga-secrets
-          # Example: NVIDIA (NVENC).
+          # Example: NVIDIA (NVENC). With the NVIDIA device plugin, ask for
+          # the GPU with the resource limit. Without it, set
+          # NVIDIA_VISIBLE_DEVICES.
           # env:
           #   - name: NVIDIA_DRIVER_CAPABILITIES
           #     value: compute,video,utility
+          #   - name: NVIDIA_VISIBLE_DEVICES
+          #     value: all
           # resources:
           #   limits:
           #     nvidia.com/gpu: 1
+
+          # Without a request, the worker is the first process that the node
+          # stops when it runs out of memory. A job with the software encoder
+          # can need more than 2 GiB for a 4K output.
+          resources:
+            requests:
+              memory: 1Gi
           volumeMounts:
             # The worker downloads the upload parts and writes segments here.
             - name: tmp
@@ -67,13 +79,12 @@ spec:
             # - name: dri
             #   mountPath: /dev/dri
 
-          # Example: Intel or AMD (VAAPI). The container needs the group of
-          # the render device of the node (see "ls -ln /dev/dri/renderD128"),
-          # or a privileged container.
+          # Example: Intel or AMD (VAAPI). The container must be privileged.
+          # Kubernetes lets another container open only the devices of a
+          # device plugin, also when its process is in the group of the
+          # device.
           # securityContext:
           #   privileged: true
-      # securityContext:
-      #   supplementalGroups: [RENDER_GROUP_ID]
       volumes:
         - name: tmp
           emptyDir: {}
