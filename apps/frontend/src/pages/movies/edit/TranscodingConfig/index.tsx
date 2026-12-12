@@ -31,6 +31,7 @@ import type {
   OnEdgesChange,
   OnNodesChange,
 } from "@xyflow/react";
+import { getUnsupportedReason } from "@app/common/unsupportedStream";
 
 import type { Preset } from "./presets";
 import type { StreamInputNode } from "./StreamInputNode";
@@ -190,7 +191,12 @@ function TranscodingConfigInner({
 
       const { nodes: laidOutNodes, edges: laidOutEdges } = layoutGraph(
         streams,
-        [...existing, ...preset.compute(streams)],
+        [
+          ...existing,
+          ...preset.compute(
+            streams.filter((s) => getUnsupportedReason(s) === null),
+          ),
+        ],
       );
       setNodes(laidOutNodes);
       setEdges(laidOutEdges);

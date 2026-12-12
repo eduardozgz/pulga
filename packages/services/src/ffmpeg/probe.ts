@@ -6,8 +6,6 @@ import { KnownError } from "@app/common/errors";
 import { MediaType } from "@app/db";
 import logger from "@app/logger";
 
-import { TEXT_SUBTITLE_CODECS } from "./constants";
-
 const ffprobeOutputSchema = z.object({
   streams: z.array(
     z.object({
@@ -179,12 +177,6 @@ export async function probe(input: string): Promise<{
           isDolbyVisionOnly: null,
         };
       if (codecType === "subtitle") {
-        if (!codecName || !TEXT_SUBTITLE_CODECS.has(codecName)) {
-          logger.info(
-            `Skipping bitmap subtitle codec '${codecName}' for stream ${index}`,
-          );
-          return null;
-        }
         return {
           index,
           type: MediaType.SUBTITLES,

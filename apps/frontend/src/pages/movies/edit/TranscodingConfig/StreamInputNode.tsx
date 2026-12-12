@@ -1,11 +1,13 @@
 import type { TFunction } from "i18next";
 import type z from "zod";
-import { Typography } from "@mui/material";
+import WarningAmberIcon from "@mui/icons-material/WarningAmber";
+import { Stack, Typography } from "@mui/material";
 import { Handle, Position } from "@xyflow/react";
 import { useTranslation } from "react-i18next";
 
 import type { uploadSchema } from "@app/common/schemas/upload";
 import type { Node, NodeProps } from "@xyflow/react";
+import { getUnsupportedReason } from "@app/common/unsupportedStream";
 
 import type { DetailRow } from "./DetailRows";
 import { DetailRows } from "./DetailRows";
@@ -22,6 +24,7 @@ export function StreamInputNode({ data }: NodeProps<StreamInputNode>) {
   const { t } = useTranslation();
   const meta = mediaTypeMeta[data.type];
   const { Icon } = meta;
+  const unsupported = getUnsupportedReason(data);
 
   return (
     <NodeCard
@@ -35,16 +38,43 @@ export function StreamInputNode({ data }: NodeProps<StreamInputNode>) {
           </Typography>
         </>
       }
+      banner={
+        unsupported && (
+          <Stack
+            direction="row"
+            spacing={1}
+            sx={{
+              alignItems: "center",
+              px: 1.5,
+              py: 0.5,
+              bgcolor: "warning.main",
+              color: "warning.contrastText",
+            }}
+          >
+            <WarningAmberIcon fontSize="small" />
+            <Typography variant="caption" sx={{ fontWeight: 600 }}>
+              {t("page.movies.edit.transcoding.node.unsupported", {
+                reason: t(
+                  `page.movies.edit.transcoding.node.unsupportedReason.${unsupported}`,
+                ),
+              })}
+            </Typography>
+          </Stack>
+        )
+      }
     >
       <Typography variant="body2" noWrap title={data.name}>
         {data.name || t("page.movies.edit.transcoding.node.unnamed")}
       </Typography>
       <DetailRows rows={streamRows(data, t)} />
-
       <Handle
         type="source"
         position={Position.Right}
-        style={{ ...HANDLE_STYLE, background: meta.color }}
+        isConnectable={!unsupported}
+        style={{
+          ...HANDLE_STYLE,
+          background: unsupported ? undefined : meta.color,
+        }}
       />
     </NodeCard>
   );

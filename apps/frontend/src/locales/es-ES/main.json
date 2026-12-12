@@ -226,6 +226,11 @@
           },
           "node": {
             "unnamed": "(sin nombre)",
+            "unsupported": "Aún no compatible: {{reason}}",
+            "unsupportedReason": {
+              "DOLBY_VISION_ONLY": "Dolby Vision perfil 5",
+              "SUBTITLE_FORMAT": "subtítulos que no son texto"
+            },
             "actions": {
               "edit": "Editar transcodificación",
               "start": "Iniciar transcodificación",

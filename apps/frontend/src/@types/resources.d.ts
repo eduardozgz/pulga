@@ -180,6 +180,11 @@ interface Resources {
                 ready: "Ready";
               };
               unnamed: "(unnamed)";
+              unsupported: "Not supported yet: {{reason}}";
+              unsupportedReason: {
+                DOLBY_VISION_ONLY: "Dolby Vision profile 5";
+                SUBTITLE_FORMAT: "subtitles that are not text";
+              };
             };
             presets: {
               button: "Presets";

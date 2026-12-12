@@ -3,6 +3,10 @@ import {
   DEFAULT_AUDIO_BITRATE,
   OUTPUT_SIZE,
 } from "@app/common/schemas/transcodings";
+import {
+  getUnsupportedReason,
+  UNSUPPORTED_STREAM_MESSAGES,
+} from "@app/common/unsupportedStream";
 import { MediaType } from "@app/db";
 
 import type { Encoder } from "./encoder";
@@ -78,10 +82,9 @@ export function getTranscodeParameters(
   transcodingSettings: TranscodingSettings,
   tmpDir: string,
 ): string[] {
-  if (uploadStream.isDolbyVisionOnly) {
-    throw new Error(
-      "This video is Dolby Vision profile 5. Its colours cannot be converted yet, so they would come out wrong. The audio and the subtitles of this upload can be transcoded.",
-    );
+  const unsupported = getUnsupportedReason(uploadStream);
+  if (unsupported) {
+    throw new Error(UNSUPPORTED_STREAM_MESSAGES[unsupported]);
   }
   // The switch means something only for an HDR stream: on an SDR stream the
   // tone map fails ("no path between colorspaces")

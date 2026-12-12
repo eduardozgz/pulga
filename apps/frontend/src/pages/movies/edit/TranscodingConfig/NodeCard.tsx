@@ -9,11 +9,13 @@ export function NodeCard({
   side,
   meta,
   header,
+  banner,
   children,
 }: {
   side: "input" | "output";
   meta: Meta;
   header: React.ReactNode;
+  banner?: React.ReactNode;
   children: React.ReactNode;
 }) {
   const stripeSide = side === "input" ? "borderLeft" : "borderRight";
@@ -36,6 +38,7 @@ export function NodeCard({
       >
         {header}
       </Stack>
+      {banner}
 
       <Stack spacing={0.25} sx={{ px: 1.5, py: 1 }}>
         {children}
