@@ -14,6 +14,7 @@
     "TRANSCODINGS_FROZEN": "Las transcodificaciones de esta película están congeladas y no se pueden modificar",
     "TRANSCODING_NOT_FOUND": "La transcodificación no está guardada. Recarga la página y vuelve a intentarlo.",
     "INVALID_MEDIA_FILE": "El archivo no es un vídeo que se pueda leer. Se ha eliminado la subida.",
+    "UNSUPPORTED_DOLBY_VISION": "Este vídeo es Dolby Vision perfil 5, que solo los reproductores Dolby Vision muestran con los colores correctos. Sube una versión con vídeo HDR10 o SDR. Se ha eliminado la subida.",
     "NO_PLAYABLE_STREAM": "Un enlace de reproducción necesita al menos una pista de vídeo o de audio"
   },
   "common": {

@@ -22,7 +22,13 @@ const ffprobeOutputSchema = z.object({
       color_transfer: z.string().optional(),
       color_primaries: z.string().optional(),
       side_data_list: z
-        .array(z.object({ rotation: z.number().optional() }))
+        .array(
+          z.object({
+            rotation: z.number().optional(),
+            dv_profile: z.number().optional(),
+            dv_bl_signal_compatibility_id: z.number().optional(),
+          }),
+        )
         .optional(),
       tags: z
         .object({
@@ -85,6 +91,20 @@ export async function probe(input: string): Promise<{
     throw new KnownError("INVALID_MEDIA_FILE");
   }
   const parsed = result.data;
+
+  // Dolby Vision without a base layer that other players can show (profile
+  // 5) comes out with wrong colours, green. Profiles 7 and 8 have an HDR10,
+  // HLG or SDR base layer, which works.
+  const dolbyVisionOnly = parsed.streams.some(
+    (s) =>
+      s.codec_type === "video" &&
+      s.side_data_list?.some(
+        (data) => data.dv_bl_signal_compatibility_id === 0,
+      ),
+  );
+  if (dolbyVisionOnly) {
+    throw new KnownError("UNSUPPORTED_DOLBY_VISION");
+  }
 
   const streams = parsed.streams
     .map((s): UploadStream | null => {
