@@ -89,7 +89,7 @@ function encoderWorks(encoder: Encoder): boolean {
  * Find what this machine can use. The worker calls it at its start, so that
  * the log shows the encoder before the first job.
  */
-export function detect(): HwAccelState {
+export function detectEncoder(): HwAccelState {
   if (cachedState) return cachedState;
 
   let encoders: Set<string>;
@@ -176,7 +176,7 @@ export function getEncoder(
   width: number | null,
   height: number | null,
 ): Encoder {
-  const state = detect();
+  const state = detectEncoder();
   if (needsHdrToSdr && !state.hasHwTonemap) {
     return SOFTWARE_ENCODER;
   }
