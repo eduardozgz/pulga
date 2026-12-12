@@ -493,6 +493,12 @@ export class TranscodingService {
       // Build attributes
       const attributes: string[] = [info.streamInfo];
       if (audioStreams.length > 0) {
+        // The stream names the codecs of its audio group too (RFC 8216,
+        // 4.3.4.2). Every audio output is AAC.
+        attributes[0] = info.streamInfo.replace(
+          /CODECS="(?![^"]*mp4a)([^"]+)"/,
+          'CODECS="$1,mp4a.40.2"',
+        );
         attributes.push('AUDIO="audio"');
       }
       if (subtitleStreams.length > 0) {
