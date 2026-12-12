@@ -114,6 +114,7 @@ interface Resources {
               channelsLabel: "Channels";
               codecSingleOption: "Only codec currently supported";
               height: "Height";
+              keepAspectRatio: "Keep aspect ratio";
               name: "Name";
               normalizeLoudness: "Normalize loudness";
               save: "Save";

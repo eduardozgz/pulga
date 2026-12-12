@@ -13,8 +13,10 @@ import type { transcodingSchema } from "@app/common/schemas/transcodings";
 import type { Node, NodeProps } from "@xyflow/react";
 
 import type { TranscodingProgress } from "../TranscodingSessionContext";
+import type { AppNodeType } from "../types";
 import { mediaTypeMeta } from "../mediaTypeMeta";
 import { HANDLE_STYLE, NodeCard } from "../NodeCard";
+import { StreamInputNodeType } from "../StreamInputNode";
 import { useTranscodingSession } from "../TranscodingSessionContext";
 import { Details } from "./Details";
 import { EditDialog } from "./EditDialog";
@@ -51,7 +53,8 @@ export function TranscodingOutputNode({
   const { t } = useTranslation();
   const meta = mediaTypeMeta[data.type];
   const { Icon } = meta;
-  const { deleteElements, updateNodeData } = useReactFlow();
+  const { deleteElements, updateNodeData, getEdges, getNode } =
+    useReactFlow<AppNodeType>();
 
   const {
     frozen,
@@ -83,6 +86,16 @@ export function TranscodingOutputNode({
   }, [progress, data.id, onJobEnded]);
 
   const [editOpen, setEditOpen] = useState(false);
+  // The edge tells which stream feeds the output. data.inputIndex is only
+  // set when the outputs are saved.
+  const sourceSize = () => {
+    const source = getNode(
+      getEdges().find((e) => e.target === id)?.source ?? "",
+    );
+    if (source?.type !== StreamInputNodeType) return null;
+    const { width, height } = source.data;
+    return width && height ? { width, height } : null;
+  };
 
   return (
     <NodeCard
@@ -162,6 +175,7 @@ export function TranscodingOutputNode({
         <EditDialog
           open
           data={data}
+          sourceSize={sourceSize()}
           onClose={() => setEditOpen(false)}
           onSave={(patch) => {
             updateNodeData(id, patch);

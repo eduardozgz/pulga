@@ -262,6 +262,7 @@
             "bitrateHelp": "Leave empty to pass through the source bitrate",
             "width": "Width",
             "height": "Height",
+            "keepAspectRatio": "Keep aspect ratio",
             "toneMappingLabel": "Tone mapping (HDR → SDR)",
             "channelsLabel": "Channels",
             "channelPassthrough": "Passthrough",

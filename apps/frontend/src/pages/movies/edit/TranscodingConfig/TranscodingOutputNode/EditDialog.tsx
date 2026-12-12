@@ -1,5 +1,7 @@
 import type z from "zod";
 import { useState } from "react";
+import LinkIcon from "@mui/icons-material/Link";
+import LinkOffIcon from "@mui/icons-material/LinkOff";
 import {
   Button,
   Dialog,
@@ -7,10 +9,12 @@ import {
   DialogContent,
   DialogTitle,
   FormControlLabel,
+  IconButton,
   MenuItem,
   Stack,
   Switch,
   TextField,
+  Tooltip,
 } from "@mui/material";
 import { useTranslation } from "react-i18next";
 
@@ -24,14 +28,31 @@ type Settings = TranscodingSchema["settings"];
 
 const MBPS = 1_000_000;
 
+interface Size {
+  width: number;
+  height: number;
+}
+
+// The same rounding as the presets
+const toEven = (value: number) => Math.round(value) & ~1;
+
+function hasRatioOf(source: Size, { width, height }: Settings) {
+  if (width == null && height == null) return true;
+  if (width == null || height == null) return false;
+  const ratio = source.width / source.height;
+  return toEven(height * ratio) === width || toEven(width / ratio) === height;
+}
+
 export function EditDialog({
   open,
   data,
+  sourceSize,
   onClose,
   onSave,
 }: {
   open: boolean;
   data: TranscodingSchema;
+  sourceSize: Size | null;
   onClose: () => void;
   onSave: (patch: { name: string; settings: Settings }) => void;
 }) {
@@ -39,6 +60,9 @@ export function EditDialog({
   const container = usePortalContainer();
   const [name, setName] = useState(data.name);
   const [settings, setSettings] = useState<Settings>(data.settings);
+  const [keepRatio, setKeepRatio] = useState(
+    () => sourceSize !== null && hasRatioOf(sourceSize, data.settings),
+  );
   const fields = editableFieldsByType[data.type];
   const codecs = codecOptionsByType[data.type];
   // The option lists open inside the editor, so they stay visible when the
@@ -47,6 +71,28 @@ export function EditDialog({
 
   const update = <K extends keyof Settings>(key: K, value: Settings[K]) =>
     setSettings((s) => ({ ...s, [key]: value }));
+
+  const ratio = sourceSize ? sourceSize.width / sourceSize.height : null;
+
+  const setWidth = (width: number | null, keep = keepRatio) =>
+    setSettings((s) => {
+      if (!keep || ratio === null) return { ...s, width };
+      return {
+        ...s,
+        width,
+        height: width === null ? null : toEven(width / ratio),
+      };
+    });
+
+  const setHeight = (height: number | null) =>
+    setSettings((s) => {
+      if (!keepRatio || ratio === null) return { ...s, height };
+      return {
+        ...s,
+        width: height === null ? null : toEven(height * ratio),
+        height,
+      };
+    });
 
   const submit = () => {
     onSave({ name, settings });
@@ -122,31 +168,53 @@ export function EditDialog({
           )}
 
           {fields.includes("width") && fields.includes("height") && (
-            <Stack direction="row" spacing={1}>
+            <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
               <TextField
                 label={t("page.movies.edit.transcoding.editDialog.width")}
                 type="number"
                 size="small"
                 value={settings.width ?? ""}
                 onChange={(e) =>
-                  update(
-                    "width",
+                  setWidth(
                     e.target.value === "" ? null : Number(e.target.value),
                   )
                 }
+                placeholder={sourceSize ? `${sourceSize.width}` : undefined}
+                slotProps={{ inputLabel: { shrink: true } }}
                 fullWidth
               />
+              {sourceSize && (
+                <Tooltip
+                  title={t(
+                    "page.movies.edit.transcoding.editDialog.keepAspectRatio",
+                  )}
+                  slotProps={{ popper: { container: container ?? undefined } }}
+                >
+                  <IconButton
+                    size="small"
+                    color={keepRatio ? "primary" : "default"}
+                    aria-pressed={keepRatio}
+                    onClick={() => {
+                      setKeepRatio(!keepRatio);
+                      setWidth(settings.width, !keepRatio);
+                    }}
+                  >
+                    {keepRatio ? <LinkIcon /> : <LinkOffIcon />}
+                  </IconButton>
+                </Tooltip>
+              )}
               <TextField
                 label={t("page.movies.edit.transcoding.editDialog.height")}
                 type="number"
                 size="small"
                 value={settings.height ?? ""}
                 onChange={(e) =>
-                  update(
-                    "height",
+                  setHeight(
                     e.target.value === "" ? null : Number(e.target.value),
                   )
                 }
+                placeholder={sourceSize ? `${sourceSize.height}` : undefined}
+                slotProps={{ inputLabel: { shrink: true } }}
                 fullWidth
               />
             </Stack>

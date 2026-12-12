@@ -260,6 +260,7 @@
             "bitrateHelp": "Déjalo vacío para mantener la tasa de bits original",
             "width": "Ancho",
             "height": "Alto",
+            "keepAspectRatio": "Mantener la relación de aspecto",
             "toneMappingLabel": "Mapeo tonal (HDR → SDR)",
             "channelsLabel": "Canales",
             "channelPassthrough": "Pasar directo",
