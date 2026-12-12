@@ -76,6 +76,8 @@ export function getTranscodeParameters(
       : null;
 
   const parameters = [
+    // The level of each line lets transcode() find FFmpeg's error lines
+    ...["-loglevel", "level+info"],
     ...(encoder?.hwaccelInputFlags ?? []),
     ...["-i", input],
     ...["-map", `0:${uploadStream.index}`],

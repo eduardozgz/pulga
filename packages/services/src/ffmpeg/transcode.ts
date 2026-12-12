@@ -95,6 +95,31 @@ function parseProgressStats(
   };
 }
 
+// Lines that FFmpeg writes after every failure, whatever the reason
+const GENERIC_ERROR =
+  /^(Error while opening encoder|Error sending frames to consumers|Task finished with error|Terminating thread with error|Could not open encoder before EOF|Nothing was written into output file|Error opening (input|output) files?\b|Conversion failed|Failed to configure output pad|Error reinitializing filters)/;
+
+/**
+ * The reason of a failure in FFmpeg's own words, short enough for the
+ * editor: its first error lines, without the generic ones. The command
+ * writes the level of each line (-loglevel level+info).
+ */
+function ffmpegErrorReason(stderr: string): string {
+  const reasons = stderr.split("\n").flatMap((line) => {
+    const match = /\[(?:error|fatal)\] (.*)/.exec(line);
+    const text = match?.[1]?.trim();
+    return text && !GENERIC_ERROR.test(text) ? [text] : [];
+  });
+  return reasons.slice(0, 2).join("; ").slice(0, 300);
+}
+
+function ffmpegExitError(code: number | null, stderr: string): Error {
+  const reason = ffmpegErrorReason(stderr);
+  return new Error(
+    `ffmpeg exited with code ${code}${reason ? `: ${reason}` : ""}`,
+  );
+}
+
 function removeFileAfterConsumed(stream: Readable, filePath: string) {
   stream.on("close", () => {
     fs.unlink(filePath, () => {
@@ -214,7 +239,7 @@ export async function* transcode(
     await new Promise<void>((resolve, reject) => {
       ffmpeg.on("exit", (code) => {
         if (code !== 0) {
-          reject(new Error(`ffmpeg exited with code ${code}`));
+          reject(ffmpegExitError(code, stderrOutput));
         } else {
           resolve();
         }
@@ -290,7 +315,7 @@ subtitles.vtt
             throw new Error("Transcoding cancelled");
           }
           if (code !== 0) {
-            throw new Error(`ffmpeg exited with code ${code}`);
+            throw ffmpegExitError(code, stderrOutput);
           }
           const dropped = await dropShortLastSegment(
             path.join(tmpDir, "index.m3u8"),
