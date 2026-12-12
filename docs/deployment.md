@@ -1,11 +1,21 @@
 # PULGA deployment manual (Kubernetes)
 
 This document describes how to deploy PULGA on a lightweight Kubernetes
-cluster (k3s). Kubernetes is the only supported production environment. The
-Docker Compose file of the repository (`docker-compose.dev.yaml`) is for
-development only.
+cluster (k3s). The steps after the cluster installation work on any Kubernetes
+cluster that meets the requirements of section 3.
 
-The sample manifests are in the `deploy/k8s/` folder of the repository.
+For one machine without Kubernetes, the repository also has a production
+Docker Compose file, `docker-compose.yaml`. The comments in that file explain
+how to use it. It serves plain HTTP, so it needs a TLS reverse proxy in front.
+The file `docker-compose.dev.yaml` is for development only.
+
+The sample manifests are in the `deploy/k8s/` folder of the repository. Run
+the commands from the root of a copy of the repository:
+
+```bash
+git clone https://github.com/eduardozgz/pulga.git
+cd pulga
+```
 
 The values `pulga.example.com`, `ghcr.io/example/pulga` and `CHANGE_ME` are
 placeholders. Replace them with the real values of each installation.
@@ -14,15 +24,15 @@ placeholders. Replace them with the real values of each installation.
 
 The application has seven services. All of them run in the `pulga` namespace.
 
-| Service     | Kind        | Image                     | Port  | Function                                               |
-| ----------- | ----------- | ------------------------- | ----- | ------------------------------------------------------ |
-| `frontend`  | Deployment  | `ghcr.io/<repo>/frontend` | 80    | Static web application, served by NGINX.               |
-| `backend`   | Deployment  | `ghcr.io/<repo>/backend`  | 3000  | REST API, OAuth2 authentication and WebSocket gateway. |
-| `worker`    | Deployment  | `ghcr.io/<repo>/worker`   | —     | Video analysis and transcoding with FFmpeg.            |
-| `gc`        | Deployment  | `ghcr.io/<repo>/gc`       | —     | Daily cleanup of incomplete uploads and old rooms.     |
-| `mongo`     | StatefulSet | `mongo:8`                 | 27017 | Main database (replica set `rs0`).                     |
-| `redis`     | StatefulSet | `redis:8`                 | 6379  | Sessions, room state, cache and messaging.             |
-| `seaweedfs` | StatefulSet | `chrislusf/seaweedfs`     | 8333  | Object storage with an S3-compatible API.              |
+| Service     | Kind        | Image                               | Port  | Function                                               |
+| ----------- | ----------- | ----------------------------------- | ----- | ------------------------------------------------------ |
+| `frontend`  | Deployment  | `ghcr.io/eduardozgz/pulga/frontend` | 80    | Static web application, served by NGINX.               |
+| `backend`   | Deployment  | `ghcr.io/eduardozgz/pulga/backend`  | 3000  | REST API, OAuth2 authentication and WebSocket gateway. |
+| `worker`    | Deployment  | `ghcr.io/eduardozgz/pulga/worker`   | —     | Video analysis and transcoding with FFmpeg.            |
+| `gc`        | Deployment  | `ghcr.io/eduardozgz/pulga/gc`       | —     | Daily cleanup of incomplete uploads and old rooms.     |
+| `mongo`     | StatefulSet | `mongo:8`                           | 27017 | Main database (replica set `rs0`).                     |
+| `redis`     | StatefulSet | `redis:8`                           | 6379  | Sessions, room state, cache and messaging.             |
+| `seaweedfs` | StatefulSet | `chrislusf/seaweedfs`               | 8333  | Object storage with an S3-compatible API.              |
 
 External traffic enters through one point: a `Gateway` of the Kubernetes
 Gateway API, implemented by NGINX Gateway Fabric. The Gateway terminates TLS
@@ -33,6 +43,10 @@ and routes each request by its path:
 | `/api/` | `backend:3000`   | The `/api` prefix is removed. Supports WebSocket and uploads up to 100 MB. |
 | `/hls/` | `seaweedfs:8333` | `GET` and `HEAD` only. Anonymous, read-only access to the `hls` bucket.    |
 | `/`     | `frontend:80`    | All other requests.                                                        |
+
+These routes attach only to the HTTPS listener of the Gateway. On port 80, the
+Gateway answers the certificate validation and redirects all other requests
+to HTTPS.
 
 MongoDB, Redis and SeaweedFS are not published outside the cluster.
 
@@ -46,10 +60,10 @@ MongoDB, Redis and SeaweedFS are not published outside the cluster.
 - A domain name with a DNS A record that points to the public address of the
   server.
 - Ports 80 and 443 reachable from the Internet.
-- A TMDB API key.
+- HTTPS. The upload uses a browser function that is available only in a
+  secure context (HTTPS, or `localhost`).
+- A TMDB API Read Access Token (section 6.3).
 - OAuth2 credentials for at least one provider (Discord or Google).
-- An account with read access to the images in the `ghcr.io` registry, if the
-  repository is private.
 - Optional: a supported GPU (Intel, AMD or NVIDIA) in the node that runs the
   transcoding.
 
@@ -60,6 +74,19 @@ https://pulga.example.com/api/auth/callback/<provider>
 ```
 
 ## 3. Cluster installation
+
+This section installs a new cluster. If you already have a cluster, skip the
+parts that it has. The cluster needs:
+
+- A default storage class.
+- A network plugin that enforces `NetworkPolicy`.
+- NGINX Gateway Fabric with snippets enabled, and with a connection limit
+  for the number of users that you expect (section 3.3). With another
+  implementation of the Gateway API, adapt `30-routes.yaml`: it uses two
+  resources of NGINX Gateway Fabric, `SnippetsFilter` and
+  `ClientSettingsPolicy`.
+- cert-manager with the Gateway API enabled, for the sample certificate of
+  section 5.
 
 ### 3.1. k3s
 
@@ -130,11 +157,35 @@ kubectl apply -f https://github.com/kubernetes-sigs/gateway-api/releases/downloa
 helm install ngf oci://ghcr.io/nginx/charts/nginx-gateway-fabric \
   --create-namespace -n nginx-gateway \
   --version 2.9.0 \
-  --set nginxGateway.snippets.enable=true
+  --set nginxGateway.snippets.enable=true \
+  --set nginx.config.workerConnections=16384
 ```
 
 The option `nginxGateway.snippets.enable=true` is mandatory. The `/api/` route
 uses a `SnippetsFilter` to disable the buffering of uploads.
+
+The option `nginx.config.workerConnections` sets the number of connections
+of each NGINX worker process. The default is 1024. Each user with the
+application open keeps one WebSocket connection, and it takes two connections
+in NGINX: from the browser to the Gateway, and from the Gateway to the
+backend. NGINX runs one worker process for each CPU core, so with the default
+value a node with 4 cores accepts about 2 000 users at once and refuses the
+others. With 16384, the load test of the reference environment held 15 000
+users at once.
+
+To change the value in an existing installation:
+
+```bash
+helm upgrade ngf oci://ghcr.io/nginx/charts/nginx-gateway-fabric \
+  -n nginx-gateway \
+  --version 2.9.0 \
+  --reuse-values \
+  --set nginx.config.workerConnections=16384
+```
+
+The chart writes the value in the field `spec.workerConnections` of the
+`NginxProxy` resource. With another implementation of the Gateway API, find
+the equivalent setting in its documentation.
 
 ### 3.4. cert-manager
 
@@ -183,13 +234,15 @@ These services are reachable only from inside the cluster.
 ## 5. Domain and TLS certificate
 
 Skip this section if the cluster already has a shared `Gateway` named `main`
-in the `gateway` namespace, with a valid certificate for the domain.
+in the `gateway` namespace, with an HTTPS listener named `https` and a valid
+certificate for the domain. The routes of section 7.4 attach to that listener.
 
 If not, the folder `deploy/k8s/gateway/` contains a complete example:
 
 1. Edit `cluster-issuer.yaml` and set a contact email address.
 2. Edit `gateway.yaml` and `certificate.yaml` and set the real domain.
-3. Apply the files in this order:
+3. Apply the files in this order. `gateway.yaml` goes first because it
+   creates the `gateway` namespace.
 
    ```bash
    kubectl apply -f deploy/k8s/gateway/gateway.yaml
@@ -256,11 +309,20 @@ Edit `pulga-secrets.yaml` and replace all `CHANGE_ME` values:
 | `AUTH_SECRET`                          | Session signing key. Generate it with `openssl rand -base64 32`. |
 | `DB_URI`                               | MongoDB address with the user of the application.                |
 | `REDIS_PASSWORD` / `REDIS_URL`         | Redis password, and the Redis address with the same password.    |
-| `TMDB_API_KEY`                         | TMDB API key.                                                    |
+| `TMDB_API_KEY`                         | TMDB API Read Access Token. See below.                           |
 | `S3_UPLOADS_URL`                       | Connection URL of the bucket for the uploaded files.             |
 | `S3_HLS_URL`                           | Connection URL of the bucket for the HLS files.                  |
 | `OAUTH2_DISCORD_CLIENT_ID` / `_SECRET` | Discord OAuth2 credentials. Optional.                            |
 | `OAUTH2_GOOGLE_CLIENT_ID` / `_SECRET`  | Google OAuth2 credentials. Optional.                             |
+
+TMDB shows two credentials in the API settings of an account: a short API key
+of version 3 and a long API Read Access Token. The application sends the
+value as a token in the `Authorization` header, so use the Read Access Token.
+With the short key, all requests to TMDB fail.
+
+A provider of OAuth2 is enabled when both of its variables have a value.
+Remove the two variables of a provider that you do not use: with `CHANGE_ME`,
+the provider is enabled with credentials that are not valid.
 
 The same file has the Secret `mongo-auth`: the passwords of the MongoDB
 administrator and of the application user, and the key file of the replica
@@ -301,42 +363,43 @@ cd ../../..
 
 The file `pulga-secrets.yaml` is excluded from version control.
 
-### 6.4. Access to the image registry
+### 6.4. Application images
 
-If the images are private, create a secret with a GitHub token that has the
-`read:packages` permission:
-
-```bash
-kubectl -n pulga create secret docker-registry ghcr-credentials \
-  --docker-server=ghcr.io \
-  --docker-username=<user> \
-  --docker-password=<token>
-```
-
-If the images are public, this secret is not necessary.
-
-### 6.5. Application images
-
-The continuous integration pipeline (GitHub Actions) builds and publishes four
-images on each change: `frontend`, `backend`, `worker` and `gc`. Each image is
-tagged with the commit identifier. The `main` branch also gets the `latest`
-tag.
+The continuous integration pipeline (GitHub Actions) builds the images on
+each change and publishes them in `ghcr.io/eduardozgz/pulga`: the four
+application images `frontend`, `backend`, `worker` and `gc`, and two helper
+images, `base` and `full`. The `full` image has the complete repository with
+all its dependencies. Section 7.6 uses it to create the database indexes.
+Each image is tagged with the commit identifier. The `main` branch also gets
+the `latest` tag. The images are public, so the cluster needs no credentials
+to pull them.
 
 In the files `20-backend.yaml`, `21-worker.yaml`, `22-gc.yaml` and
 `23-frontend.yaml`, replace:
 
-- `ghcr.io/example/pulga` with the real path of the repository in the
-  registry.
-- `CHANGE_ME_COMMIT_SHA` with the identifier of the commit to deploy.
+- `ghcr.io/example/pulga` with `ghcr.io/eduardozgz/pulga`, or with the path
+  of your own registry if you build your own images.
+- `CHANGE_ME_COMMIT_SHA` with the identifier of the commit to deploy, or
+  `latest`.
 
-Always use the commit identifier, not the `latest` tag. Each deployment is
-then reproducible.
+A commit identifier makes each deployment reproducible. With `latest`,
+Kubernetes pulls the image again each time a pod starts, and an update is a
+restart (section 9).
+
+The `frontend` image is built for one backend address (section 12). The
+published `frontend` image is built for the address of the reference
+installation. For another domain, build your own images: in a fork of the
+repository, set the repository variable `VITE_BACKEND_BASE_URL` of GitHub
+Actions, and use the images that the CI of the fork publishes.
 
 ## 7. Deployment
 
 The files are numbered in the order in which you must apply them.
 
 ### 7.1. Data services
+
+First, set the size of the volume in `12-seaweedfs.yaml` (default `100Gi`)
+for your media library.
 
 ```bash
 kubectl apply -f deploy/k8s/10-mongo.yaml
@@ -406,6 +469,10 @@ in SeaweedFS.
 Edit `deploy/k8s/30-routes.yaml` and replace `pulga.example.com` with the real
 domain.
 
+The routes attach to the listener named `https` of the Gateway `main`
+(`sectionName`), so that port 80 only redirects to HTTPS. If your Gateway
+gives its HTTPS listener another name, change `sectionName` in both routes.
+
 ```bash
 kubectl apply -f deploy/k8s/30-routes.yaml
 ```
@@ -424,7 +491,63 @@ namespace, change it in the file first.
 kubectl apply -f deploy/k8s/40-network-policies.yaml
 ```
 
-### 7.6. Transcoding node (optional)
+### 7.6. Database indexes
+
+The application does not create the indexes of the database when it starts.
+Create them before you use the application, and again after each update that
+changes the schema (`packages/db/prisma/schema.prisma`). Without this step,
+the transcodings of a movie can fail: for example, a unique index keeps one
+transcodings record for each movie.
+
+The command `pnpm db:push` (`prisma db push`) creates the indexes. Run it in a
+temporary pod with the `full` image, with the same tag as the application
+images:
+
+```bash
+kubectl apply -f - <<'EOF'
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pulga-db-push
+  namespace: pulga
+  labels:
+    app: gc
+spec:
+  restartPolicy: Never
+  enableServiceLinks: false
+  containers:
+    - name: db-push
+      image: ghcr.io/eduardozgz/pulga/full:<commit-identifier>
+      command: ["pnpm", "db:push"]
+      envFrom:
+        - configMapRef:
+            name: pulga-config
+        - secretRef:
+            name: pulga-secrets
+EOF
+
+kubectl -n pulga logs -f pulga-db-push
+kubectl -n pulga delete pod pulga-db-push
+```
+
+The `full` image is large, so the first pull can take a few minutes. If
+`kubectl logs` says that the container is waiting to start, run it again.
+
+The log must show this line:
+
+```text
+Your database indexes are now in sync with your Prisma schema.
+```
+
+When there is nothing to change, it shows
+`The database is already in sync with the Prisma schema.` instead. After that
+line, Prisma also generates its client in the pod. This output is normal.
+
+The pod has the label `app: gc` because the network policy of MongoDB
+(`40-network-policies.yaml`) admits only pods with the labels of the
+application.
+
+### 7.7. Transcoding node (optional)
 
 To run the `worker` on one specific node only:
 
@@ -434,6 +557,13 @@ kubectl label node <node-name> pulga.example.com/transcoding=true
 
 Then remove the comment marks from the `nodeSelector` block in
 `21-worker.yaml` and apply the file again.
+
+To keep all other pods away from that node, also add a taint, and remove the
+comment marks from the `tolerations` block of the same file:
+
+```bash
+kubectl taint node <node-name> pulga.example.com/transcoding=true:NoSchedule
+```
 
 The same file contains a commented example that gives access to the
 `/dev/dri` device. This is necessary for hardware acceleration with VAAPI.
@@ -465,7 +595,17 @@ The same file contains a commented example that gives access to the
 
    Expected result: `HTTP/2 200` with a valid certificate.
 
-4. API response:
+4. Redirect from HTTP:
+
+   ```bash
+   curl -I http://pulga.example.com/
+   ```
+
+   Expected result: status `301` with a `Location` header that starts with
+   `https://`. A `200` shows that the routes also attach to the HTTP listener
+   (section 7.4).
+
+5. API response:
 
    ```bash
    curl -i https://pulga.example.com/api/movies
@@ -474,7 +614,7 @@ The same file contains a commented example that gives access to the
    Expected result: `401`, because the request has no session. A `404` or a
    `502` shows an error in the route or in the backend.
 
-5. Storage protection:
+6. Storage protection:
 
    ```bash
    curl -i -X PUT https://pulga.example.com/hls/test
@@ -482,7 +622,9 @@ The same file contains a commented example that gives access to the
 
    Expected result: status `405`. The request must not reach SeaweedFS.
 
-6. Sign in from the browser with an OAuth2 provider.
+7. Sign in from the browser with an OAuth2 provider. If the web application
+   loads but the sign-in fails, read the log of the backend with
+   `kubectl -n pulga logs deployment/backend`.
 
 ### 8.1. First administrator
 
@@ -496,8 +638,11 @@ kubectl -n pulga exec -it mongo-0 -- sh -c \
    "db.user.updateOne({ email: \"<user-email>\" }, { \$set: { permissions: 3 } })"'
 ```
 
-The value `3` is the sum of the `BASIC` and `ADMIN` permissions. Use `15` to
-add the `UPLOADER` and `PROCESSOR` permissions.
+The result must show `matchedCount: 1`. With `0`, no user has that email
+address: make sure that the user signed in once, and check the address.
+
+The value `3` is the sum of the `BASIC` (1) and `ADMIN` (2) permissions.
+`ADMIN` includes all other permissions.
 
 The session of the user keeps the old permissions. The user must sign out and
 sign in again. After this step, the administrator manages all other users
@@ -507,11 +652,18 @@ from the application.
 
 1. Make sure that the continuous integration pipeline completed correctly for
    the commit to deploy.
-2. Change the image tag:
+2. With the `latest` tag, restart the services, so that they pull the new
+   images, and go to step 3:
+
+   ```bash
+   kubectl -n pulga rollout restart deployment/backend deployment/worker deployment/gc deployment/frontend
+   ```
+
+   With a commit identifier, change the image tag:
 
    ```bash
    TAG=<commit-identifier>
-   REPO=ghcr.io/example/pulga
+   REPO=ghcr.io/eduardozgz/pulga
 
    kubectl -n pulga set image deployment/backend  backend=$REPO/backend:$TAG
    kubectl -n pulga set image deployment/worker   worker=$REPO/worker:$TAG
@@ -525,17 +677,22 @@ from the application.
    kubectl -n pulga rollout status deployment/backend
    ```
 
-4. Update the tag in the manifests of the repository too, so that they agree
-   with the real state of the cluster.
+4. With a commit identifier, update the tag in the manifests of the
+   repository too, so that they agree with the real state of the cluster.
+5. If the update changes the database schema
+   (`packages/db/prisma/schema.prisma`), repeat section 7.6 with the `full`
+   image of the new version.
 
-To go back to the previous version:
+With commit identifiers, to go back to the previous version:
 
 ```bash
 kubectl -n pulga rollout undo deployment/backend
 ```
 
-An update of the `worker` stops the transcodings in progress. Update the
-worker when no job is active.
+An update of the `worker` stops the transcodings in progress. The worker puts
+them back in the queue, and each one starts again from the beginning on the
+next free worker. Jobs that wait stay in the queue. Update the worker when no
+job is active.
 
 ## 10. Backups
 
@@ -547,10 +704,15 @@ The persistent data is in three volumes:
 | `data-seaweedfs-0` | Upload parts and HLS segments.                  |
 | `data-redis-0`     | Sessions and rooms. This data can be recreated. |
 
-Database backup:
+Back up the database and the volume `data-seaweedfs-0`. Redis needs no
+backup.
+
+Database backup, as the administrator of MongoDB:
 
 ```bash
-kubectl -n pulga exec mongo-0 -- mongodump --archive --gzip --db pulga > pulga-$(date +%F).archive.gz
+kubectl -n pulga exec mongo-0 -- sh -c \
+  'mongodump --archive --gzip --db pulga -u "$MONGO_ROOT_USERNAME" -p "$MONGO_ROOT_PASSWORD" --authenticationDatabase admin' \
+  > pulga-$(date +%F).archive.gz
 ```
 
 With the default k3s storage class (`local-path`), the volumes are on the disk
@@ -563,12 +725,14 @@ example, NFS), define a `PersistentVolume` and adapt the
 | Symptom                                                                                    | Probable cause                                                                                     | Solution                                                                                                                       |
 | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | The Gateway pod is never ready, with `failed to reload NGINX permission denied` in its log | AppArmor on Ubuntu with kernel 7.0 refuses signals between the processes of a container.           | See the note about AppArmor in section 3.1.                                                                                    |
-| Pod in `ImagePullBackOff`                                                                  | Incorrect image tag, or the secret `ghcr-credentials` is missing.                                  | Check the image with `kubectl -n pulga describe pod <pod>` and see section 6.4.                                                |
+| Pod in `ImagePullBackOff`                                                                  | The path or the tag of the image does not exist.                                                   | Check the image with `kubectl -n pulga describe pod <pod>` and see section 6.4.                                                |
 | `backend` in `CrashLoopBackOff` with an environment validation error                       | A variable is missing in `pulga-config` or in `pulga-secrets`.                                     | Read the log with `kubectl -n pulga logs deployment/backend`.                                                                  |
 | `mongo-0` is never ready, or a Prisma error about authentication or `replica set`          | The preparation of MongoDB failed, or `DB_URI` has a different password than `MONGO_APP_PASSWORD`. | Read the log of `mongo-0` (section 7.2) and compare the two values.                                                            |
-| S3 `AccessDenied` error in the `backend` or the `worker`                                   | The keys in `pulga-secrets` are different from the keys in `seaweedfs-s3-config`.                  | Correct the secret and restart: `kubectl -n pulga rollout restart statefulset/seaweedfs deployment/backend deployment/worker`. |
+| S3 `AccessDenied` error in the `backend` or the `worker`                                   | The keys in `pulga-secrets` are different from the keys in `seaweedfs-s3-config`.                  | Correct the secret, and then restart: `kubectl -n pulga rollout restart sts/seaweedfs deploy/backend deploy/worker deploy/gc`. |
 | Error `413` during a video upload                                                          | The size limit is not applied to the route.                                                        | Check `kubectl -n pulga describe clientsettingspolicy pulga-api-body`.                                                         |
 | The route `pulga-api` is not accepted                                                      | Snippets are not enabled in NGINX Gateway Fabric.                                                  | Install it again with `nginxGateway.snippets.enable=true` (section 3.3).                                                       |
+| The routes are not accepted, with the reason `NoMatchingParent`                            | The Gateway has no listener with the name in `sectionName`.                                        | Set the name of the HTTPS listener of your Gateway in `30-routes.yaml` (section 7.4).                                          |
+| Above about 2 000 users at once, new users cannot connect                                  | The connection limit of NGINX in the Gateway.                                                      | Raise `nginx.config.workerConnections` (section 3.3).                                                                          |
 | The sign-in returns to the login page                                                      | The OAuth2 callback address or `BACKEND_BASE_URL` is different from the domain.                    | Check section 2 and `01-config.yaml`.                                                                                          |
 | The web loads, but requests go to another address                                          | The `frontend` image was built for a different `VITE_BACKEND_BASE_URL`.                            | Build the image with the correct value (section 12).                                                                           |
 | Transcoding is slow, and the log says that an encoder is not usable                        | The pod has no access to the GPU.                                                                  | See the examples in `deploy/k8s/21-worker.yaml`.                                                                               |

@@ -2,7 +2,8 @@
 
 These files are for a cluster that has no shared Gateway yet.
 If your cluster already has a Gateway named `main` in the namespace `gateway`
-with a certificate for your domain, do not apply this folder.
+with an HTTPS listener named `https` and a certificate for your domain, do not
+apply this folder. The routes in `30-routes.yaml` attach to that listener.
 
 Apply order:
 

@@ -2,6 +2,11 @@
 # "gateway" (NGINX Gateway Fabric). The Gateway terminates TLS.
 # See the folder gateway/ for a sample Gateway and certificate.
 #
+# The routes attach only to the HTTPS listener, named "https". Without
+# sectionName, a route also attaches to the HTTP listener on port 80, and the
+# application is served there without the redirect to HTTPS. If your Gateway
+# gives the HTTPS listener another name, change sectionName below.
+#
 # These routes do the same work as the NGINX configuration of the development
 # environment (docker-compose.dev.yaml):
 #   /api/  -> backend, prefix removed, WebSocket, large uploads without buffer
@@ -18,6 +23,7 @@ spec:
   parentRefs:
     - name: main
       namespace: gateway
+      sectionName: https
   hostnames:
     - pulga.example.com
   rules:
@@ -85,6 +91,7 @@ spec:
   parentRefs:
     - name: main
       namespace: gateway
+      sectionName: https
   hostnames:
     - pulga.example.com
   rules:
