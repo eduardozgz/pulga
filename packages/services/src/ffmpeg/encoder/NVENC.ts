@@ -1,4 +1,5 @@
 import type { BuildVideoFiltersOptions, Encoder } from ".";
+import { SoftwareEncoder } from "./Software";
 
 export class NVENCEncoder implements Encoder {
   name = "h264_nvenc";
@@ -7,22 +8,24 @@ export class NVENCEncoder implements Encoder {
   // frames, and the GPU cannot decode every codec.
   hwaccelInputFlags = ["-hwaccel", "cuda"];
   scaleFilterName = "scale_cuda";
-  tonemapFilterName = "tonemap_cuda";
+  // FFmpeg has no CUDA tone map filter. The CPU tone maps with the filters
+  // of the software encoder and NVENC encodes, about twice as fast as
+  // libx264.
+  tonemapFilterName = "zscale";
   combinedScaleTonemap = false;
   pixFmt = null;
 
   buildVideoFilters({ width, height, hdrToSdr }: BuildVideoFiltersOptions) {
-    const filters = [hdrToSdr ? "format=p010le" : "format=nv12"];
-    if ((width && height) || hdrToSdr) {
-      filters.push("hwupload_cuda");
-    }
-    if (width && height) {
-      filters.push(`scale_cuda=w=${width}:h=${height}`);
-    }
     if (hdrToSdr) {
-      filters.push(
-        "tonemap_cuda=format=yuv420p:p=bt709:t=bt709:m=bt709:tonemap=hable:peak=100:desat=0",
-      );
+      return new SoftwareEncoder().buildVideoFilters({
+        width,
+        height,
+        hdrToSdr,
+      });
+    }
+    const filters = ["format=nv12"];
+    if (width && height) {
+      filters.push("hwupload_cuda", `scale_cuda=w=${width}:h=${height}`);
     }
     return filters;
   }
