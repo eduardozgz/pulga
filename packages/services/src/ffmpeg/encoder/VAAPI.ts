@@ -16,16 +16,21 @@ export class VAAPIEncoder implements Encoder {
   pixFmt = null;
 
   buildVideoFilters({ width, height, hdrToSdr }: BuildVideoFiltersOptions) {
-    const filters: string[] = [];
-    if (width && height) {
-      filters.push(`scale_vaapi=w=${width}:h=${height}`);
-    }
     if (hdrToSdr) {
+      const filters: string[] = [];
+      if (width && height) {
+        filters.push(`scale_vaapi=w=${width}:h=${height}`);
+      }
       filters.push(
         "tonemap_vaapi=format=nv12:p=bt709:t=bt709:m=bt709:extra_hw_frames=32",
       );
+      return filters;
     }
-    return filters;
+    // The frames come from the GPU decoder, or from the CPU when the device
+    // cannot decode the codec. hwupload uploads the second kind and passes
+    // the first. h264_vaapi needs 8-bit frames: scale_vaapi makes them.
+    const size = width && height ? `w=${width}:h=${height}:` : "";
+    return ["format=nv12|vaapi", "hwupload", `scale_vaapi=${size}format=nv12`];
   }
 
   getQualityParams(bitrate: number | null) {
