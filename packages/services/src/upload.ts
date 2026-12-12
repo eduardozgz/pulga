@@ -188,8 +188,7 @@ export class UploadService {
       // The file can never become a movie, so remove the upload now.
       if (
         error instanceof KnownError &&
-        (error.message === "INVALID_MEDIA_FILE" ||
-          error.message === "UNSUPPORTED_DOLBY_VISION")
+        error.message === "INVALID_MEDIA_FILE"
       ) {
         await UploadService.delete(id);
       }

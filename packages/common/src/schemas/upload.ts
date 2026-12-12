@@ -22,6 +22,7 @@ const uploadObjectSchema = z.object({
       channels: z.number().nullable(),
       rotation: z.number().nullable(),
       isInterlaced: z.boolean().nullable(),
+      isDolbyVisionOnly: z.boolean().nullable(),
     })
     .array(),
   duration: z.number(),

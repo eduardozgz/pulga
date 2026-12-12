@@ -440,7 +440,6 @@ interface Resources {
       TRANSCODING_NOT_FOUND: "The transcoding is not saved. Reload the page and try again.";
       UNAUTHORIZED: "Not authorized";
       UNKNOWN_ERROR: "Unknown error";
-      UNSUPPORTED_DOLBY_VISION: "This video is Dolby Vision profile 5, which only Dolby Vision players can show with the right colours. Upload a version with HDR10 or SDR video. The upload was removed.";
     };
     trackLangCodes: {
       eng: "English";

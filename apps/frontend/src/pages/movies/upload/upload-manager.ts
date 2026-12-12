@@ -67,8 +67,7 @@ export const isUploadCancelled = (
 // The server removes an upload that is not a valid media file, so it cannot
 // be resumed.
 export const isUploadRejected = (error: unknown): boolean =>
-  isKnownError(error, "INVALID_MEDIA_FILE") ||
-  isKnownError(error, "UNSUPPORTED_DOLBY_VISION");
+  isKnownError(error, "INVALID_MEDIA_FILE");
 
 export const markUploadForResume = (upload: Upload, error: string): Upload => ({
   ...upload,

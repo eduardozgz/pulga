@@ -14,7 +14,6 @@
     "TRANSCODINGS_FROZEN": "The transcodings of this movie are frozen and cannot be changed",
     "TRANSCODING_NOT_FOUND": "The transcoding is not saved. Reload the page and try again.",
     "INVALID_MEDIA_FILE": "The file is not a video that can be read. The upload was removed.",
-    "UNSUPPORTED_DOLBY_VISION": "This video is Dolby Vision profile 5, which only Dolby Vision players can show with the right colours. Upload a version with HDR10 or SDR video. The upload was removed.",
     "NO_PLAYABLE_STREAM": "A play link needs at least one video or audio stream"
   },
   "common": {
