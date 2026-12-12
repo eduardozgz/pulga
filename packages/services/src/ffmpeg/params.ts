@@ -87,7 +87,13 @@ export function getTranscodeParameters(
     parameters.push(`${tmpDir}/subtitles.vtt`);
   } else {
     parameters.push("-muxdelay", String(MPEG_TS_MUX_DELAY_SECONDS));
+    // By default the HLS muxer and its MPEG-TS segments move the timestamps
+    // so that the first packet starts at 0. Each encoder delays its first
+    // packet by another amount (B-frames, AAC priming), so the separate
+    // outputs of one file would not line up.
+    parameters.push("-avoid_negative_ts", "disabled");
     parameters.push("-f", "hls");
+    parameters.push("-hls_segment_options", "avoid_negative_ts=disabled");
     parameters.push("-hls_time", "4");
     parameters.push("-hls_playlist_type", "vod");
     parameters.push("-hls_flags", "temp_file");
