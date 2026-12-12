@@ -180,12 +180,14 @@ export function getEncoder(
   if (needsHdrToSdr && !state.hasHwTonemap) {
     return SOFTWARE_ENCODER;
   }
-  // Measured: NVENC encodes H.264 from 146x50. libx264 takes every size.
+  // Measured: NVENC encodes H.264 from 146x50, VAAPI on the AMD node (Mesa
+  // 25) from 128x128. libx264 takes every size.
+  const name = state.selectedEncoder.name;
   if (
-    state.selectedEncoder.name === "h264_nvenc" &&
     width &&
     height &&
-    (width < 146 || height < 50)
+    ((name === "h264_nvenc" && (width < 146 || height < 50)) ||
+      (name === "h264_vaapi" && (width < 128 || height < 128)))
   ) {
     return SOFTWARE_ENCODER;
   }
