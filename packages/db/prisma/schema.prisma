@@ -158,18 +158,19 @@ enum MediaType {
 }
 
 type UploadStream {
-  index    Int
-  name     String
-  type     MediaType
-  language String
-  codec    String
-  bitrate  Int?
-  width    Int?
-  height   Int?
-  isHdr    Boolean?
-  channels Int?
+  index        Int
+  name         String
+  type         MediaType
+  language     String
+  codec        String
+  bitrate      Int?
+  width        Int?
+  height       Int?
+  isHdr        Boolean?
+  channels     Int?
   // Degrees counterclockwise, as ffprobe gives them. Missing: not rotated.
-  rotation Int?
+  rotation     Int?
+  isInterlaced Boolean?
 }
 
 model Upload {

@@ -11,9 +11,16 @@ export class SoftwareEncoder implements Encoder {
     return [];
   }
 
-  buildVideoFilters({ width, height, hdrToSdr }: BuildVideoFiltersOptions) {
+  buildVideoFilters({
+    width,
+    height,
+    hdrToSdr,
+    interlaced,
+  }: BuildVideoFiltersOptions) {
     // Only frames marked as interlaced; progressive frames pass unchanged
-    const filters = ["bwdif=mode=send_frame:deint=interlaced"];
+    const filters = interlaced
+      ? ["bwdif=mode=send_frame:deint=interlaced"]
+      : [];
     if (width && height) {
       filters.push(`scale=${width}:${height}:flags=lanczos`);
     } else {

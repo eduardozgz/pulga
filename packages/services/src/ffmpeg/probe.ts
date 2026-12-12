@@ -21,6 +21,7 @@ const ffprobeOutputSchema = z.object({
       color_space: z.string().optional(),
       color_transfer: z.string().optional(),
       color_primaries: z.string().optional(),
+      field_order: z.string().optional(),
       side_data_list: z
         .array(
           z.object({
@@ -123,6 +124,10 @@ export async function probe(input: string): Promise<{
       const width = (sideways ? s.height : s.width) ?? null;
       const height = (sideways ? s.width : s.height) ?? null;
       const channels = s.channels ?? null;
+      // The other values are progressive and unknown
+      const isInterlaced = ["tt", "bb", "tb", "bt"].includes(
+        s.field_order ?? "",
+      );
 
       // Data streams, such as timecode tracks, have no codec name
       if (!codecName) {
@@ -154,6 +159,7 @@ export async function probe(input: string): Promise<{
           isHdr,
           channels: null,
           rotation,
+          isInterlaced,
         };
       if (codecType === "audio")
         return {
@@ -177,6 +183,7 @@ export async function probe(input: string): Promise<{
           isHdr: null,
           channels,
           rotation: null,
+          isInterlaced: null,
         };
       if (codecType === "subtitle") {
         if (!codecName || !TEXT_SUBTITLE_CODECS.has(codecName)) {
@@ -201,6 +208,7 @@ export async function probe(input: string): Promise<{
           isHdr: null,
           channels: null,
           rotation: null,
+          isInterlaced: null,
         };
       }
 

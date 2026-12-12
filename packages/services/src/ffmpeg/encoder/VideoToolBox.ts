@@ -16,7 +16,12 @@ export class VideoToolBoxEncoder implements Encoder {
     ];
   }
 
-  buildVideoFilters({ width, height, hdrToSdr }: BuildVideoFiltersOptions) {
+  buildVideoFilters({
+    width,
+    height,
+    hdrToSdr,
+    interlaced,
+  }: BuildVideoFiltersOptions) {
     // The frames come from the GPU decoder, or from system memory: for a
     // rotated video, and when the Mac cannot decode the codec (MPEG-2,
     // interlaced H.264). hwupload uploads the second kind and passes the
@@ -27,7 +32,7 @@ export class VideoToolBoxEncoder implements Encoder {
         : "format=nv12|videotoolbox_vld",
       "hwupload",
       // Only frames marked as interlaced; progressive frames pass unchanged
-      "yadif_videotoolbox=deint=interlaced",
+      ...(interlaced ? ["yadif_videotoolbox=deint=interlaced"] : []),
     ];
     const needsScale = width && height;
     if (needsScale && hdrToSdr) {

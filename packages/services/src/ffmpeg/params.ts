@@ -13,6 +13,7 @@ function getTranscodeParametersForVideo(
   transcodingSettings: TranscodingSettings,
   encoder: Encoder,
   hdrToSdr: boolean,
+  interlaced: boolean,
 ): string[] {
   const parameters: string[] = [];
 
@@ -31,6 +32,7 @@ function getTranscodeParametersForVideo(
     width: transcodingSettings.width,
     height: transcodingSettings.height,
     hdrToSdr,
+    interlaced,
   });
 
   if (filters.length > 0) {
@@ -93,11 +95,12 @@ export function getTranscodeParameters(
       ? getEncoder(hdrToSdr, width, height)
       : null;
   const rotated = (uploadStream.rotation ?? 0) !== 0;
+  const interlaced = uploadStream.isInterlaced === true;
 
   const parameters = [
     // The level of each line lets transcode() find FFmpeg's error lines
     ...["-loglevel", "level+info"],
-    ...(encoder?.getInputFlags({ rotated }) ?? []),
+    ...(encoder?.getInputFlags({ rotated, interlaced }) ?? []),
     ...["-i", input],
     ...["-map", `0:${uploadStream.index}`],
     ...["-progress", "pipe:2"],
@@ -106,7 +109,12 @@ export function getTranscodeParameters(
 
   if (uploadStream.type === MediaType.VIDEO && encoder) {
     parameters.push(
-      ...getTranscodeParametersForVideo(transcodingSettings, encoder, hdrToSdr),
+      ...getTranscodeParametersForVideo(
+        transcodingSettings,
+        encoder,
+        hdrToSdr,
+        interlaced,
+      ),
     );
   } else if (uploadStream.type === MediaType.AUDIO) {
     parameters.push(...getTranscodeParametersForAudio(transcodingSettings));

@@ -19,16 +19,25 @@ export class NVENCEncoder implements Encoder {
     return ["-hwaccel", "cuda"];
   }
 
-  buildVideoFilters({ width, height, hdrToSdr }: BuildVideoFiltersOptions) {
+  buildVideoFilters({
+    width,
+    height,
+    hdrToSdr,
+    interlaced,
+  }: BuildVideoFiltersOptions) {
     if (hdrToSdr) {
       return new SoftwareEncoder().buildVideoFilters({
         width,
         height,
         hdrToSdr,
+        interlaced,
       });
     }
-    // Only frames marked as interlaced; progressive frames pass unchanged
-    const filters = ["bwdif=mode=send_frame:deint=interlaced", "format=nv12"];
+    const filters = [
+      // Only frames marked as interlaced; progressive frames pass unchanged
+      ...(interlaced ? ["bwdif=mode=send_frame:deint=interlaced"] : []),
+      "format=nv12",
+    ];
     if (width && height) {
       filters.push(
         "hwupload_cuda",

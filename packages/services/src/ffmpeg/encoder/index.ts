@@ -12,11 +12,12 @@ export interface BuildVideoFiltersOptions {
   width: number | null;
   height: number | null;
   hdrToSdr: boolean;
+  interlaced: boolean;
 }
 
 export interface Encoder {
   name: string;
-  getInputFlags(stream: { rotated: boolean }): string[];
+  getInputFlags(stream: { rotated: boolean; interlaced: boolean }): string[];
   scaleFilterName: string;
   tonemapFilterName: string | null;
   combinedScaleTonemap: boolean;

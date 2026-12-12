@@ -13,20 +13,37 @@ export class VAAPIEncoder implements Encoder {
   combinedScaleTonemap = false;
   pixFmt = null;
 
-  getInputFlags({ rotated }: { rotated: boolean }) {
+  getInputFlags({
+    rotated,
+    interlaced,
+  }: {
+    rotated: boolean;
+    interlaced: boolean;
+  }) {
     return [
       ...["-hwaccel", "vaapi"],
-      // FFmpeg turns the frames of a rotated video only in system memory
-      ...(rotated ? [] : ["-hwaccel_output_format", "vaapi"]),
+      // FFmpeg turns the frames of a rotated video only in system memory.
+      // The deinterlacer of the CPU needs them there too: deinterlace_vaapi
+      // drops the last frames, and changes progressive frames.
+      ...(rotated || interlaced ? [] : ["-hwaccel_output_format", "vaapi"]),
       ...["-vaapi_device", "/dev/dri/renderD128"],
     ];
   }
 
-  buildVideoFilters({ width, height, hdrToSdr }: BuildVideoFiltersOptions) {
+  buildVideoFilters({
+    width,
+    height,
+    hdrToSdr,
+    interlaced,
+  }: BuildVideoFiltersOptions) {
     // The frames come from the GPU decoder, or from system memory: for a
-    // rotated video, and when the device cannot decode the codec. hwupload
-    // uploads the second kind and passes the first.
+    // rotated or interlaced video, and when the device cannot decode the
+    // codec. hwupload uploads the second kind and passes the first.
     const size = width && height ? `w=${width}:h=${height}:` : "";
+    // Only frames marked as interlaced; progressive frames pass unchanged
+    const deinterlace = interlaced
+      ? ["bwdif=mode=send_frame:deint=interlaced"]
+      : [];
     if (hdrToSdr) {
       // The frames are read back from the output of scale_vaapi: the AMD
       // driver cannot read back a decoded 10-bit AV1 frame.
@@ -34,8 +51,10 @@ export class VAAPIEncoder implements Encoder {
         width: null,
         height: null,
         hdrToSdr,
+        interlaced: false,
       });
       return [
+        ...deinterlace,
         "format=p010le|vaapi",
         "hwupload",
         `scale_vaapi=${size}format=p010`,
@@ -47,7 +66,12 @@ export class VAAPIEncoder implements Encoder {
       ];
     }
     // h264_vaapi needs 8-bit frames: scale_vaapi makes them.
-    return ["format=nv12|vaapi", "hwupload", `scale_vaapi=${size}format=nv12`];
+    return [
+      ...deinterlace,
+      "format=nv12|vaapi",
+      "hwupload",
+      `scale_vaapi=${size}format=nv12`,
+    ];
   }
 
   getQualityParams(bitrate: number | null) {
