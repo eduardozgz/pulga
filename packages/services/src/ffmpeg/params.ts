@@ -2,7 +2,11 @@ import type { TranscodingSettings, UploadStream } from "@app/db";
 import { MediaType } from "@app/db";
 
 import type { Encoder } from "./encoder";
-import { MPEG_TS_MUX_DELAY_SECONDS, SEGMENT_SECONDS } from "./constants";
+import {
+  MAX_OUTPUT_SIZE,
+  MPEG_TS_MUX_DELAY_SECONDS,
+  SEGMENT_SECONDS,
+} from "./constants";
 import { getEncoder } from "./encoder";
 
 function getTranscodeParametersForVideo(
@@ -72,13 +76,21 @@ export function getTranscodeParameters(
   const hdrToSdr =
     (transcodingSettings.hdrToSdr ?? false) && uploadStream.isHdr === true;
   const asksSize = transcodingSettings.width && transcodingSettings.height;
+  const width = asksSize ? transcodingSettings.width : uploadStream.width;
+  const height = asksSize ? transcodingSettings.height : uploadStream.height;
+  if (
+    uploadStream.type === MediaType.VIDEO &&
+    width &&
+    height &&
+    (width > MAX_OUTPUT_SIZE || height > MAX_OUTPUT_SIZE)
+  ) {
+    throw new Error(
+      `The output would be ${width}x${height}. The largest size is ${MAX_OUTPUT_SIZE}x${MAX_OUTPUT_SIZE}: set a smaller size for this output.`,
+    );
+  }
   const encoder =
     uploadStream.type === MediaType.VIDEO
-      ? getEncoder(
-          hdrToSdr,
-          asksSize ? transcodingSettings.width : uploadStream.width,
-          asksSize ? transcodingSettings.height : uploadStream.height,
-        )
+      ? getEncoder(hdrToSdr, width, height)
       : null;
 
   const parameters = [

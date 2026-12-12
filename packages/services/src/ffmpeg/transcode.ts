@@ -139,14 +139,13 @@ export async function* transcode(
   }) => void,
 ): AsyncGenerator<{ filename: string; body: Readable }> {
   const tmpDir = `${os.tmpdir()}/pulga-transcode-ffmpeg-${crypto.randomUUID()}`;
-  await fsp.mkdir(tmpDir, { recursive: true });
-
   const ffmpegArgs = getTranscodeParameters(
     input,
     uploadStream,
     parameters,
     tmpDir,
   );
+  await fsp.mkdir(tmpDir, { recursive: true });
 
   logger.info(`FFmpeg args: ffmpeg ${ffmpegArgs.join(" ")}`);
 

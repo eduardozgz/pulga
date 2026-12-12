@@ -178,15 +178,12 @@ export function getEncoder(
   if (needsHdrToSdr && !state.hasHwTonemap) {
     return SOFTWARE_ENCODER;
   }
-  // Measured: NVENC, VAAPI and VideoToolbox encode H.264 up to 4096 in
-  // width and height, NVENC from 146x50. libx264 takes every size.
+  // Measured: NVENC encodes H.264 from 146x50. libx264 takes every size.
   if (
+    state.selectedEncoder.name === "h264_nvenc" &&
     width &&
     height &&
-    (width > 4096 ||
-      height > 4096 ||
-      (state.selectedEncoder.name === "h264_nvenc" &&
-        (width < 146 || height < 50)))
+    (width < 146 || height < 50)
   ) {
     return SOFTWARE_ENCODER;
   }
