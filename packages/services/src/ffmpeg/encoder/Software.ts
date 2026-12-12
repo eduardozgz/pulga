@@ -43,6 +43,6 @@ export class SoftwareEncoder implements Encoder {
   }
 
   getProfileParams() {
-    return ["-preset", "medium", "-profile:v", "high", "-level", "4.1"];
+    return ["-preset", "medium", "-profile:v", "high"];
   }
 }
