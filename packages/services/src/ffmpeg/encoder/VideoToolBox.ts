@@ -3,10 +3,13 @@ import type { BuildVideoFiltersOptions, Encoder } from ".";
 export class VideoToolBoxEncoder implements Encoder {
   name = "h264_videotoolbox";
   hwaccelInputFlags = [
-    "-hwaccel",
-    "videotoolbox",
-    "-hwaccel_output_format",
-    "videotoolbox_vld",
+    ...["-init_hw_device", "videotoolbox=vt", "-filter_hw_device", "vt"],
+    ...[
+      "-hwaccel",
+      "videotoolbox",
+      "-hwaccel_output_format",
+      "videotoolbox_vld",
+    ],
   ];
   scaleFilterName = "scale_vt";
   tonemapFilterName = null;
@@ -14,7 +17,15 @@ export class VideoToolBoxEncoder implements Encoder {
   pixFmt = null;
 
   buildVideoFilters({ width, height, hdrToSdr }: BuildVideoFiltersOptions) {
-    const filters: string[] = [];
+    // The frames come from the GPU decoder, or from the CPU when the Mac
+    // cannot decode the codec (MPEG-2, interlaced H.264). hwupload uploads
+    // the second kind and passes the first.
+    const filters = [
+      hdrToSdr
+        ? "format=p010le|videotoolbox_vld"
+        : "format=nv12|videotoolbox_vld",
+      "hwupload",
+    ];
     const needsScale = width && height;
     if (needsScale && hdrToSdr) {
       filters.push(
