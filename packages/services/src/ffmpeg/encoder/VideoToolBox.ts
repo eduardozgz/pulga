@@ -25,6 +25,8 @@ export class VideoToolBoxEncoder implements Encoder {
         ? "format=p010le|videotoolbox_vld"
         : "format=nv12|videotoolbox_vld",
       "hwupload",
+      // Only frames marked as interlaced; progressive frames pass unchanged
+      "yadif_videotoolbox=deint=interlaced",
     ];
     const needsScale = width && height;
     if (needsScale && hdrToSdr) {
