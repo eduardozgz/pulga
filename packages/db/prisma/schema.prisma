@@ -168,6 +168,8 @@ type UploadStream {
   height   Int?
   isHdr    Boolean?
   channels Int?
+  // Degrees counterclockwise, as ffprobe gives them. Missing: not rotated.
+  rotation Int?
 }
 
 model Upload {

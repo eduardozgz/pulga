@@ -92,11 +92,12 @@ export function getTranscodeParameters(
     uploadStream.type === MediaType.VIDEO
       ? getEncoder(hdrToSdr, width, height)
       : null;
+  const rotated = (uploadStream.rotation ?? 0) !== 0;
 
   const parameters = [
     // The level of each line lets transcode() find FFmpeg's error lines
     ...["-loglevel", "level+info"],
-    ...(encoder?.hwaccelInputFlags ?? []),
+    ...(encoder?.getInputFlags({ rotated }) ?? []),
     ...["-i", input],
     ...["-map", `0:${uploadStream.index}`],
     ...["-progress", "pipe:2"],

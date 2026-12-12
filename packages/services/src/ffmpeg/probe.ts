@@ -153,6 +153,7 @@ export async function probe(input: string): Promise<{
           height,
           isHdr,
           channels: null,
+          rotation,
         };
       if (codecType === "audio")
         return {
@@ -175,6 +176,7 @@ export async function probe(input: string): Promise<{
           height: null,
           isHdr: null,
           channels,
+          rotation: null,
         };
       if (codecType === "subtitle") {
         if (!codecName || !TEXT_SUBTITLE_CODECS.has(codecName)) {
@@ -198,6 +200,7 @@ export async function probe(input: string): Promise<{
           height: null,
           isHdr: null,
           channels: null,
+          rotation: null,
         };
       }
 

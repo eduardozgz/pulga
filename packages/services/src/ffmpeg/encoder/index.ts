@@ -16,7 +16,7 @@ export interface BuildVideoFiltersOptions {
 
 export interface Encoder {
   name: string;
-  hwaccelInputFlags: string[];
+  getInputFlags(stream: { rotated: boolean }): string[];
   scaleFilterName: string;
   tonemapFilterName: string | null;
   combinedScaleTonemap: boolean;

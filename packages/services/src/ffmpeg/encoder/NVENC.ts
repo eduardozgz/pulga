@@ -3,10 +3,6 @@ import { SoftwareEncoder } from "./Software";
 
 export class NVENCEncoder implements Encoder {
   name = "h264_nvenc";
-  // The decoder gives its frames in system memory, also when the GPU decodes.
-  // One filter chain then works for every source: h264_nvenc refuses 10-bit
-  // frames, and the GPU cannot decode every codec.
-  hwaccelInputFlags = ["-hwaccel", "cuda"];
   scaleFilterName = "scale_cuda";
   // FFmpeg has no CUDA tone map filter. The CPU tone maps with the filters
   // of the software encoder and NVENC encodes, about twice as fast as
@@ -14,6 +10,14 @@ export class NVENCEncoder implements Encoder {
   tonemapFilterName = "zscale";
   combinedScaleTonemap = false;
   pixFmt = null;
+
+  getInputFlags() {
+    // The decoder gives its frames in system memory, also when the GPU
+    // decodes. One filter chain then works for every source: h264_nvenc
+    // refuses 10-bit frames, and the GPU cannot decode every codec. FFmpeg
+    // also turns the frames of a rotated video there.
+    return ["-hwaccel", "cuda"];
+  }
 
   buildVideoFilters({ width, height, hdrToSdr }: BuildVideoFiltersOptions) {
     if (hdrToSdr) {

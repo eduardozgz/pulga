@@ -20,6 +20,7 @@ const uploadObjectSchema = z.object({
       height: z.number().nullable(),
       isHdr: z.boolean().nullable(),
       channels: z.number().nullable(),
+      rotation: z.number().nullable(),
     })
     .array(),
   duration: z.number(),

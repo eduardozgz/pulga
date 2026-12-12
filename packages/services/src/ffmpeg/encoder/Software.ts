@@ -2,11 +2,14 @@ import type { BuildVideoFiltersOptions, Encoder } from ".";
 
 export class SoftwareEncoder implements Encoder {
   name = "libx264";
-  hwaccelInputFlags: string[] = [];
   scaleFilterName = "scale";
   tonemapFilterName = "zscale";
   combinedScaleTonemap = false;
   pixFmt: string | null = "yuv420p";
+
+  getInputFlags(): string[] {
+    return [];
+  }
 
   buildVideoFilters({ width, height, hdrToSdr }: BuildVideoFiltersOptions) {
     // Only frames marked as interlaced; progressive frames pass unchanged

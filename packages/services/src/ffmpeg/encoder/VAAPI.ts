@@ -3,14 +3,6 @@ import { SoftwareEncoder } from "./Software";
 
 export class VAAPIEncoder implements Encoder {
   name = "h264_vaapi";
-  hwaccelInputFlags = [
-    "-hwaccel",
-    "vaapi",
-    "-hwaccel_output_format",
-    "vaapi",
-    "-vaapi_device",
-    "/dev/dri/renderD128",
-  ];
   scaleFilterName = "scale_vaapi";
   // tonemap_vaapi does not work on every device (the AMD driver answers
   // "VAAPI driver doesn't support HDR"), and where it works it only takes
@@ -21,10 +13,19 @@ export class VAAPIEncoder implements Encoder {
   combinedScaleTonemap = false;
   pixFmt = null;
 
+  getInputFlags({ rotated }: { rotated: boolean }) {
+    return [
+      ...["-hwaccel", "vaapi"],
+      // FFmpeg turns the frames of a rotated video only in system memory
+      ...(rotated ? [] : ["-hwaccel_output_format", "vaapi"]),
+      ...["-vaapi_device", "/dev/dri/renderD128"],
+    ];
+  }
+
   buildVideoFilters({ width, height, hdrToSdr }: BuildVideoFiltersOptions) {
-    // The frames come from the GPU decoder, or from the CPU when the device
-    // cannot decode the codec. hwupload uploads the second kind and passes
-    // the first.
+    // The frames come from the GPU decoder, or from system memory: for a
+    // rotated video, and when the device cannot decode the codec. hwupload
+    // uploads the second kind and passes the first.
     const size = width && height ? `w=${width}:h=${height}:` : "";
     if (hdrToSdr) {
       // The frames are read back from the output of scale_vaapi: the AMD
