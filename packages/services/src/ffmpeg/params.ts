@@ -1,12 +1,9 @@
 import type { TranscodingSettings, UploadStream } from "@app/db";
+import { OUTPUT_SIZE } from "@app/common/schemas/transcodings";
 import { MediaType } from "@app/db";
 
 import type { Encoder } from "./encoder";
-import {
-  MAX_OUTPUT_SIZE,
-  MPEG_TS_MUX_DELAY_SECONDS,
-  SEGMENT_SECONDS,
-} from "./constants";
+import { MPEG_TS_MUX_DELAY_SECONDS, SEGMENT_SECONDS } from "./constants";
 import { getEncoder } from "./encoder";
 
 function getTranscodeParametersForVideo(
@@ -84,10 +81,10 @@ export function getTranscodeParameters(
     uploadStream.type === MediaType.VIDEO &&
     width &&
     height &&
-    (width > MAX_OUTPUT_SIZE || height > MAX_OUTPUT_SIZE)
+    (width > OUTPUT_SIZE.max || height > OUTPUT_SIZE.max)
   ) {
     throw new Error(
-      `The output would be ${width}x${height}. The largest size is ${MAX_OUTPUT_SIZE}x${MAX_OUTPUT_SIZE}: set a smaller size for this output.`,
+      `The output would be ${width}x${height}. The largest size is ${OUTPUT_SIZE.max}x${OUTPUT_SIZE.max}: set a smaller size for this output.`,
     );
   }
   const encoder =

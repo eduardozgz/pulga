@@ -1,3 +1,5 @@
+import { OUTPUT_SIZE } from "@app/common/schemas/transcodings";
+
 import type { Stream, Transcoding } from "./types";
 
 export const videoQualityLabel = (height: number, isHdr: boolean) => {
@@ -73,10 +75,15 @@ export function scaleToHeight(
   targetHeight: number,
 ): { width: number; height: number } | null {
   if (stream.width == null || stream.height == null) return null;
-  const height = Math.min(targetHeight, stream.height);
   const aspectRatio = stream.width / stream.height;
+  // A wide source reaches the largest width before the target height
+  const height = Math.min(
+    targetHeight,
+    stream.height,
+    OUTPUT_SIZE.max / aspectRatio,
+  );
   const width = Math.round(height * aspectRatio);
-  return { width: width & ~1, height: height & ~1 };
+  return { width: width & ~1, height: Math.round(height) & ~1 };
 }
 
 export function groupByLanguage(streams: Stream[]) {
