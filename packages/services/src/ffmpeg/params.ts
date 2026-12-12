@@ -65,8 +65,15 @@ export function getTranscodeParameters(
   // tone map fails ("no path between colorspaces")
   const hdrToSdr =
     (transcodingSettings.hdrToSdr ?? false) && uploadStream.isHdr === true;
+  const asksSize = transcodingSettings.width && transcodingSettings.height;
   const encoder =
-    uploadStream.type === MediaType.VIDEO ? getEncoder(hdrToSdr) : null;
+    uploadStream.type === MediaType.VIDEO
+      ? getEncoder(
+          hdrToSdr,
+          asksSize ? transcodingSettings.width : uploadStream.width,
+          asksSize ? transcodingSettings.height : uploadStream.height,
+        )
+      : null;
 
   const parameters = [
     ...(encoder?.hwaccelInputFlags ?? []),

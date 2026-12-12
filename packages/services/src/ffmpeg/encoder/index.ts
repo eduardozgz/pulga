@@ -165,9 +165,29 @@ export function detect(): HwAccelState {
   return cachedState;
 }
 
-export function getEncoder(needsHdrToSdr: boolean): Encoder {
+/**
+ * The encoder for one video output. width and height are the size of the
+ * output: the asked size, or the size of the source.
+ */
+export function getEncoder(
+  needsHdrToSdr: boolean,
+  width: number | null,
+  height: number | null,
+): Encoder {
   const state = detect();
   if (needsHdrToSdr && !state.hasHwTonemap) {
+    return SOFTWARE_ENCODER;
+  }
+  // Measured: NVENC, VAAPI and VideoToolbox encode H.264 up to 4096 in
+  // width and height, NVENC from 146x50. libx264 takes every size.
+  if (
+    width &&
+    height &&
+    (width > 4096 ||
+      height > 4096 ||
+      (state.selectedEncoder.name === "h264_nvenc" &&
+        (width < 146 || height < 50)))
+  ) {
     return SOFTWARE_ENCODER;
   }
   return state.selectedEncoder;
