@@ -103,7 +103,9 @@ interface Resources {
               transcodeAll: "Transcode all";
             };
             editDialog: {
-              bitrateHelp: "Leave empty to pass through the source bitrate";
+              bitrateHelp: "Leave empty for automatic quality";
+              bitrateHelpAudio: "Leave empty for {{kbps}} kbps";
+              bitrateKbps: "Bitrate (kbps)";
               bitrateMbps: "Bitrate (Mbps)";
               cancel: "Cancel";
               channel51: "5.1 (6)";
@@ -117,14 +119,15 @@ interface Resources {
               keepAspectRatio: "Keep aspect ratio";
               name: "Name";
               normalizeLoudness: "Normalize loudness";
+              range: "From {{min}} to {{max}}";
               save: "Save";
-              sizeRange: "From {{min}} to {{max}}";
               title: "Edit transcoding";
               toneMappingLabel: "Tone mapping (HDR → SDR)";
               width: "Width";
             };
             fields: {
               bitrate: "Bitrate";
+              bitrateAuto: "Auto";
               channels: "Channels";
               codec: "Codec";
               hdr: "HDR";

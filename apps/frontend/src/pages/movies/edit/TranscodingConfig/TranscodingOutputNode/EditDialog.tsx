@@ -19,7 +19,11 @@ import {
 import { useTranslation } from "react-i18next";
 
 import type { transcodingSchema } from "@app/common/schemas/transcodings";
-import { OUTPUT_SIZE } from "@app/common/schemas/transcodings";
+import {
+  BITRATE,
+  DEFAULT_AUDIO_BITRATE,
+  OUTPUT_SIZE,
+} from "@app/common/schemas/transcodings";
 
 import { codecOptionsByType, editableFieldsByType } from "../mediaTypeMeta";
 import { usePortalContainer } from "../PortalContainerContext";
@@ -28,6 +32,7 @@ type TranscodingSchema = z.infer<typeof transcodingSchema.object>;
 type Settings = TranscodingSchema["settings"];
 
 const MBPS = 1_000_000;
+const KBPS = 1000;
 
 interface Size {
   width: number;
@@ -95,9 +100,34 @@ export function EditDialog({
       };
     });
 
+  const isAudio = data.type === "AUDIO";
+  const bitrateUnit = isAudio ? KBPS : MBPS;
+  const bitrateRange = BITRATE[data.type];
+  const bitrateInvalid =
+    bitrateRange !== null &&
+    settings.bitrate != null &&
+    (settings.bitrate < bitrateRange.min ||
+      settings.bitrate > bitrateRange.max);
+  let bitrateHelp: string | undefined;
+  if (bitrateInvalid) {
+    bitrateHelp = t("page.movies.edit.transcoding.editDialog.range", {
+      min: bitrateRange.min / bitrateUnit,
+      max: bitrateRange.max / bitrateUnit,
+    });
+  } else if (isAudio) {
+    bitrateHelp = t(
+      "page.movies.edit.transcoding.editDialog.bitrateHelpAudio",
+      {
+        kbps: DEFAULT_AUDIO_BITRATE / KBPS,
+      },
+    );
+  } else {
+    bitrateHelp = t("page.movies.edit.transcoding.editDialog.bitrateHelp");
+  }
+
   const outOfRange = (size: number | null) =>
     size !== null && (size < OUTPUT_SIZE.min || size > OUTPUT_SIZE.max);
-  const sizeHelp = t("page.movies.edit.transcoding.editDialog.sizeRange", {
+  const sizeHelp = t("page.movies.edit.transcoding.editDialog.range", {
     min: OUTPUT_SIZE.min,
     max: OUTPUT_SIZE.max,
   });
@@ -166,23 +196,28 @@ export function EditDialog({
             </TextField>
           )}
 
-          {fields.includes("bitrate") && (
+          {bitrateRange && (
             <TextField
-              label={t("page.movies.edit.transcoding.editDialog.bitrateMbps")}
+              label={t(
+                isAudio
+                  ? "page.movies.edit.transcoding.editDialog.bitrateKbps"
+                  : "page.movies.edit.transcoding.editDialog.bitrateMbps",
+              )}
               type="number"
               size="small"
-              value={settings.bitrate == null ? "" : settings.bitrate / MBPS}
+              value={
+                settings.bitrate == null ? "" : settings.bitrate / bitrateUnit
+              }
               onChange={(e) =>
                 update(
                   "bitrate",
                   e.target.value === ""
                     ? null
-                    : Math.round(Number(e.target.value) * MBPS),
+                    : Math.round(Number(e.target.value) * bitrateUnit),
                 )
               }
-              helperText={t(
-                "page.movies.edit.transcoding.editDialog.bitrateHelp",
-              )}
+              error={bitrateInvalid}
+              helperText={bitrateHelp}
               fullWidth
             />
           )}
@@ -324,7 +359,11 @@ export function EditDialog({
         <Button onClick={onClose}>
           {t("page.movies.edit.transcoding.editDialog.cancel")}
         </Button>
-        <Button onClick={submit} variant="contained" disabled={sizeInvalid}>
+        <Button
+          onClick={submit}
+          variant="contained"
+          disabled={sizeInvalid || bitrateInvalid}
+        >
           {t("page.movies.edit.transcoding.editDialog.save")}
         </Button>
       </DialogActions>

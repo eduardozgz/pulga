@@ -38,11 +38,14 @@ const outputSizeSchema = z
 
 // Bits per second. Outside these ranges the encoders fail or write a stream
 // that does not play.
-const BITRATE = {
+export const BITRATE = {
   VIDEO: { min: 100_000, max: 100_000_000 },
   AUDIO: { min: 16_000, max: 1_000_000 },
   SUBTITLES: null,
 };
+
+// The bitrate of an audio output that has none
+export const DEFAULT_AUDIO_BITRATE = 192_000;
 
 export const transcodingUpdateSchema = transcodingObjectSchema
   .omit({
