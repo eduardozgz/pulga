@@ -80,11 +80,7 @@ function parseProgressStats(
   const fps = number(progressData.fps);
   const speed = number(progressData.speed);
 
-  // The last output time can be a little under the duration of the file
-  const percent =
-    progressData.progress === "end"
-      ? 100
-      : Math.min(100, Math.max(0, (currentTime / duration) * 100));
+  const percent = Math.min(100, Math.max(0, (currentTime / duration) * 100));
 
   return {
     percent,
@@ -188,6 +184,7 @@ export async function* transcode(
   // Parse progress from stderr
   let progressData: Record<string, string> = {};
   let lastProgressReport = Date.now();
+  let lastProgress = parseProgressStats({}, duration);
   const progressThrottleMs = 1000;
 
   ffmpeg.stderr.on("data", (chunk: Buffer) => {
@@ -222,6 +219,7 @@ export async function* transcode(
         lastProgressReport = now;
 
         const progress = parseProgressStats(progressData, duration);
+        lastProgress = progress;
 
         if (onProgress) {
           onProgress(progress);
@@ -317,6 +315,10 @@ subtitles.vtt
           if (code !== 0) {
             throw ffmpegExitError(code, stderrOutput);
           }
+          // FFmpeg writes its last progress also when it fails, so 100 % is
+          // known only here. The last output time can be a little under the
+          // duration of the file.
+          onProgress?.({ ...lastProgress, percent: 100 });
           const dropped = await dropShortLastSegment(
             path.join(tmpDir, "index.m3u8"),
           );
