@@ -21,6 +21,9 @@ const ffprobeOutputSchema = z.object({
       color_space: z.string().optional(),
       color_transfer: z.string().optional(),
       color_primaries: z.string().optional(),
+      side_data_list: z
+        .array(z.object({ rotation: z.number().optional() }))
+        .optional(),
       tags: z
         .object({
           language: z.string().default("eng"),
@@ -90,8 +93,15 @@ export async function probe(input: string): Promise<{
       const codecName = s.codec_name;
       const language = s.tags.language;
       const bitrate = s.bit_rate ?? null;
-      const width = s.width ?? null;
-      const height = s.height ?? null;
+      // A phone stores a portrait video sideways, with a rotation to show it
+      // upright. FFmpeg turns the frames when it transcodes, so the size that
+      // counts is the one on the screen.
+      const rotation =
+        s.side_data_list?.find((data) => data.rotation !== undefined)
+          ?.rotation ?? 0;
+      const sideways = Math.abs(rotation) % 180 === 90;
+      const width = (sideways ? s.height : s.width) ?? null;
+      const height = (sideways ? s.width : s.height) ?? null;
       const channels = s.channels ?? null;
 
       // Data streams, such as timecode tracks, have no codec name
