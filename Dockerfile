@@ -1,4 +1,4 @@
-FROM node:24-bookworm-slim AS base
+FROM node:24-trixie-slim AS base
 ENV DO_NOT_TRACK=1
 ARG PNPM_HOME
 ENV PNPM_HOME=${PNPM_HOME:-/pnpm}

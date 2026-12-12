@@ -7,9 +7,9 @@ FROM ${BASE_IMAGE_NAME}:${TAG} AS base
 FROM ${FULL_IMAGE_NAME}:${TAG} AS full
 
 # Build FFmpeg from source, with software and hardware H.264 encoders.
-# The stage uses the same Debian release as the runtime image (bookworm), so
+# The stage uses the same Debian release as the runtime image (trixie), so
 # the shared libraries match.
-FROM debian:bookworm-slim AS ffmpeg-build
+FROM debian:trixie-slim AS ffmpeg-build
 ARG FFMPEG_VERSION
 # SHA-256 of ffmpeg-9.1.tar.xz. The release signature was verified with the
 # FFmpeg release signing key (FCF986EA15E6E293A5644F10B4322F04D67658D8).
@@ -80,7 +80,7 @@ FROM base AS runtime
 # NVIDIA container runtime adds the driver libraries to the container.
 RUN apt-get update -y \
     && apt-get install -y --no-install-recommends \
-    libx264-164 libzimg2 libdav1d6 libva2 libva-drm2 libdrm2 \
+    libx264-164 libzimg2 libdav1d7 libva2 libva-drm2 libdrm2 \
     mesa-va-drivers \
     && if [ "$(dpkg --print-architecture)" = "amd64" ]; then \
     apt-get install -y --no-install-recommends intel-media-va-driver i965-va-driver; \
