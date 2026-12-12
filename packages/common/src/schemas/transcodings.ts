@@ -23,6 +23,27 @@ export const transcodingObjectSchema = z.object({
   readyAt: z.coerce.date().nullable(),
 });
 
+// The hardware encoders take at most 4096 pixels, and H.264 with 4:2:0
+// colour needs even sizes
+export const OUTPUT_SIZE = { min: 16, max: 4096 };
+
+const outputSizeSchema = z
+  .number()
+  .int()
+  .multipleOf(2)
+  .min(OUTPUT_SIZE.min)
+  .max(OUTPUT_SIZE.max)
+  .nullable()
+  .optional();
+
+// Bits per second. Outside these ranges the encoders fail or write a stream
+// that does not play.
+const BITRATE = {
+  VIDEO: { min: 100_000, max: 100_000_000 },
+  AUDIO: { min: 16_000, max: 1_000_000 },
+  SUBTITLES: null,
+};
+
 export const transcodingUpdateSchema = transcodingObjectSchema
   .omit({
     ready: true,
@@ -32,8 +53,25 @@ export const transcodingUpdateSchema = transcodingObjectSchema
     settings: transcodingSettingsSchema.partial().extend({
       // Keep codec required
       codec: z.string(),
+      width: outputSizeSchema,
+      height: outputSizeSchema,
     }),
-  });
+  })
+  .refine(
+    ({ settings }) => (settings.width == null) === (settings.height == null),
+    {
+      path: ["settings", "height"],
+      error: "Give a width and a height, or none",
+    },
+  )
+  .refine(
+    ({ type, settings }) => {
+      const range = BITRATE[type];
+      if (!range || settings.bitrate == null) return true;
+      return settings.bitrate >= range.min && settings.bitrate <= range.max;
+    },
+    { path: ["settings", "bitrate"], error: "The bitrate is out of range" },
+  );
 
 export type Transcoding = z.infer<typeof transcodingObjectSchema>;
 export type TranscodingUpdate = z.infer<typeof transcodingUpdateSchema>;

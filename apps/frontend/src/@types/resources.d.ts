@@ -118,6 +118,7 @@ interface Resources {
               name: "Name";
               normalizeLoudness: "Normalize loudness";
               save: "Save";
+              sizeRange: "From {{min}} to {{max}}";
               title: "Edit transcoding";
               toneMappingLabel: "Tone mapping (HDR → SDR)";
               width: "Width";

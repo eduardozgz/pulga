@@ -19,6 +19,7 @@ import {
 import { useTranslation } from "react-i18next";
 
 import type { transcodingSchema } from "@app/common/schemas/transcodings";
+import { OUTPUT_SIZE } from "@app/common/schemas/transcodings";
 
 import { codecOptionsByType, editableFieldsByType } from "../mediaTypeMeta";
 import { usePortalContainer } from "../PortalContainerContext";
@@ -94,8 +95,27 @@ export function EditDialog({
       };
     });
 
+  const outOfRange = (size: number | null) =>
+    size !== null && (size < OUTPUT_SIZE.min || size > OUTPUT_SIZE.max);
+  const sizeHelp = t("page.movies.edit.transcoding.editDialog.sizeRange", {
+    min: OUTPUT_SIZE.min,
+    max: OUTPUT_SIZE.max,
+  });
+  // The encoder scales only when it has both
+  const sizeInvalid =
+    outOfRange(settings.width) ||
+    outOfRange(settings.height) ||
+    (settings.width === null) !== (settings.height === null);
+
   const submit = () => {
-    onSave({ name, settings });
+    onSave({
+      name,
+      settings: {
+        ...settings,
+        width: settings.width === null ? null : toEven(settings.width),
+        height: settings.height === null ? null : toEven(settings.height),
+      },
+    });
     onClose();
   };
 
@@ -168,7 +188,13 @@ export function EditDialog({
           )}
 
           {fields.includes("width") && fields.includes("height") && (
-            <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+            <Stack
+              direction="row"
+              spacing={1}
+              // With a gap, the icon can have its own top margin
+              useFlexGap
+              sx={{ alignItems: "flex-start" }}
+            >
               <TextField
                 label={t("page.movies.edit.transcoding.editDialog.width")}
                 type="number"
@@ -181,6 +207,8 @@ export function EditDialog({
                 }
                 placeholder={sourceSize ? `${sourceSize.width}` : undefined}
                 slotProps={{ inputLabel: { shrink: true } }}
+                error={outOfRange(settings.width)}
+                helperText={outOfRange(settings.width) ? sizeHelp : undefined}
                 fullWidth
               />
               {sourceSize && (
@@ -193,6 +221,8 @@ export function EditDialog({
                   <IconButton
                     size="small"
                     color={keepRatio ? "primary" : "default"}
+                    // Centred on the fields, also when one shows an error
+                    sx={{ mt: "3px" }}
                     aria-pressed={keepRatio}
                     onClick={() => {
                       setKeepRatio(!keepRatio);
@@ -215,6 +245,8 @@ export function EditDialog({
                 }
                 placeholder={sourceSize ? `${sourceSize.height}` : undefined}
                 slotProps={{ inputLabel: { shrink: true } }}
+                error={outOfRange(settings.height)}
+                helperText={outOfRange(settings.height) ? sizeHelp : undefined}
                 fullWidth
               />
             </Stack>
@@ -292,7 +324,7 @@ export function EditDialog({
         <Button onClick={onClose}>
           {t("page.movies.edit.transcoding.editDialog.cancel")}
         </Button>
-        <Button onClick={submit} variant="contained">
+        <Button onClick={submit} variant="contained" disabled={sizeInvalid}>
           {t("page.movies.edit.transcoding.editDialog.save")}
         </Button>
       </DialogActions>

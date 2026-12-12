@@ -262,6 +262,7 @@
             "width": "Ancho",
             "height": "Alto",
             "keepAspectRatio": "Mantener la relación de aspecto",
+            "sizeRange": "De {{min}} a {{max}}",
             "toneMappingLabel": "Mapeo tonal (HDR → SDR)",
             "channelsLabel": "Canales",
             "channelPassthrough": "Pasar directo",

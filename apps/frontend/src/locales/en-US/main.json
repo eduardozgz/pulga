@@ -264,6 +264,7 @@
             "width": "Width",
             "height": "Height",
             "keepAspectRatio": "Keep aspect ratio",
+            "sizeRange": "From {{min}} to {{max}}",
             "toneMappingLabel": "Tone mapping (HDR → SDR)",
             "channelsLabel": "Channels",
             "channelPassthrough": "Passthrough",
