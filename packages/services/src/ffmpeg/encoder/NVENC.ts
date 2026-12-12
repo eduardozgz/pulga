@@ -25,7 +25,10 @@ export class NVENCEncoder implements Encoder {
     }
     const filters = ["format=nv12"];
     if (width && height) {
-      filters.push("hwupload_cuda", `scale_cuda=w=${width}:h=${height}`);
+      filters.push(
+        "hwupload_cuda",
+        `scale_cuda=w=${width}:h=${height}:interp_algo=lanczos`,
+      );
     }
     return filters;
   }
