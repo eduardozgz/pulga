@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import { Navigate } from "react-router";
 
 import LanguageSelector from "~/components/LanguageSelector";
-import { env } from "~/env";
 import { api } from "~/lib/api";
 import { authClient } from "~/lib/auth";
 import { routes } from "~/routes";
@@ -28,13 +27,7 @@ export default function Login() {
     return <Navigate to={routes.$path()} />;
   }
 
-  const getAbsoluteUrl = (path: string) => {
-    if (typeof window !== "undefined") {
-      return `${window.location.origin}${path}`;
-    }
-
-    return `${env.VITE_FRONTEND_BASE_URL}${path}`;
-  };
+  const getAbsoluteUrl = (path: string) => `${window.location.origin}${path}`;
 
   return (
     <div className="h-lvh w-screen">

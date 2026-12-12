@@ -43,7 +43,7 @@ const request = async (
 ) => {
   const queryParams = query ? makeQueryParams(query) : "";
   const response = await fetch(
-    `${env.VITE_BACKEND_BASE_URL}/${url}?${queryParams}`,
+    `${env.BACKEND_BASE_URL}/${url}?${queryParams}`,
     {
       method,
       credentials: "include",
@@ -210,7 +210,7 @@ const rawApi = {
         // Open and send the request
         xhr.open(
           "PUT",
-          `${env.VITE_BACKEND_BASE_URL}/uploads/${id}/part/${index}?${queryParams}`,
+          `${env.BACKEND_BASE_URL}/uploads/${id}/part/${index}?${queryParams}`,
         );
         xhr.withCredentials = true;
         xhr.send(data);
@@ -275,7 +275,7 @@ const rawApi = {
     },
 
     generatePlaylistUrl: (id: string, streamsIds: string[]) =>
-      `${env.VITE_BACKEND_BASE_URL}/movies/${id}/playlist?${makeQueryParams({ streamsIds })}`,
+      `${env.BACKEND_BASE_URL}/movies/${id}/playlist?${makeQueryParams({ streamsIds })}`,
   },
 
   tmdb: {

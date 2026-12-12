@@ -25,7 +25,7 @@ export default function GatewayProvider({
   const queryClient = useQueryClient();
 
   const url = useMemo(() => {
-    const url = new URL(env.VITE_BACKEND_BASE_URL);
+    const url = new URL(env.BACKEND_BASE_URL);
 
     if (url.protocol === "https:") {
       url.protocol = "wss:";

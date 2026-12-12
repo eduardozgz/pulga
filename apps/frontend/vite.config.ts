@@ -3,17 +3,24 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import tsconfigPaths from "vite-tsconfig-paths";
 
+import { serveAppConfig } from "./vite-plugin-serve-app-config";
+
 export default defineConfig(({ command }) => {
-  // A build gets the backend address from /config.js when its container
-  // starts. The development server has only this variable.
-  if (command === "serve" && !process.env.VITE_BACKEND_BASE_URL) {
+  const backendBaseUrl = process.env.BACKEND_BASE_URL;
+  // A build needs no address: a container of the image sets it when it starts
+  if (command === "serve" && !backendBaseUrl) {
     throw new Error(
-      "VITE_BACKEND_BASE_URL is not set. Set it to the address of the backend, for example http://localhost:8080/api.",
+      "BACKEND_BASE_URL is not set. Set it to the address of the backend, for example http://localhost:8080/api.",
     );
   }
 
   return {
-    plugins: [tailwindcss(), react(), tsconfigPaths()],
+    plugins: [
+      tailwindcss(),
+      react(),
+      tsconfigPaths(),
+      serveAppConfig({ backendBaseUrl }),
+    ],
     server: {
       host: true,
       allowedHosts: ["host.docker.internal"],
