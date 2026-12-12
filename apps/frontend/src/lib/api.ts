@@ -112,7 +112,8 @@ const rawApi = {
     deleteMe: async () => {
       await request("DELETE", `users/me`);
       await authClient.signOut();
-      window.location.href = routes.login.$path();
+      // Relative to the <base> tag of index.html, which has the path
+      window.location.href = routes.login.$path({ relative: true });
     },
   },
 

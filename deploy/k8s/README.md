@@ -217,6 +217,7 @@ application.
 | Keep the videos on an external S3 provider | Set `S3_HLS_URL` and `S3_HLS_BUCKET_PUBLIC_BASE_URL`, give the bucket public read access and CORS, and remove `/hls/` from the routes. |
 | Run MongoDB with more members              | Raise `replicas` in `10-mongo.yaml` to an odd number and add each member to `DB_URI`. The comment at the top of the file shows how.    |
 | Keep one version of the application        | Replace `latest` with the identifier of a commit in the four application files.                                                        |
+| Serve PULGA under a path, such as `/pulga` | Add the path to the URLs of `01-config.yaml` and to `30-routes.yaml`. The routes to `backend` and `seaweedfs` must remove it.          |
 
 ## Update
 

@@ -18,9 +18,13 @@ import Users from "./pages/users";
 import UserEdit from "./pages/users/edit";
 import { routes } from "./routes";
 
+// The path of the <base> tag of index.html. Without the final slash, the
+// address "/pulga" matches as well as "/pulga/".
+const basename = new URL(document.baseURI).pathname.replace(/\/$/, "");
+
 function Router() {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={basename}>
       <NavigationBlockerProvider>
         <Routes>
           <Route path={routes.$path()} element={<MainLayout />}>

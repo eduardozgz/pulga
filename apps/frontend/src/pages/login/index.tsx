@@ -27,7 +27,8 @@ export default function Login() {
     return <Navigate to={routes.$path()} />;
   }
 
-  const getAbsoluteUrl = (path: string) => `${window.location.origin}${path}`;
+  // Relative to the <base> tag of index.html, which has the path
+  const getAbsoluteUrl = (path: string) => new URL(path, document.baseURI).href;
 
   return (
     <div className="h-lvh w-screen">
@@ -52,7 +53,9 @@ export default function Login() {
                   onClick={() =>
                     authClient.signIn.social({
                       provider: "discord",
-                      callbackURL: getAbsoluteUrl(routes.$path()),
+                      callbackURL: getAbsoluteUrl(
+                        routes.$path({ relative: true }),
+                      ),
                     })
                   }
                 />
@@ -63,7 +66,9 @@ export default function Login() {
                   onClick={() =>
                     authClient.signIn.social({
                       provider: "google",
-                      callbackURL: getAbsoluteUrl(routes.$path()),
+                      callbackURL: getAbsoluteUrl(
+                        routes.$path({ relative: true }),
+                      ),
                     })
                   }
                 />

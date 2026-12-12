@@ -15,6 +15,9 @@ export default defineConfig(({ command }) => {
   }
 
   return {
+    // Relative addresses in the build, so that it works under any path: the
+    // <base> tag of index.html gives the path. Development uses "/".
+    base: "./",
     plugins: [
       tailwindcss(),
       react(),

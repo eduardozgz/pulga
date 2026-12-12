@@ -2,6 +2,9 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <!-- Relative addresses start here, also on a deep link. A container of
+    the image puts the path of FRONTEND_BASE_URL here when it starts. -->
+    <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="format-detection" content="telephone=no" />
     <meta name="msapplication-tap-highlight" content="no" />
@@ -59,7 +62,8 @@
     <meta name="msapplication-TileImage" content="/icons/favicon-192x192.png" />
 
     <link href="/src/index.css" rel="stylesheet" />
-    <script src="/config.js"></script>
+    <!-- Not a file of the build, so Vite does not make its address relative -->
+    <script src="./config.js"></script>
   </head>
   <body style="background-color: #121212">
     <div id="root"></div>

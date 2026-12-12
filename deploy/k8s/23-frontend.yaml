@@ -38,6 +38,11 @@ spec:
                 configMapKeyRef:
                   name: pulga-config
                   key: BACKEND_BASE_URL
+            - name: FRONTEND_BASE_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: pulga-config
+                  key: FRONTEND_BASE_URL
           ports:
             - containerPort: 80
           readinessProbe:
