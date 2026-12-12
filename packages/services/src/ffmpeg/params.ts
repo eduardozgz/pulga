@@ -11,6 +11,7 @@ function getTranscodeParametersForVideo(
   encoder: Encoder,
   hdrToSdr: boolean,
   interlaced: boolean,
+  rotated: boolean,
 ): string[] {
   const parameters: string[] = [];
 
@@ -30,6 +31,7 @@ function getTranscodeParametersForVideo(
     height: transcodingSettings.height,
     hdrToSdr,
     interlaced,
+    rotated,
   });
 
   if (filters.length > 0) {
@@ -111,6 +113,7 @@ export function getTranscodeParameters(
         encoder,
         hdrToSdr,
         interlaced,
+        rotated,
       ),
     );
   } else if (uploadStream.type === MediaType.AUDIO) {

@@ -13,6 +13,7 @@ export interface BuildVideoFiltersOptions {
   height: number | null;
   hdrToSdr: boolean;
   interlaced: boolean;
+  rotated: boolean;
 }
 
 export interface Encoder {

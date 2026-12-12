@@ -24,6 +24,7 @@ export class NVENCEncoder implements Encoder {
     height,
     hdrToSdr,
     interlaced,
+    rotated,
   }: BuildVideoFiltersOptions) {
     if (hdrToSdr) {
       return new SoftwareEncoder().buildVideoFilters({
@@ -31,6 +32,7 @@ export class NVENCEncoder implements Encoder {
         height,
         hdrToSdr,
         interlaced,
+        rotated,
       });
     }
     const filters = [

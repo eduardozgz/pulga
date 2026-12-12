@@ -35,15 +35,23 @@ export class VAAPIEncoder implements Encoder {
     height,
     hdrToSdr,
     interlaced,
+    rotated,
   }: BuildVideoFiltersOptions) {
     // The frames come from the GPU decoder, or from system memory: for a
     // rotated or interlaced video, and when the device cannot decode the
     // codec. hwupload uploads the second kind and passes the first.
-    const size = width && height ? `w=${width}:h=${height}:` : "";
-    // Only frames marked as interlaced; progressive frames pass unchanged
-    const deinterlace = interlaced
-      ? ["bwdif=mode=send_frame:deint=interlaced"]
-      : [];
+    const before = [
+      // Only frames marked as interlaced; progressive frames pass unchanged
+      ...(interlaced ? ["bwdif=mode=send_frame:deint=interlaced"] : []),
+    ];
+    let size = width && height ? `w=${width}:h=${height}:` : "";
+    // scale_vaapi squeezes an uploaded frame whose width is not a multiple
+    // of 16, and leaves the right edge black (1080 wide, a phone video
+    // turned upright). The CPU scales those frames before the upload.
+    if ((rotated || interlaced) && width && height) {
+      before.push(`scale=${width}:${height}:flags=lanczos`);
+      size = "";
+    }
     if (hdrToSdr) {
       // The frames are read back from the output of scale_vaapi: the AMD
       // driver cannot read back a decoded 10-bit AV1 frame.
@@ -52,9 +60,10 @@ export class VAAPIEncoder implements Encoder {
         height: null,
         hdrToSdr,
         interlaced: false,
+        rotated: false,
       });
       return [
-        ...deinterlace,
+        ...before,
         "format=p010le|vaapi",
         "hwupload",
         `scale_vaapi=${size}format=p010`,
@@ -67,7 +76,7 @@ export class VAAPIEncoder implements Encoder {
     }
     // h264_vaapi needs 8-bit frames: scale_vaapi makes them.
     return [
-      ...deinterlace,
+      ...before,
       "format=nv12|vaapi",
       "hwupload",
       `scale_vaapi=${size}format=nv12`,
