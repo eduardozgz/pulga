@@ -114,6 +114,12 @@ export class TranscodingService {
       };
     });
 
+    // A removed output: its job would fail when it does not find the output
+    const incomingIds = new Set(transcodings.map((t) => t.id));
+    transcodingsToCancel.push(
+      ...existing.filter((t) => !incomingIds.has(t.id)).map((t) => t.id),
+    );
+
     // Cancel jobs for transcodings whose settings changed
     await Promise.all(
       transcodingsToCancel.map((id) => this.cancelTranscoding(movieId, id)),
