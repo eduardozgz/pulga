@@ -13,6 +13,10 @@ export class SoftwareEncoder implements Encoder {
     const filters = ["bwdif=mode=send_frame:deint=interlaced"];
     if (width && height) {
       filters.push(`scale=${width}:${height}:flags=lanczos`);
+    } else {
+      // libx264 needs an even width and height for 4:2:0; the hardware
+      // encoders round by themselves
+      filters.push("crop=trunc(iw/2)*2:trunc(ih/2)*2");
     }
     if (hdrToSdr) {
       filters.push(
