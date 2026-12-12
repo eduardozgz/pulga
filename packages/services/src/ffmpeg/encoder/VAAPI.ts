@@ -1,4 +1,5 @@
 import type { BuildVideoFiltersOptions, Encoder } from ".";
+import { SoftwareEncoder } from "./Software";
 
 export class VAAPIEncoder implements Encoder {
   name = "h264_vaapi";
@@ -11,25 +12,40 @@ export class VAAPIEncoder implements Encoder {
     "/dev/dri/renderD128",
   ];
   scaleFilterName = "scale_vaapi";
-  tonemapFilterName = "tonemap_vaapi";
+  // tonemap_vaapi does not work on every device (the AMD driver answers
+  // "VAAPI driver doesn't support HDR"), and where it works it only takes
+  // HDR10 with mastering display data: not HLG, and not every HDR10 file. The
+  // CPU tone maps with the filters of the software encoder, and h264_vaapi
+  // encodes.
+  tonemapFilterName = "zscale";
   combinedScaleTonemap = false;
   pixFmt = null;
 
   buildVideoFilters({ width, height, hdrToSdr }: BuildVideoFiltersOptions) {
-    if (hdrToSdr) {
-      const filters: string[] = [];
-      if (width && height) {
-        filters.push(`scale_vaapi=w=${width}:h=${height}`);
-      }
-      filters.push(
-        "tonemap_vaapi=format=nv12:p=bt709:t=bt709:m=bt709:extra_hw_frames=32",
-      );
-      return filters;
-    }
     // The frames come from the GPU decoder, or from the CPU when the device
     // cannot decode the codec. hwupload uploads the second kind and passes
-    // the first. h264_vaapi needs 8-bit frames: scale_vaapi makes them.
+    // the first.
     const size = width && height ? `w=${width}:h=${height}:` : "";
+    if (hdrToSdr) {
+      // The frames are read back from the output of scale_vaapi: the AMD
+      // driver cannot read back a decoded 10-bit AV1 frame.
+      const tonemap = new SoftwareEncoder().buildVideoFilters({
+        width: null,
+        height: null,
+        hdrToSdr,
+      });
+      return [
+        "format=p010le|vaapi",
+        "hwupload",
+        `scale_vaapi=${size}format=p010`,
+        "hwdownload",
+        "format=p010le",
+        ...tonemap,
+        "format=nv12",
+        "hwupload",
+      ];
+    }
+    // h264_vaapi needs 8-bit frames: scale_vaapi makes them.
     return ["format=nv12|vaapi", "hwupload", `scale_vaapi=${size}format=nv12`];
   }
 
