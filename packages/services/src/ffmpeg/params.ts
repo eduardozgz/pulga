@@ -2,7 +2,7 @@ import type { TranscodingSettings, UploadStream } from "@app/db";
 import { MediaType } from "@app/db";
 
 import type { Encoder } from "./encoder";
-import { MPEG_TS_MUX_DELAY_SECONDS } from "./constants";
+import { MPEG_TS_MUX_DELAY_SECONDS, SEGMENT_SECONDS } from "./constants";
 import { getEncoder } from "./encoder";
 
 function getTranscodeParametersForVideo(
@@ -15,6 +15,12 @@ function getTranscodeParametersForVideo(
   parameters.push("-c:v", encoder.name);
   parameters.push(...encoder.getQualityParams(transcodingSettings.bitrate));
   parameters.push(...encoder.getProfileParams());
+  // The encoders put a key frame every 250 frames (10.4 s at 24 fps), and
+  // a segment can only start at a key frame
+  parameters.push(
+    "-force_key_frames",
+    `expr:gte(t,n_forced*${SEGMENT_SECONDS})`,
+  );
 
   // Build video filter chain
   const filters = encoder.buildVideoFilters({
@@ -106,7 +112,7 @@ export function getTranscodeParameters(
     parameters.push("-avoid_negative_ts", "disabled");
     parameters.push("-f", "hls");
     parameters.push("-hls_segment_options", "avoid_negative_ts=disabled");
-    parameters.push("-hls_time", "4");
+    parameters.push("-hls_time", String(SEGMENT_SECONDS));
     parameters.push("-hls_playlist_type", "vod");
     parameters.push("-hls_flags", "temp_file");
     parameters.push("-hls_segment_filename", `${tmpDir}/segment_%03d.ts`);

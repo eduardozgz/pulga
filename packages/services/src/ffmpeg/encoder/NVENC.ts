@@ -52,6 +52,8 @@ export class NVENCEncoder implements Encoder {
   }
 
   getProfileParams() {
-    return ["-profile:v", "high", "-preset", "p4"];
+    // Without it a forced key frame is an I frame but not an IDR frame, and
+    // the HLS muxer does not start a segment there
+    return ["-profile:v", "high", "-preset", "p4", "-forced-idr", "1"];
   }
 }
