@@ -10,9 +10,13 @@ export const errorHandlerZod = (
   next: NextFunction,
 ) => {
   if (err instanceof ZodError) {
-    return res
-      .status(400)
-      .json({ error: new KnownError("BAD_REQUEST").message });
+    return res.status(400).json({
+      error: new KnownError("BAD_REQUEST").message,
+      issues: err.issues.map(({ path, message }) => ({
+        path: path.join("."),
+        message,
+      })),
+    });
   }
   next(err);
 };
