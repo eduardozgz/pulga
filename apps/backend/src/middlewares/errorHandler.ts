@@ -8,6 +8,7 @@ const knownErrorStatus: Partial<Record<KnownErrorNames, number>> = {
   UNAUTHORIZED: 401,
   FORBIDDEN: 403,
   NOT_FOUND: 404,
+  CHECKSUM_MISMATCH: 422,
 };
 
 // express.json refuses a body that it cannot read (invalid JSON, too large)

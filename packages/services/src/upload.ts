@@ -77,7 +77,7 @@ export class UploadService {
         }),
       );
       await UploadService.updateUploadedParts(id, "$pull", index);
-      throw new KnownError("BAD_REQUEST");
+      throw new KnownError("CHECKSUM_MISMATCH");
     }
 
     // A part sent again (a retry after a lost answer) is listed once

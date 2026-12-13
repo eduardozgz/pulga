@@ -436,6 +436,7 @@ interface Resources {
     };
     serverErrors: {
       BAD_REQUEST: "Bad request";
+      CHECKSUM_MISMATCH: "A part of the file arrived damaged";
       FORBIDDEN: "Forbidden";
       INVALID_MEDIA_FILE: "The file is not a video that can be read. The upload was removed.";
       NOT_FOUND: "Not found";

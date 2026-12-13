@@ -14,7 +14,8 @@
     "TRANSCODINGS_FROZEN": "Las transcodificaciones de esta película están congeladas y no se pueden modificar",
     "TRANSCODING_NOT_FOUND": "La transcodificación no está guardada. Recarga la página y vuelve a intentarlo.",
     "INVALID_MEDIA_FILE": "El archivo no es un vídeo que se pueda leer. Se ha eliminado la subida.",
-    "NO_PLAYABLE_STREAM": "Un enlace de reproducción necesita al menos una pista de vídeo o de audio"
+    "NO_PLAYABLE_STREAM": "Un enlace de reproducción necesita al menos una pista de vídeo o de audio",
+    "CHECKSUM_MISMATCH": "Una parte del archivo ha llegado dañada"
   },
   "common": {
     "confirmUnsavedChanges": "Tienes cambios sin guardar. ¿Estás seguro de que quieres continuar?"

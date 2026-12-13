@@ -14,7 +14,8 @@
     "TRANSCODINGS_FROZEN": "The transcodings of this movie are frozen and cannot be changed",
     "TRANSCODING_NOT_FOUND": "The transcoding is not saved. Reload the page and try again.",
     "INVALID_MEDIA_FILE": "The file is not a video that can be read. The upload was removed.",
-    "NO_PLAYABLE_STREAM": "A play link needs at least one video or audio stream"
+    "NO_PLAYABLE_STREAM": "A play link needs at least one video or audio stream",
+    "CHECKSUM_MISMATCH": "A part of the file arrived damaged"
   },
   "common": {
     "confirmUnsavedChanges": "You have unsaved changes. Leave anyway?"

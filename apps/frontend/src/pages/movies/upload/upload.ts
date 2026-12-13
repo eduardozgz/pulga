@@ -131,8 +131,8 @@ const performUpload = async (
 
       // Upload the chunk with progress tracking. An attempt that got no answer
       // or a server error, for example while the backend restarts, is tried
-      // again after a short wait. Another answer, like 404 after a delete,
-      // would not change.
+      // again after a short wait. So is a part that arrived damaged (422).
+      // Another answer, like 404 after a delete, would not change.
       for (let attempt = 1; ; attempt++) {
         try {
           await rawApi.uploads.uploadPart(
@@ -151,7 +151,8 @@ const performUpload = async (
           const status =
             error instanceof Error && "status" in error ? error.status : null;
           const canRetry =
-            typeof status === "number" && (status === 0 || status >= 500);
+            typeof status === "number" &&
+            (status === 0 || status >= 500 || status === 422);
           if (!canRetry || isStopped() || attempt >= PART_MAX_ATTEMPTS)
             throw error;
 
