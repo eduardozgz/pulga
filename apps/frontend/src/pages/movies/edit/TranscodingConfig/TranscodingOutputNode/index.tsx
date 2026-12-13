@@ -67,7 +67,6 @@ export function TranscodingOutputNode({
     onSettingsChanged,
   } = useTranscodingSession();
   const progress = progressById[data.id];
-  const percent = progress?.percent ?? 0;
   const failureMessage = progress?.error ?? null;
   // A job started from another page or before a reload has progress only.
   const isActive =
@@ -76,6 +75,12 @@ export function TranscodingOutputNode({
   const isCompleted = !isActive && isReady(data);
   const hasFailed = !isCompleted && failureMessage !== null;
   const isTranscoding = isActive && !isCompleted && !hasFailed;
+
+  // The progress goes away when the job ends, a moment before this page
+  // knows how it ended. The ring keeps its last value until then.
+  const [lastPercent, setLastPercent] = useState(0);
+  const percent = progress?.percent ?? (isTranscoding ? lastPercent : 0);
+  if (percent !== lastPercent) setLastPercent(percent);
 
   const lastProgressRef = useRef<TranscodingProgress | null>(null);
 
