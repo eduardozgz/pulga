@@ -201,6 +201,7 @@ export class UploadService {
         completed: true,
         streams: probeResult.streams,
         duration: probeResult.duration,
+        bitrate: probeResult.bitrate,
       },
     });
 

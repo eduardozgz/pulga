@@ -38,12 +38,14 @@ const ffprobeOutputSchema = z.object({
   ),
   format: z.object({
     duration: z.coerce.number(),
+    bit_rate: z.coerce.number().optional(),
   }),
 });
 
 export async function probe(input: string): Promise<{
   streams: UploadStream[];
   duration: number;
+  bitrate: number | null;
 }> {
   const proc = spawn(
     "ffprobe",
@@ -214,5 +216,6 @@ export async function probe(input: string): Promise<{
   return {
     streams,
     duration: parsed.format.duration,
+    bitrate: parsed.format.bit_rate ?? null,
   };
 }

@@ -12,6 +12,7 @@ export interface ProbeJob {
 export interface ProbeResult {
   streams: UploadStream[];
   duration: number;
+  bitrate: number | null;
 }
 
 export const PROBE_QUEUE_NAME = "probe";

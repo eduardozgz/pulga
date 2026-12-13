@@ -26,6 +26,7 @@ const uploadObjectSchema = z.object({
     })
     .array(),
   duration: z.number(),
+  bitrate: z.number().nullable(),
 });
 
 export const uploadSchema = {
