@@ -7,6 +7,9 @@ export const routes = route({
   children: {
     login: route({
       path: "login",
+      searchParams: {
+        redirectTo: zod(z.string().optional()),
+      },
     }),
     notAuthorized: route({
       path: "not-authorized",

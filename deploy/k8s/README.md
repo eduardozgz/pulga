@@ -186,22 +186,18 @@ The label `app: gc` lets the pod pass the network policy of MongoDB.
 
 ## 5. First administrator
 
-Open `https://pulga.example.com` and sign in. A new user has no permissions,
-so give them to yourself in the database. Open a database shell:
+A new user has no permissions. While no administrator exists, the backend
+writes a link in its log that makes you the administrator.
 
-```bash
-kubectl -n pulga exec -it mongo-0 -- sh -c \
-  'mongosh -u "$MONGO_ROOT_USERNAME" -p "$MONGO_ROOT_PASSWORD" --authenticationDatabase admin pulga'
-```
+1. Read the link in the backend log:
 
-Then run this in the shell, with your email address:
+   ```bash
+   kubectl -n pulga logs deploy/backend | grep claim-admin
+   ```
 
-```js
-db.user.updateOne({ email: "you@example.com" }, { $set: { permissions: 3 } });
-```
+2. Open the link, and sign in if asked. It works once.
 
-Sign out and sign in again. From now on, manage the other users in the
-application.
+From now on, manage the other users in the application.
 
 ## Adapt the manifests
 

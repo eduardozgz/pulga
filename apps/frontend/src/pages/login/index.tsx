@@ -1,9 +1,11 @@
+import { useEffect } from "react";
 import { Card, CardContent, Stack, Typography } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Navigate } from "react-router";
+import { useTypedSearchParams } from "react-router-typesafe-routes";
 
 import LanguageSelector from "~/components/LanguageSelector";
+import { env } from "~/env";
 import { api } from "~/lib/api";
 import { authClient } from "~/lib/auth";
 import { routes } from "~/routes";
@@ -12,9 +14,20 @@ import LoginWithGoogle from "./providers/google";
 
 const SERVER_RETRY_MS = 3000;
 
+// Only addresses of PULGA: any other one would make this page an open redirect.
+const isPulgaAddress = (address: string) => {
+  if (!URL.canParse(address)) return false;
+
+  const { href } = new URL(address);
+  return [document.baseURI, new URL(`${env.BACKEND_BASE_URL}/`).href].some(
+    (base) => href.startsWith(base),
+  );
+};
+
 export default function Login() {
   const { t } = useTranslation();
   const { data: session } = authClient.useSession();
+  const [{ redirectTo }] = useTypedSearchParams(routes.login);
   const { data: providers, isError } = useQuery({
     ...api.auth.getAuthProviders.queryOptions(),
     retry: false,
@@ -23,12 +36,21 @@ export default function Login() {
     meta: { handledErrors: ["UNKNOWN_ERROR"] },
   });
 
-  if (session) {
-    return <Navigate to={routes.$path()} />;
-  }
-
   // Relative to the <base> tag of index.html, which has the path
-  const getAbsoluteUrl = (path: string) => new URL(path, document.baseURI).href;
+  const homeUrl = new URL(routes.$path({ relative: true }), document.baseURI)
+    .href;
+  const callbackURL =
+    redirectTo && isPulgaAddress(redirectTo) ? redirectTo : homeUrl;
+
+  useEffect(() => {
+    if (!session) return;
+
+    window.location.replace(callbackURL);
+  }, [session, callbackURL]);
+
+  if (session) {
+    return null;
+  }
 
   return (
     <div className="h-lvh w-screen">
@@ -53,9 +75,7 @@ export default function Login() {
                   onClick={() =>
                     authClient.signIn.social({
                       provider: "discord",
-                      callbackURL: getAbsoluteUrl(
-                        routes.$path({ relative: true }),
-                      ),
+                      callbackURL,
                     })
                   }
                 />
@@ -66,9 +86,7 @@ export default function Login() {
                   onClick={() =>
                     authClient.signIn.social({
                       provider: "google",
-                      callbackURL: getAbsoluteUrl(
-                        routes.$path({ relative: true }),
-                      ),
+                      callbackURL,
                     })
                   }
                 />

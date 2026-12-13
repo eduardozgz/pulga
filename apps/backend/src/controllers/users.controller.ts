@@ -2,8 +2,11 @@ import assert from "node:assert";
 import type { Request, Response } from "express";
 import type { z } from "zod/v4";
 
+import { auth } from "@app/auth";
 import { userSchema } from "@app/common/schemas/user";
 import { UserService } from "@app/services/user";
+
+import { env } from "../env";
 
 export const listUsers = async (req: Request, res: Response) => {
   const { page, limit, search } = userSchema.api.list.input.query.parse(
@@ -48,4 +51,20 @@ export const deleteMyUser = async (req: Request, res: Response) => {
   await UserService.delete(userId);
 
   return res.sendStatus(204);
+};
+
+export const claimAdmin = async (req: Request, res: Response) => {
+  const { token } = userSchema.api.claimAdmin.input.query.parse(req.query);
+  const session = await auth.api.getSession({ headers: req.headers });
+
+  if (!session) {
+    const claimLink = `${env.BACKEND_BASE_URL}${req.originalUrl}`;
+    return res.redirect(
+      `${env.FRONTEND_BASE_URL}/login?redirectTo=${encodeURIComponent(claimLink)}`,
+    );
+  }
+
+  await UserService.claimAdmin(session.user.id, token);
+
+  return res.redirect(env.FRONTEND_BASE_URL);
 };

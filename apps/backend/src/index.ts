@@ -12,6 +12,7 @@ import { KnownError } from "@app/common/errors";
 import { gatewayRefusedCloseCodes } from "@app/common/schemas/geteway";
 import logger from "@app/logger";
 import { GatewayService } from "@app/services/gateway";
+import { UserService } from "@app/services/user";
 
 import { env } from "./env";
 import { devLatency } from "./middlewares/devLatency";
@@ -62,6 +63,18 @@ app.use(errorHandler);
 server.listen(env.BACKEND_PORT, () => {
   console.log(`🚀 Server running on port ${env.BACKEND_PORT}`);
 });
+
+UserService.prepareAdminClaimToken()
+  .then((token) => {
+    if (!token) return;
+
+    logger.warn(
+      `No administrator exists. Open this link to become one, and sign in if asked: ${env.BACKEND_BASE_URL}/users/claim-admin?token=${token}`,
+    );
+  })
+  .catch((error) => {
+    logger.error("Failed to prepare the admin claim link:", error);
+  });
 
 wss.on(
   "connection",

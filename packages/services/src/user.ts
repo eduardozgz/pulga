@@ -1,7 +1,13 @@
+import { randomBytes, timingSafeEqual } from "node:crypto";
+
 import type { PaginatedResponse } from "@app/common/schemas/pagination";
 import type { UserUpdate } from "@app/common/schemas/user";
 import type { User } from "@app/db/client";
+import { KnownError } from "@app/common/errors";
+import { Permission } from "@app/common/permissions";
+import { userSchema } from "@app/common/schemas/user";
 import { db } from "@app/db";
+import { redis } from "@app/redis";
 
 import { SessionService } from "./session";
 
@@ -68,5 +74,51 @@ export class UserService {
     ids: string[],
   ): Promise<{ id: string; name: string }[]> {
     return await db.user.findMany({ where: { id: { in: ids } } });
+  }
+
+  private static async adminExists() {
+    const result = await db.$runCommandRaw({
+      count: "user",
+      query: { permissions: { $bitsAllSet: Permission.ADMIN } },
+      limit: 1,
+    });
+
+    return result.n !== 0;
+  }
+
+  static async prepareAdminClaimToken() {
+    if (await this.adminExists()) {
+      await redis.del(userSchema.redisKeys.adminClaimToken());
+      return null;
+    }
+
+    // NX keeps the token that another replica or an earlier start created.
+    await redis.set(
+      userSchema.redisKeys.adminClaimToken(),
+      randomBytes(32).toString("base64url"),
+      "NX",
+    );
+    return await redis.get(userSchema.redisKeys.adminClaimToken());
+  }
+
+  static async claimAdmin(userId: string, token: string) {
+    const claimToken = Buffer.from(
+      (await redis.get(userSchema.redisKeys.adminClaimToken())) ?? "",
+    );
+    const givenToken = Buffer.from(token);
+    const isClaimToken =
+      claimToken.length > 0 &&
+      claimToken.length === givenToken.length &&
+      timingSafeEqual(claimToken, givenToken);
+    if (!isClaimToken) throw new KnownError("FORBIDDEN");
+
+    // Only one request deletes the key, so two requests cannot both win.
+    const won = (await redis.del(userSchema.redisKeys.adminClaimToken())) === 1;
+    if (!won || (await this.adminExists())) throw new KnownError("FORBIDDEN");
+
+    const user = await this.get(userId);
+    await this.update(userId, {
+      permissions: user.permissions | Permission.ADMIN,
+    });
   }
 }

@@ -155,16 +155,15 @@ pnpm dev
 | RedisInsight        | http://localhost:8082   |                                                     |
 | SeaweedFS S3 API    | http://localhost:8333   | Filer on 8888, master on 9333                       |
 
-### 7. Grant admin permissions
+### 7. Become the administrator
 
-New users have no permissions (`0`), unless user auto-activation is enabled in the application settings. After your first login with OAuth2, give yourself the administrator permission:
+New users have no permissions (`0`), unless user auto-activation is enabled in the application settings. While no administrator exists, the backend prints a link when it starts. Open the link from the output of `pnpm dev`, and sign in with OAuth2 if asked:
 
-```bash
-docker exec MongoDB mongosh mongodb://localhost:27017/pulga --eval \
-  'db.user.updateOne({ email: "<your-oauth2-email>" }, { $set: { permissions: 3 } })'
+```
+No administrator exists. Open this link to become one, and sign in if asked: http://localhost:8080/api/users/claim-admin?token=...
 ```
 
-Then log out and log in again.
+The link works once.
 
 Permissions are a bitfield, defined in `packages/common/src/permissions.ts`:
 

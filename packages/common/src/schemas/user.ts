@@ -29,6 +29,9 @@ export type GetManyUsersInput = z.infer<typeof getManyUsersInputSchema>;
 export const userSchema = {
   object: userObjectSchema,
   update: userUpdateSchema,
+  redisKeys: {
+    adminClaimToken: () => "user:admin-claim-token",
+  },
   api: {
     list: {
       input: {
@@ -60,6 +63,14 @@ export const userSchema = {
       input: {
         params: z.object({
           id: z.string(),
+        }),
+      },
+    },
+
+    claimAdmin: {
+      input: {
+        query: z.object({
+          token: z.string(),
         }),
       },
     },
