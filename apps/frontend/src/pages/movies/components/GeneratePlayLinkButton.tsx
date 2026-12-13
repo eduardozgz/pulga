@@ -276,7 +276,7 @@ export function GeneratePlayLinkButton({
                               </TableCell>
                               <TableCell>
                                 {transcoding.settings.bitrate
-                                  ? `${Math.round(transcoding.settings.bitrate / 1000 / 1000)} Mbps`
+                                  ? `${+(transcoding.settings.bitrate / 1_000_000).toFixed(1)} Mbps`
                                   : "—"}
                               </TableCell>
                             </TableRow>

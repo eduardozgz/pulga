@@ -34,7 +34,7 @@ export function VideoQualitySettings() {
                 ? undefined
                 : [
                     quality.bitrate > 0
-                      ? `${Math.round(quality.bitrate / 1000 / 1000)} Mbps`
+                      ? `${+(quality.bitrate / 1_000_000).toFixed(1)} Mbps`
                       : undefined,
                     `${quality.width}x${quality.height}`,
                   ]
