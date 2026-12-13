@@ -4,6 +4,7 @@ import { WaitingError, Worker } from "bullmq";
 
 import type { TranscodingProgress } from "@app/common/schemas/transcodings";
 import type { TranscodingJob } from "@app/services/transcodingQueue";
+import { transcodingSchema } from "@app/common/schemas/transcodings";
 import baseLogger from "@app/logger";
 import { redis } from "@app/redis";
 import { env } from "@app/services/env";
@@ -12,7 +13,6 @@ import { MovieService } from "@app/services/movie";
 import { TranscodingService } from "@app/services/transcoding";
 import {
   getTranscodingJobId,
-  TRANSCODING_CANCEL_CHANNEL,
   TRANSCODING_LOCK_MS,
   TRANSCODING_QUEUE_NAME,
   transcodingJobSchema,
@@ -29,7 +29,7 @@ export async function startTranscodingWorker() {
   // cancel cannot reach
   const cancelSubClient = redis.duplicate();
   await cancelSubClient.connect();
-  await cancelSubClient.subscribe(TRANSCODING_CANCEL_CHANNEL);
+  await cancelSubClient.subscribe(transcodingSchema.redis.channels.cancel());
 
   const worker: Worker<TranscodingJob> = new Worker<TranscodingJob>(
     TRANSCODING_QUEUE_NAME,

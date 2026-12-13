@@ -15,8 +15,6 @@ export const TRANSCODING_QUEUE_NAME = "transcoding";
 
 export const TRANSCODING_LOCK_MS = 30_000;
 
-export const TRANSCODING_CANCEL_CHANNEL = "movie:transcoding:cancel";
-
 // BullMQ refuses ":" in a custom job id
 export function getTranscodingJobId(movieId: string, transcodingId: string) {
   return `${movieId}-${transcodingId}`;

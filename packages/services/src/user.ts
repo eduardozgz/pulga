@@ -88,22 +88,22 @@ export class UserService {
 
   static async prepareAdminClaimToken() {
     if (await this.adminExists()) {
-      await redis.del(userSchema.redisKeys.adminClaimToken());
+      await redis.del(userSchema.redis.keys.adminClaimToken());
       return null;
     }
 
     // NX keeps the token that another replica or an earlier start created.
     await redis.set(
-      userSchema.redisKeys.adminClaimToken(),
+      userSchema.redis.keys.adminClaimToken(),
       randomBytes(32).toString("base64url"),
       "NX",
     );
-    return await redis.get(userSchema.redisKeys.adminClaimToken());
+    return await redis.get(userSchema.redis.keys.adminClaimToken());
   }
 
   static async claimAdmin(userId: string, token: string) {
     const claimToken = Buffer.from(
-      (await redis.get(userSchema.redisKeys.adminClaimToken())) ?? "",
+      (await redis.get(userSchema.redis.keys.adminClaimToken())) ?? "",
     );
     const givenToken = Buffer.from(token);
     const isClaimToken =
@@ -113,7 +113,8 @@ export class UserService {
     if (!isClaimToken) throw new KnownError("FORBIDDEN");
 
     // Only one request deletes the key, so two requests cannot both win.
-    const won = (await redis.del(userSchema.redisKeys.adminClaimToken())) === 1;
+    const won =
+      (await redis.del(userSchema.redis.keys.adminClaimToken())) === 1;
     if (!won || (await this.adminExists())) throw new KnownError("FORBIDDEN");
 
     const user = await this.get(userId);

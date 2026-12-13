@@ -13,7 +13,10 @@ import type {
   TranscodingUpdate,
 } from "@app/common/schemas/transcodings";
 import { KnownError } from "@app/common/errors";
-import { transcodingProgressSchema } from "@app/common/schemas/transcodings";
+import {
+  transcodingProgressSchema,
+  transcodingSchema,
+} from "@app/common/schemas/transcodings";
 import { db, MediaType } from "@app/db";
 import { redis } from "@app/redis";
 
@@ -23,7 +26,6 @@ import { storage } from "./s3";
 import {
   getTranscodingJobId,
   getTranscodingQueue,
-  TRANSCODING_CANCEL_CHANNEL,
   TRANSCODING_LOCK_MS,
 } from "./transcodingQueue";
 import { UploadService } from "./upload";
@@ -217,7 +219,7 @@ export class TranscodingService {
         throw new Error("The previous run of this transcoding did not stop");
       }
       await redis.publish(
-        TRANSCODING_CANCEL_CHANNEL,
+        transcodingSchema.redis.channels.cancel(),
         JSON.stringify({ movieId, transcodingId } satisfies TranscodingJob),
       );
       await sleep(250);

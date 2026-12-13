@@ -130,7 +130,7 @@ export const handleRoomGatewayEvent: GatewayHandler = {
 
         GatewayService.getInstance().subscribe(
           socket,
-          roomSchema.gatewayPubSubChannel(payload.roomId),
+          roomSchema.redis.channels.room(payload.roomId),
         );
 
         await RoomService.join(userId, payload.roomId);
@@ -149,7 +149,7 @@ export const handleRoomGatewayEvent: GatewayHandler = {
         socketsRoom.delete(socket);
         GatewayService.getInstance().unsubscribe(
           socket,
-          roomSchema.gatewayPubSubChannel(roomId),
+          roomSchema.redis.channels.room(roomId),
         );
 
         await RoomService.leave(userId, roomId);
@@ -192,7 +192,7 @@ export const handleRoomGatewayEvent: GatewayHandler = {
   onWsOpen: (socket: WebSocket) => {
     GatewayService.getInstance().subscribe(
       socket,
-      roomSchema.gatewayListPubSubChannel(),
+      roomSchema.redis.channels.list(),
     );
   },
   onWsClose: async (socket: WebSocket, userId: string) => {

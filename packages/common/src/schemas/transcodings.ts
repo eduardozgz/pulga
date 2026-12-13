@@ -93,6 +93,11 @@ export const transcodingProgressSchema = z.object({
 export type TranscodingProgress = z.infer<typeof transcodingProgressSchema>;
 
 export const transcodingSchema = {
+  redis: {
+    channels: {
+      cancel: () => "movie:transcoding:cancel",
+    },
+  },
   object: transcodingObjectSchema,
   update: transcodingUpdateSchema,
   api: {

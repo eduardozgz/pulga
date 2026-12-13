@@ -42,7 +42,7 @@ export class TmdbService {
    * Get TMDB configuration (cached)
    */
   private static async getConfig() {
-    const cacheKey = "tmdb:config";
+    const cacheKey = tmdbSchema.redis.keys.config();
 
     // Try to get from cache
     const cached = await redis.get(cacheKey);
@@ -104,7 +104,7 @@ export class TmdbService {
    * Get movie genres for a specific language
    */
   static async getGenres(language: AvailableLanguage = "en-US") {
-    const cacheKey = `tmdb:genres:${language}`;
+    const cacheKey = tmdbSchema.redis.keys.genres(language);
 
     // Try to get from cache
     const cached = await redis.get(cacheKey);
@@ -173,7 +173,7 @@ export class TmdbService {
     tmdbId: number,
     language: AvailableLanguage = "en-US",
   ) {
-    const cacheKey = `tmdb:movie:${tmdbId}:${language}`;
+    const cacheKey = tmdbSchema.redis.keys.movie(tmdbId, language);
 
     // Try to get from cache
     const cached = await redis.get(cacheKey);
@@ -232,7 +232,9 @@ export class TmdbService {
     const uniqueIds = Array.from(new Set(tmdbIds));
 
     // Check cache first for all IDs
-    const cacheKeys = uniqueIds.map((id) => `tmdb:movie:${id}:${language}`);
+    const cacheKeys = uniqueIds.map((id) =>
+      tmdbSchema.redis.keys.movie(id, language),
+    );
     const cachedResults = await redis.mget(...cacheKeys);
 
     const result: Record<

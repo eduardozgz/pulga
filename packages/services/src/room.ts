@@ -25,12 +25,12 @@ export class RoomService {
     const { skip = 0, limit = 20, search } = options;
 
     // Get all room IDs from the set
-    const roomIds = await redis.smembers(roomSchema.gatewayRedisKeys.rooms());
+    const roomIds = await redis.smembers(roomSchema.redis.keys.rooms());
 
     // Fetch all rooms
     const pipeline = redis.pipeline();
     for (const id of roomIds) {
-      pipeline.get(roomSchema.gatewayRedisKeys.room(id));
+      pipeline.get(roomSchema.redis.keys.room(id));
     }
     const results = await pipeline.exec();
 
@@ -87,9 +87,9 @@ export class RoomService {
     // Save the room
     await redis
       .pipeline()
-      .set(roomSchema.gatewayRedisKeys.room(id), JSON.stringify(room))
-      .sadd(roomSchema.gatewayRedisKeys.rooms(), id)
-      .set(roomSchema.gatewayRedisKeys.lastActivity(id), JSON.stringify(now))
+      .set(roomSchema.redis.keys.room(id), JSON.stringify(room))
+      .sadd(roomSchema.redis.keys.rooms(), id)
+      .set(roomSchema.redis.keys.lastActivity(id), JSON.stringify(now))
       .exec();
 
     RoomService.publishListChange(id);
@@ -98,7 +98,7 @@ export class RoomService {
   }
 
   static async get(id: string): Promise<Room> {
-    const data = await redis.get(roomSchema.gatewayRedisKeys.room(id));
+    const data = await redis.get(roomSchema.redis.keys.room(id));
 
     if (!data) {
       throw new KnownError("NOT_FOUND");
@@ -125,7 +125,7 @@ export class RoomService {
     };
 
     await redis.set(
-      roomSchema.gatewayRedisKeys.room(id),
+      roomSchema.redis.keys.room(id),
       JSON.stringify(updatedRoom satisfies z.infer<typeof roomSchema.object>),
     );
 
@@ -147,7 +147,7 @@ export class RoomService {
       );
     }
 
-    GatewayService.getInstance().publish(roomSchema.gatewayPubSubChannel(id), {
+    GatewayService.getInstance().publish(roomSchema.redis.channels.room(id), {
       id: "room:stale-data",
       payload: { roomId: id },
     });
@@ -167,14 +167,14 @@ export class RoomService {
 
     await redis
       .pipeline()
-      .del(roomSchema.gatewayRedisKeys.room(id))
-      .srem(roomSchema.gatewayRedisKeys.rooms(), id)
-      .del(roomSchema.gatewayRedisKeys.state(id))
-      .del(roomSchema.gatewayRedisKeys.users(id))
-      .del(roomSchema.gatewayRedisKeys.lastActivity(id))
+      .del(roomSchema.redis.keys.room(id))
+      .srem(roomSchema.redis.keys.rooms(), id)
+      .del(roomSchema.redis.keys.state(id))
+      .del(roomSchema.redis.keys.users(id))
+      .del(roomSchema.redis.keys.lastActivity(id))
       .exec();
 
-    GatewayService.getInstance().publish(roomSchema.gatewayPubSubChannel(id), {
+    GatewayService.getInstance().publish(roomSchema.redis.channels.room(id), {
       id: "room:delete",
       payload: undefined,
     });
@@ -182,16 +182,13 @@ export class RoomService {
   }
 
   static async join(userId: string, roomId: string) {
-    const added = await redis.sadd(
-      roomSchema.gatewayRedisKeys.users(roomId),
-      userId,
-    );
+    const added = await redis.sadd(roomSchema.redis.keys.users(roomId), userId);
 
     if (added > 0) {
       const user = await UserService.get(userId);
 
       GatewayService.getInstance().publish(
-        roomSchema.gatewayPubSubChannel(roomId),
+        roomSchema.redis.channels.room(roomId),
         {
           id: "room:join",
           payload: { user: { id: userId, name: user.name } },
@@ -200,7 +197,7 @@ export class RoomService {
     }
 
     GatewayService.getInstance().publish(
-      roomSchema.gatewayPubSubChannel(roomId),
+      roomSchema.redis.channels.room(roomId),
       { id: "room:users", payload: await this.getUsers(roomId) },
     );
 
@@ -209,7 +206,7 @@ export class RoomService {
 
   static async leave(userId: string, roomId: string): Promise<void> {
     const removed = await redis.srem(
-      roomSchema.gatewayRedisKeys.users(roomId),
+      roomSchema.redis.keys.users(roomId),
       userId,
     );
 
@@ -217,7 +214,7 @@ export class RoomService {
       const user = await UserService.get(userId);
 
       GatewayService.getInstance().publish(
-        roomSchema.gatewayPubSubChannel(roomId),
+        roomSchema.redis.channels.room(roomId),
         {
           id: "room:leave",
           payload: { user: { id: userId, name: user.name } },
@@ -226,7 +223,7 @@ export class RoomService {
     }
 
     GatewayService.getInstance().publish(
-      roomSchema.gatewayPubSubChannel(roomId),
+      roomSchema.redis.channels.room(roomId),
       { id: "room:users", payload: await this.getUsers(roomId) },
     );
 
@@ -237,9 +234,7 @@ export class RoomService {
   static async getUsers(
     roomId: string,
   ): Promise<{ id: string; name: string }[]> {
-    const userIds = await redis.smembers(
-      roomSchema.gatewayRedisKeys.users(roomId),
-    );
+    const userIds = await redis.smembers(roomSchema.redis.keys.users(roomId));
     const users = await UserService.getManyByIds(userIds);
 
     return users.map((user) => ({ id: user.id, name: user.name }));
@@ -248,7 +243,7 @@ export class RoomService {
   static async getState(
     roomId: string,
   ): Promise<z.infer<typeof stateObjectSchema>> {
-    const state = await redis.get(roomSchema.gatewayRedisKeys.state(roomId));
+    const state = await redis.get(roomSchema.redis.keys.state(roomId));
 
     if (!state)
       return {
@@ -301,12 +296,12 @@ export class RoomService {
     }
 
     await redis.set(
-      roomSchema.gatewayRedisKeys.state(roomId),
+      roomSchema.redis.keys.state(roomId),
       JSON.stringify(stateToSave satisfies z.infer<typeof stateObjectSchema>),
     );
 
     GatewayService.getInstance().publish(
-      roomSchema.gatewayPubSubChannel(roomId),
+      roomSchema.redis.channels.room(roomId),
       { id: "room:state", payload: await RoomService.getState(roomId) },
     );
 
@@ -356,7 +351,7 @@ export class RoomService {
     const user = await RoomService.getChatUser(userId);
 
     GatewayService.getInstance().publish(
-      roomSchema.gatewayPubSubChannel(roomId),
+      roomSchema.redis.channels.room(roomId),
       {
         id: "room:message",
         payload: {
@@ -373,7 +368,7 @@ export class RoomService {
   static updateLastActivity(roomId: string) {
     redis
       .set(
-        roomSchema.gatewayRedisKeys.lastActivity(roomId),
+        roomSchema.redis.keys.lastActivity(roomId),
         JSON.stringify(new Date()),
         // only update the key of a room that still exists, so a late leave
         // after a delete does not leave an orphan key behind
@@ -386,19 +381,19 @@ export class RoomService {
 
   static async getLastActivity(roomId: string): Promise<Date> {
     const lastActivityRaw = await redis.get(
-      roomSchema.gatewayRedisKeys.lastActivity(roomId),
+      roomSchema.redis.keys.lastActivity(roomId),
     );
 
     return z.coerce.date().parse(lastActivityRaw);
   }
 
   static async getAbandoned(olderThan: Date): Promise<string[]> {
-    const roomIds = await redis.smembers(roomSchema.gatewayRedisKeys.rooms());
+    const roomIds = await redis.smembers(roomSchema.redis.keys.rooms());
 
     if (!roomIds.length) return [];
 
     const roomActivitiesRaw = await redis.mget(
-      roomIds.map((id) => roomSchema.gatewayRedisKeys.lastActivity(id)),
+      roomIds.map((id) => roomSchema.redis.keys.lastActivity(id)),
     );
 
     const roomActivities = roomActivitiesRaw.map((activity) =>
@@ -415,9 +410,9 @@ export class RoomService {
   }
 
   static publishListChange(roomId: string) {
-    GatewayService.getInstance().publish(
-      roomSchema.gatewayListPubSubChannel(),
-      { id: "rooms:stale-data", payload: { roomId } },
-    );
+    GatewayService.getInstance().publish(roomSchema.redis.channels.list(), {
+      id: "rooms:stale-data",
+      payload: { roomId },
+    });
   }
 }

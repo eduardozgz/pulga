@@ -65,16 +65,20 @@ export const roomSchema = {
   object: roomObjectSchema,
   create: roomCreateSchema,
   update: roomUpdateSchema,
-  GATEWAY_EVENT_ID_PREFIX,
-  gatewayPubSubChannel: (id: string) => `${GATEWAY_EVENT_ID_PREFIX}${id}`,
-  gatewayListPubSubChannel: () => "rooms:list",
-  gatewayRedisKeys: {
-    rooms: () => "rooms",
-    room: (roomId: string) => `room:${roomId}`,
-    users: (roomId: string) => `room:${roomId}:users`,
-    state: (roomId: string) => `room:${roomId}:state`,
-    lastActivity: (roomId: string) => `room:${roomId}:last-activity`,
+  redis: {
+    keys: {
+      rooms: () => "rooms",
+      room: (roomId: string) => `room:${roomId}`,
+      users: (roomId: string) => `room:${roomId}:users`,
+      state: (roomId: string) => `room:${roomId}:state`,
+      lastActivity: (roomId: string) => `room:${roomId}:last-activity`,
+    },
+    channels: {
+      room: (roomId: string) => `room:${roomId}`,
+      list: () => "rooms:list",
+    },
   },
+  GATEWAY_EVENT_ID_PREFIX,
   gateway: {
     join: {
       pub: z.object({

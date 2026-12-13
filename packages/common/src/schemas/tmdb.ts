@@ -33,6 +33,14 @@ export type TmdbSearchResult = z.infer<typeof tmdbSearchResultSchema>;
 export type TmdbMovieDetails = z.infer<typeof tmdbMovieDetailsSchema>;
 
 export const tmdbSchema = {
+  redis: {
+    keys: {
+      config: () => "tmdb:config",
+      genres: (language: string) => `tmdb:genres:${language}`,
+      movie: (tmdbId: number, language: string) =>
+        `tmdb:movie:${tmdbId}:${language}`,
+    },
+  },
   api: {
     getGenres: {
       input: {
