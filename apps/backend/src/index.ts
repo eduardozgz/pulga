@@ -34,6 +34,9 @@ app.use(
   }),
 );
 
+// Before the request log: Kubernetes asks every few seconds.
+app.get("/health", (_req, res) => void res.json({ status: "ok" }));
+
 app.use(morgan("short"));
 
 app.all("/auth/*splat", toNodeHandler(auth));
