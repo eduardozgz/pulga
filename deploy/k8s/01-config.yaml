@@ -12,6 +12,9 @@ data:
   BACKEND_PORT: "3000"
 
   # Public URLs. The gateway sends /api to the backend and removes the prefix.
+  # The frontend and the backend must be on the same site: the same domain,
+  # or two subdomains of it. On two unrelated domains the browser does not
+  # send the session cookie.
   FRONTEND_BASE_URL: https://pulga.example.com
   BACKEND_BASE_URL: https://pulga.example.com/api
 
