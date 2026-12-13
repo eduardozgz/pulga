@@ -125,7 +125,7 @@ export function useKeyboardShortcuts(
         case "f":
         case "F": {
           event.preventDefault();
-          void toggleFullscreen(containerRef.current);
+          void toggleFullscreen(containerRef.current, video);
           break;
         }
 

@@ -70,7 +70,7 @@ export function isInputElement(target: EventTarget | null): boolean {
  */
 export async function toggleFullscreen(
   containerElement: HTMLElement | null,
-  videoElement?: HTMLVideoElement | null,
+  videoElement: HTMLVideoElement | null,
 ): Promise<void> {
   if (!containerElement || !videoElement) return;
 
