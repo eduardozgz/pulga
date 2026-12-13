@@ -20,8 +20,8 @@ import { useTranslation } from "react-i18next";
 
 import type { transcodingSchema } from "@app/common/schemas/transcodings";
 import {
+  AUDIO_BITRATE_PER_CHANNEL,
   BITRATE,
-  DEFAULT_AUDIO_BITRATE,
   OUTPUT_SIZE,
 } from "@app/common/schemas/transcodings";
 
@@ -118,7 +118,7 @@ export function EditDialog({
     bitrateHelp = t(
       "page.movies.edit.transcoding.editDialog.bitrateHelpAudio",
       {
-        kbps: DEFAULT_AUDIO_BITRATE / KBPS,
+        kbps: AUDIO_BITRATE_PER_CHANNEL / KBPS,
       },
     );
   } else {

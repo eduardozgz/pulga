@@ -265,7 +265,7 @@
             "codecSingleOption": "Único códec soportado actualmente",
             "bitrateMbps": "Tasa de bits (Mbps)",
             "bitrateHelp": "Déjalo vacío para calidad automática",
-            "bitrateHelpAudio": "Déjalo vacío para {{kbps}} kbps",
+            "bitrateHelpAudio": "Déjalo vacío para {{kbps}} kbps por canal",
             "bitrateKbps": "Tasa de bits (kbps)",
             "width": "Ancho",
             "height": "Alto",

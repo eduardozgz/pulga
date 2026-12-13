@@ -3,7 +3,7 @@ import type z from "zod";
 import { useTranslation } from "react-i18next";
 
 import type { transcodingSchema } from "@app/common/schemas/transcodings";
-import { DEFAULT_AUDIO_BITRATE } from "@app/common/schemas/transcodings";
+import { defaultAudioBitrate } from "@app/common/schemas/transcodings";
 
 import type { DetailRow } from "../DetailRows";
 import { DetailRows } from "../DetailRows";
@@ -29,7 +29,9 @@ function transcodingRows(data: TranscodingSchema, t: TFunction): DetailRow[] {
   if (data.type !== "SUBTITLES") {
     const bitrate =
       settings.bitrate ??
-      (data.type === "AUDIO" ? DEFAULT_AUDIO_BITRATE : null);
+      (data.type === "AUDIO" && settings.audioChannels
+        ? defaultAudioBitrate(settings.audioChannels)
+        : null);
     rows.push([
       t("page.movies.edit.transcoding.fields.bitrate"),
       bitrate === null

@@ -104,7 +104,7 @@ interface Resources {
             };
             editDialog: {
               bitrateHelp: "Leave empty for automatic quality";
-              bitrateHelpAudio: "Leave empty for {{kbps}} kbps";
+              bitrateHelpAudio: "Leave empty for {{kbps}} kbps for each channel";
               bitrateKbps: "Bitrate (kbps)";
               bitrateMbps: "Bitrate (Mbps)";
               cancel: "Cancel";

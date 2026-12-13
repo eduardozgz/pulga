@@ -267,7 +267,7 @@
             "codecSingleOption": "Only codec currently supported",
             "bitrateMbps": "Bitrate (Mbps)",
             "bitrateHelp": "Leave empty for automatic quality",
-            "bitrateHelpAudio": "Leave empty for {{kbps}} kbps",
+            "bitrateHelpAudio": "Leave empty for {{kbps}} kbps for each channel",
             "bitrateKbps": "Bitrate (kbps)",
             "width": "Width",
             "height": "Height",

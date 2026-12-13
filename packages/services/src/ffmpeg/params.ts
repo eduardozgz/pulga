@@ -1,6 +1,6 @@
 import type { TranscodingSettings, UploadStream } from "@app/db";
 import {
-  DEFAULT_AUDIO_BITRATE,
+  defaultAudioBitrate,
   OUTPUT_SIZE,
 } from "@app/common/schemas/transcodings";
 import {
@@ -54,13 +54,17 @@ function getTranscodeParametersForVideo(
 
 function getTranscodeParametersForAudio(
   transcodingSettings: TranscodingSettings,
+  sourceChannels: number | null,
 ): string[] {
   const parameters: string[] = [];
+
+  // A source with an unknown channel count is taken as stereo
+  const channels = transcodingSettings.audioChannels ?? sourceChannels ?? 2;
 
   parameters.push("-c:a", "aac");
   parameters.push(
     "-b:a",
-    `${transcodingSettings.bitrate ?? DEFAULT_AUDIO_BITRATE}`,
+    `${transcodingSettings.bitrate ?? defaultAudioBitrate(channels)}`,
   );
 
   // Audio channel configuration
@@ -131,7 +135,12 @@ export function getTranscodeParameters(
       ),
     );
   } else if (uploadStream.type === MediaType.AUDIO) {
-    parameters.push(...getTranscodeParametersForAudio(transcodingSettings));
+    parameters.push(
+      ...getTranscodeParametersForAudio(
+        transcodingSettings,
+        uploadStream.channels,
+      ),
+    );
   }
 
   // Output parameters

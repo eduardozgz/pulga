@@ -44,8 +44,11 @@ export const BITRATE = {
   SUBTITLES: null,
 };
 
-// The bitrate of an audio output that has none
-export const DEFAULT_AUDIO_BITRATE = 192_000;
+// For an audio output that has no bitrate
+export const AUDIO_BITRATE_PER_CHANNEL = 96_000;
+
+export const defaultAudioBitrate = (channels: number) =>
+  Math.min(BITRATE.AUDIO.max, AUDIO_BITRATE_PER_CHANNEL * channels);
 
 export const transcodingUpdateSchema = transcodingObjectSchema
   .omit({
