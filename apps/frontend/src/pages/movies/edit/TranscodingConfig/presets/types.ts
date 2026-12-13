@@ -15,5 +15,5 @@ export interface Preset {
   id: string;
   nameKey: PresetNameKey;
   Icon: SvgIconComponent;
-  compute: (streams: Stream[]) => Transcoding[];
+  compute: (streams: Stream[], fileBitrate: number | null) => Transcoding[];
 }

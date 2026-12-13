@@ -1,4 +1,4 @@
-import { OUTPUT_SIZE } from "@app/common/schemas/transcodings";
+import { BITRATE, OUTPUT_SIZE } from "@app/common/schemas/transcodings";
 
 import type { Stream, Transcoding } from "./types";
 
@@ -84,6 +84,31 @@ export function scaleToHeight(
   );
   const width = Math.round(height * aspectRatio);
   return { width: width & ~1, height: Math.round(height) & ~1 };
+}
+
+// Most MKV files give no bitrate for their streams, only for the file
+export function sourceBitrate(
+  stream: Stream,
+  streams: Stream[],
+  fileBitrate: number | null,
+) {
+  if (stream.bitrate !== null) return stream.bitrate;
+  if (fileBitrate === null) return null;
+
+  const otherStreams = streams
+    .filter((s) => s !== stream)
+    .reduce((sum, s) => sum + (s.bitrate ?? 0), 0);
+  return fileBitrate > otherStreams ? fileBitrate - otherStreams : null;
+}
+
+// Measured: above 1.5 times its source, a copy gains almost nothing
+const SOURCE_BITRATE_HEADROOM = 1.5;
+
+export function capVideoBitrate(bitrate: number, sourceBitrate: number | null) {
+  if (sourceBitrate === null) return bitrate;
+
+  const capped = Math.min(bitrate, sourceBitrate * SOURCE_BITRATE_HEADROOM);
+  return Math.max(BITRATE.VIDEO.min, Math.round(capped / 100_000) * 100_000);
 }
 
 export function groupByLanguage(streams: Stream[]) {

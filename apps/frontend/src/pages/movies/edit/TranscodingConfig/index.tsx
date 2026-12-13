@@ -86,7 +86,7 @@ function TranscodingConfigInner({
   className?: string;
 }) {
   const { t } = useTranslation();
-  const { nodes, setNodes, edges, setEdges, streams, ready } =
+  const { nodes, setNodes, edges, setEdges, streams, fileBitrate, ready } =
     useFetchTranscodingConfig({ uploadId, movieId });
 
   const { isSaving, savedAt } = useCommitTranscodings({
@@ -195,6 +195,7 @@ function TranscodingConfigInner({
           ...existing,
           ...preset.compute(
             streams.filter((s) => getUnsupportedReason(s) === null),
+            fileBitrate,
           ),
         ],
       );
@@ -202,7 +203,7 @@ function TranscodingConfigInner({
       setEdges(laidOutEdges);
       requestAnimationFrame(() => void fitView());
     },
-    [streams, getNodes, getEdges, setNodes, setEdges, fitView],
+    [streams, fileBitrate, getNodes, getEdges, setNodes, setEdges, fitView],
   );
 
   const onConnectEnd: OnConnectEnd = useCallback(

@@ -33,6 +33,7 @@ export function useFetchTranscodingConfig({
   const [nodes, setNodes] = useState<AppNodeType[]>([]);
   const [edges, setEdges] = useState<AppEdgeType[]>([]);
   const [streams, setStreams] = useState<Stream[]>([]);
+  const [fileBitrate, setFileBitrate] = useState<number | null>(null);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -48,6 +49,7 @@ export function useFetchTranscodingConfig({
 
       const { nodes, edges } = layoutGraph(upload.streams, transcodings);
       setStreams(upload.streams);
+      setFileBitrate(upload.bitrate);
       setNodes(nodes);
       setEdges(edges);
       setReady(true);
@@ -58,7 +60,7 @@ export function useFetchTranscodingConfig({
     };
   }, [queryClient, uploadId, movieId, frozen]);
 
-  return { nodes, setNodes, edges, setEdges, streams, ready };
+  return { nodes, setNodes, edges, setEdges, streams, fileBitrate, ready };
 }
 
 function makeTranscodingEdge(

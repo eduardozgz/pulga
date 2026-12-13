@@ -3,11 +3,13 @@ import LanguageIcon from "@mui/icons-material/Language";
 import type { Preset, Stream, Transcoding } from "./types";
 import {
   audioLabel,
+  capVideoBitrate,
   dedupAudioTranscodings,
   groupByLanguage,
   isVideoTrack,
   makeTranscoding,
   scaleToHeight,
+  sourceBitrate,
   videoQualityLabel,
 } from "./helpers";
 
@@ -17,7 +19,13 @@ const VIDEO_LADDER = [
   { minSourcePixels: 0, targetHeight: 720, bitrate: 4_000_000 },
 ];
 
-function videoVariants(stream: Stream): Transcoding[] {
+// The guides put two sizes of a ladder 1.5 to 2 times apart
+const RUNG_STEP = 1.5;
+
+function videoVariants(
+  stream: Stream,
+  sourceBitrate: number | null,
+): Transcoding[] {
   if (stream.width == null || stream.height == null) return [];
   const sourcePixels = stream.width * stream.height;
 
@@ -32,7 +40,14 @@ function videoVariants(stream: Stream): Transcoding[] {
       (d, i, arr) =>
         i ===
         arr.findIndex((o) => o.width === d.width && o.height === d.height),
-    );
+    )
+    .map((d, i) => ({
+      ...d,
+      bitrate: capVideoBitrate(
+        d.bitrate,
+        sourceBitrate === null ? null : sourceBitrate / RUNG_STEP ** i,
+      ),
+    }));
 
   const baseVariants = dims.map((d) =>
     makeTranscoding(stream, {
@@ -121,8 +136,12 @@ export const webPreset: Preset = {
   id: "web",
   nameKey: "page.movies.edit.transcoding.presets.web",
   Icon: LanguageIcon,
-  compute: (streams) => [
-    ...streams.filter(isVideoTrack).flatMap(videoVariants),
+  compute: (streams, fileBitrate) => [
+    ...streams
+      .filter(isVideoTrack)
+      .flatMap((stream) =>
+        videoVariants(stream, sourceBitrate(stream, streams, fileBitrate)),
+      ),
     ...audioVariants(streams.filter((s) => s.type === "AUDIO")),
     ...subtitleVariants(streams.filter((s) => s.type === "SUBTITLES")),
   ],
