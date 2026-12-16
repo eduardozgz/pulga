@@ -14,10 +14,12 @@ declare module "@tanstack/react-query" {
   }
 }
 
-const pageShowsNotFound = {
+const pageShowsError = {
   retry: (failureCount: number, error: Error) =>
-    !isKnownError(error, "NOT_FOUND") && failureCount < 3,
-  meta: { handledErrors: ["NOT_FOUND"] },
+    !isKnownError(error, "NOT_FOUND") &&
+    !isKnownError(error, "FORBIDDEN") &&
+    failureCount < 3,
+  meta: { handledErrors: ["NOT_FOUND", "FORBIDDEN"] },
 } satisfies Pick<UseQueryOptions, "retry" | "meta">;
 
 const queryClient = new QueryClient({
@@ -34,4 +36,4 @@ const queryClient = new QueryClient({
   }),
 });
 
-export { pageShowsNotFound, queryClient };
+export { pageShowsError, queryClient };

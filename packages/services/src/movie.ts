@@ -2,14 +2,17 @@ import assert from "node:assert";
 import type z4 from "zod/v4";
 
 import type { movieSchema, MovieUpdate } from "@app/common/schemas/movie";
-import type { Prisma, Upload } from "@app/db";
+import type { Prisma, Upload, User } from "@app/db";
 import { KnownError } from "@app/common/errors";
+import { hasPermission, Permission } from "@app/common/permissions";
 import { db } from "@app/db";
 import logger from "@app/logger";
 
 import { TmdbService } from "./tmdb";
 import { TranscodingService } from "./transcoding";
 import { UploadService } from "./upload";
+
+type Viewer = Pick<User, "id" | "permissions">;
 
 export class MovieService {
   /**
@@ -123,8 +126,18 @@ export class MovieService {
     return movie;
   }
 
+  // An unpublished movie is for the people who prepare it
+  private static visibleTo(user: Viewer): Prisma.MovieWhereInput {
+    if (hasPermission(user.permissions, Permission.PROCESSOR)) return {};
+
+    return {
+      OR: [{ publishedAt: { not: null } }, { upload: { uploaderId: user.id } }],
+    };
+  }
+
   static getMany(
     options: z4.infer<typeof movieSchema.api.getMany.input.query>,
+    user: Viewer,
   ) {
     const {
       skip,
@@ -136,7 +149,7 @@ export class MovieService {
       year,
       published,
     } = options;
-    const where: Prisma.MovieWhereInput = { AND: [] };
+    const where: Prisma.MovieWhereInput = { AND: [this.visibleTo(user)] };
     assert(Array.isArray(where.AND));
 
     if (search) {
@@ -201,15 +214,20 @@ export class MovieService {
     });
   }
 
-  static async displayableSections() {
+  static async displayableSections(user: Viewer) {
     const [unpublishedMovies, genres, hasNoGenreMovies, hasRecentlyPublished] =
       await Promise.all([
         db.movie
           .findFirst({
             where: {
-              OR: [
-                { publishedAt: { isSet: false } },
-                { publishedAt: { equals: null } },
+              AND: [
+                this.visibleTo(user),
+                {
+                  OR: [
+                    { publishedAt: { isSet: false } },
+                    { publishedAt: { equals: null } },
+                  ],
+                },
               ],
             },
             select: { id: true },
@@ -299,8 +317,15 @@ export class MovieService {
     return count > 0;
   }
 
-  static async get(id: string) {
-    return db.movie.findUniqueOrThrow({ where: { id } });
+  static async get(id: string, user?: Viewer) {
+    const movie = await db.movie.findFirst({
+      where: { id, ...(user && this.visibleTo(user)) },
+    });
+    if (movie) return movie;
+
+    // A movie that does not exist answers 404, a hidden one 403
+    await db.movie.findUniqueOrThrow({ where: { id } });
+    throw new KnownError("FORBIDDEN");
   }
 
   static async update(id: string, userUpdateData: MovieUpdate) {

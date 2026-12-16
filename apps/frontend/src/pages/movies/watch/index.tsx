@@ -11,7 +11,7 @@ import { api } from "~/lib/api";
 import { attemptErrorTranslation } from "~/lib/attemptErrorTranslation";
 import { getPlaylistUrl } from "~/lib/getPlaylistUrl";
 import { isKnownError } from "~/lib/isKnownError";
-import { pageShowsNotFound } from "~/lib/react-query";
+import { pageShowsError } from "~/lib/react-query";
 import { showError } from "~/lib/showError";
 import AudioCover from "~/pages/movies/components/AudioCover";
 import { routes } from "~/routes";
@@ -26,7 +26,7 @@ export default function WatchMovie() {
   // Get movie data
   const movieQuery = useQuery({
     ...api.movies.get.queryOptions(id),
-    ...pageShowsNotFound,
+    ...pageShowsError,
     enabled: !!id,
   });
   const movie = movieQuery.data;
@@ -40,7 +40,7 @@ export default function WatchMovie() {
   // Get transcodings for the movie
   const transcodingsQuery = useQuery({
     ...api.transcoding.get.queryOptions(id),
-    ...pageShowsNotFound,
+    ...pageShowsError,
     enabled: !!id,
   });
 

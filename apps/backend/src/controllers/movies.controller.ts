@@ -1,3 +1,4 @@
+import assert from "node:assert";
 import type { Request, Response } from "express";
 import type { z } from "zod/v4";
 
@@ -8,15 +9,17 @@ import { TranscodingService } from "@app/services/transcoding";
 export const getMovies = async (req: Request, res: Response) => {
   const query = movieSchema.api.getMany.input.query.parse(req.query);
 
-  const movies = await MovieService.getMany(query);
+  assert(req.session);
+  const movies = await MovieService.getMany(query, req.session.user);
 
   return res.json(
     movies satisfies z.infer<typeof movieSchema.api.getMany.output>,
   );
 };
 
-export const getDisplayableSections = async (_req: Request, res: Response) => {
-  const sections = await MovieService.displayableSections();
+export const getDisplayableSections = async (req: Request, res: Response) => {
+  assert(req.session);
+  const sections = await MovieService.displayableSections(req.session.user);
   return res.json(
     sections satisfies z.infer<
       typeof movieSchema.api.getDisplayableSections.output
@@ -40,7 +43,8 @@ export const getAvailableGenres = async (_req: Request, res: Response) => {
 
 export const getMovie = async (req: Request, res: Response) => {
   const { id } = movieSchema.api.get.input.params.parse(req.params);
-  const movie = await MovieService.get(id);
+  assert(req.session);
+  const movie = await MovieService.get(id, req.session.user);
   return res.json(movie satisfies z.infer<typeof movieSchema.api.get.output>);
 };
 

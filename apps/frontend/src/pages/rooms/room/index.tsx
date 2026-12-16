@@ -15,7 +15,7 @@ import { attemptErrorTranslation } from "~/lib/attemptErrorTranslation";
 import { useGateway } from "~/lib/gateway/gateway";
 import { isKnownError } from "~/lib/isKnownError";
 import { useNavigate } from "~/lib/navigation";
-import { pageShowsNotFound } from "~/lib/react-query";
+import { pageShowsError } from "~/lib/react-query";
 import { useAssertedSession } from "~/lib/useAssertedSession";
 import AudioCover from "~/pages/movies/components/AudioCover";
 import { routes } from "~/routes";
@@ -37,7 +37,7 @@ export default function Room() {
   const fullScreenContainerRef = useRef<HTMLDivElement>(null);
   const room = useQuery({
     ...api.rooms.get.queryOptions(id),
-    ...pageShowsNotFound,
+    ...pageShowsError,
   });
   const session = useAssertedSession();
   const movieQuery = useQuery({
