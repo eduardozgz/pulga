@@ -174,7 +174,7 @@ export class MovieService {
 
     if (published !== null) {
       if (published) {
-        where.AND.push({ publishedAt: { isSet: true } });
+        where.AND.push({ publishedAt: { not: null } });
       } else {
         where.AND.push({
           OR: [
